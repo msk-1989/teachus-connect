@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
@@ -1517,12 +1517,21 @@ export function TeacherPortal() {
     </div>
   )
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // Render
-  // ═══════════════════════════════════════════════════════════════════════════
+  const renderTab = () => {
+    switch (currentTab) {
+      case 'dashboard': return <DashboardTab />
+      case 'my-courses': return <MyCoursesTab />
+      case 'course-builder': return <CourseBuilderTab />
+      case 'live-classes': return <LiveClassesTab />
+      case 'students': return <StudentsTab />
+      case 'earnings': return <EarningsTab />
+      case 'profile': return <ProfileTab />
+      default: return <DashboardTab />
+    }
+  }
 
   return (
-    <div className="w-full">
+    <div className="w-full transition-opacity duration-200 ease-in-out">
       <style jsx>{`
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
@@ -1530,41 +1539,7 @@ export function TeacherPortal() {
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
       `}</style>
 
-      <Tabs value={currentTab} onValueChange={setCurrentTab} className="w-full">
-        <div className="mb-6 overflow-x-auto">
-          <TabsList className="w-full sm:w-auto flex gap-1 bg-muted p-1 rounded-lg">
-            <TabsTrigger value="dashboard" className="gap-1.5 text-xs sm:text-sm data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
-              <BarChart3 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Dashboard</span>
-            </TabsTrigger>
-            <TabsTrigger value="my-courses" className="gap-1.5 text-xs sm:text-sm data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
-              <BookOpen className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Courses</span>
-            </TabsTrigger>
-            <TabsTrigger value="course-builder" className="gap-1.5 text-xs sm:text-sm data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
-              <Plus className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Builder</span>
-            </TabsTrigger>
-            <TabsTrigger value="live-classes" className="gap-1.5 text-xs sm:text-sm data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
-              <Video className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Live</span>
-            </TabsTrigger>
-            <TabsTrigger value="students" className="gap-1.5 text-xs sm:text-sm data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
-              <Users className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Students</span>
-            </TabsTrigger>
-            <TabsTrigger value="earnings" className="gap-1.5 text-xs sm:text-sm data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
-              <Wallet className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Earnings</span>
-            </TabsTrigger>
-            <TabsTrigger value="profile" className="gap-1.5 text-xs sm:text-sm data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
-              <Star className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Profile</span>
-            </TabsTrigger>
-          </TabsList>
-        </div>
-
-        <TabsContent value="dashboard"><DashboardTab /></TabsContent>
-        <TabsContent value="my-courses"><MyCoursesTab /></TabsContent>
-        <TabsContent value="course-builder"><CourseBuilderTab /></TabsContent>
-        <TabsContent value="live-classes"><LiveClassesTab /></TabsContent>
-        <TabsContent value="students"><StudentsTab /></TabsContent>
-        <TabsContent value="earnings"><EarningsTab /></TabsContent>
-        <TabsContent value="profile"><ProfileTab /></TabsContent>
-      </Tabs>
+      {renderTab()}
     </div>
   )
 }

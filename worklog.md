@@ -617,3 +617,42 @@ Stage Summary:
 - 17 API routes covering all backend operations
 - 28 database models with rich demo data
 - Responsive design with emerald/teal color scheme
+
+## 2026-03-04 — Fix Duplicate Navigation in TeachUs Connect Portals
+
+### Problem
+Four portal components (TeacherPortal, ParentPortal, InstitutePortal, AdminPortal) each rendered their own `<Tabs>`/`<TabsList>`/`<TabsTrigger>` navigation, duplicating the sidebar and header navigation already provided by the `AppShell` component. StudentPortal already used the correct `switch(currentTab)` approach.
+
+### Changes Made
+
+1. **TeacherPortal.tsx**
+   - Removed `<Tabs>` wrapper with `<TabsList>`/`<TabsTrigger>` navigation (lines 1533-1567)
+   - Added `renderTab()` function using `switch(currentTab)` matching StudentPortal pattern
+   - Removed unused `Tabs, TabsContent, TabsList, TabsTrigger` import
+   - Kept `setCurrentTab` in store destructuring (used by internal navigation buttons)
+   - Preserved `<style jsx>` custom scrollbar styling
+
+2. **ParentPortal.tsx**
+   - Removed `<Tabs>` wrapper with `<TabsList>`/`<TabsTrigger>` navigation and `tabs` array
+   - Added `renderTab()` function using `switch(currentTab)`
+   - Removed unused `Tabs, TabsContent, TabsList, TabsTrigger` import
+   - Kept `setCurrentTab` in store destructuring (used by internal navigation)
+
+3. **InstitutePortal.tsx**
+   - Removed top-level `<Tabs>` wrapper with `<TabsList>`/`<TabsTrigger>` navigation and `tabs` array
+   - Added `renderTab()` function using `switch(currentTab)`
+   - **Kept** `Tabs, TabsContent, TabsList, TabsTrigger` import (still needed for academic sub-tabs)
+   - Preserved academic sub-tabs (courses/timetable/batches) inside `AcademicTab`
+   - Kept `setCurrentTab` in store destructuring (used by quick action buttons)
+
+4. **AdminPortal.tsx**
+   - Removed `<Tabs>` wrapper, `<TabsList>`/`<TabsTrigger>`, header section, and `tabs` array
+   - Added `renderTab()` function using `switch(currentTab)`
+   - Removed unused `Tabs, TabsContent, TabsList, TabsTrigger` import
+   - Removed `setCurrentTab` from store destructuring (not used elsewhere in this component)
+
+### Verification
+- `bun run lint` passed with no errors
+- Dev server compiles successfully
+- No functionality removed — only duplicate navigation UI eliminated
+- All content components preserved and rendered via switch/case based on `currentTab` from Zustand store

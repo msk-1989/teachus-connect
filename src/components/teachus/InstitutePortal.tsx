@@ -1113,32 +1113,21 @@ export function InstitutePortal() {
     instituteProfile, instituteId, currentUser, setCurrentTab,
   }
 
-  const tabs = [
-    { value: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-    { value: 'students', label: 'Students', icon: GraduationCap },
-    { value: 'teachers', label: 'Teachers', icon: Users },
-    { value: 'academic', label: 'Academic', icon: BookOpen },
-    { value: 'finance', label: 'Finance', icon: Wallet },
-    { value: 'settings', label: 'Settings', icon: Settings },
-  ]
+  const renderTab = () => {
+    switch (currentTab) {
+      case 'dashboard': return <DashboardTab data={data} />
+      case 'students': return <StudentsTab data={data} />
+      case 'teachers': return <TeachersTab data={data} />
+      case 'academic': return <AcademicTab data={data} />
+      case 'finance': return <FinanceTab data={data} />
+      case 'settings': return <SettingsTab data={data} />
+      default: return <DashboardTab data={data} />
+    }
+  }
 
   return (
-    <Tabs value={currentTab} onValueChange={setCurrentTab} className="space-y-6">
-      <TabsList className="flex flex-wrap h-auto gap-1 bg-muted/50 p-1 rounded-xl">
-        {tabs.map(tab => (
-          <TabsTrigger key={tab.value} value={tab.value} className="flex items-center gap-1.5 data-[state=active]:bg-emerald-600 data-[state=active]:text-white text-xs sm:text-sm">
-            <tab.icon className="h-4 w-4" />
-            <span className="hidden sm:inline">{tab.label}</span>
-          </TabsTrigger>
-        ))}
-      </TabsList>
-
-      <TabsContent value="dashboard"><DashboardTab data={data} /></TabsContent>
-      <TabsContent value="students"><StudentsTab data={data} /></TabsContent>
-      <TabsContent value="teachers"><TeachersTab data={data} /></TabsContent>
-      <TabsContent value="academic"><AcademicTab data={data} /></TabsContent>
-      <TabsContent value="finance"><FinanceTab data={data} /></TabsContent>
-      <TabsContent value="settings"><SettingsTab data={data} /></TabsContent>
-    </Tabs>
+    <div className="transition-opacity duration-200 ease-in-out">
+      {renderTab()}
+    </div>
   )
 }

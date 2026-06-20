@@ -19,7 +19,7 @@ import { Badge } from '@/components/ui/badge'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -1765,46 +1765,23 @@ function SettingsTab() {
 // ─── Main Admin Portal ───────────────────────────────────────────────────────
 
 export function AdminPortal() {
-  const { currentTab, setCurrentTab } = useAppStore()
+  const { currentTab } = useAppStore()
 
-  const tabs = [
-    { value: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-    { value: 'users', label: 'Users', icon: Users },
-    { value: 'courses', label: 'Courses', icon: BookOpen },
-    { value: 'integrations', label: 'Integrations', icon: Key },
-    { value: 'reports', label: 'Reports', icon: TrendingUp },
-    { value: 'settings', label: 'Settings', icon: Settings },
-  ]
+  const renderTab = () => {
+    switch (currentTab) {
+      case 'dashboard': return <DashboardTab />
+      case 'users': return <UsersTab />
+      case 'courses': return <CoursesTab />
+      case 'integrations': return <IntegrationsTab />
+      case 'reports': return <ReportsTab />
+      case 'settings': return <SettingsTab />
+      default: return <DashboardTab />
+    }
+  }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold flex items-center gap-2">
-          <Shield className="h-6 w-6 text-emerald-600" />
-          Super Admin Portal
-        </h2>
-        <p className="text-muted-foreground">Manage your platform, users, and integrations</p>
-      </div>
-
-      <Tabs value={currentTab} onValueChange={setCurrentTab}>
-        <div className="overflow-x-auto pb-2">
-          <TabsList className="w-full sm:w-auto">
-            {tabs.map((tab) => (
-              <TabsTrigger key={tab.value} value={tab.value} className="gap-1.5 text-xs sm:text-sm">
-                <tab.icon className="h-4 w-4" />
-                <span className="hidden sm:inline">{tab.label}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-
-        <TabsContent value="dashboard"><DashboardTab /></TabsContent>
-        <TabsContent value="users"><UsersTab /></TabsContent>
-        <TabsContent value="courses"><CoursesTab /></TabsContent>
-        <TabsContent value="integrations"><IntegrationsTab /></TabsContent>
-        <TabsContent value="reports"><ReportsTab /></TabsContent>
-        <TabsContent value="settings"><SettingsTab /></TabsContent>
-      </Tabs>
+    <div className="transition-opacity duration-200 ease-in-out">
+      {renderTab()}
     </div>
   )
 }

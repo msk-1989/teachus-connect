@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -979,32 +979,21 @@ export function ParentPortal() {
     currentUser, parentProfile, setCurrentTab
   }
 
-  const tabs = [
-    { value: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-    { value: 'progress', label: 'Progress', icon: TrendingUp },
-    { value: 'attendance', label: 'Attendance', icon: Calendar },
-    { value: 'fees', label: 'Fees', icon: CreditCard },
-    { value: 'messages', label: 'Messages', icon: MessageSquare },
-    { value: 'profile', label: 'Profile', icon: Users },
-  ]
+  const renderTab = () => {
+    switch (currentTab) {
+      case 'dashboard': return <DashboardTab data={data} />
+      case 'progress': return <ProgressTab data={data} />
+      case 'attendance': return <AttendanceTab data={data} />
+      case 'fees': return <FeesTab data={data} />
+      case 'messages': return <MessagesTab />
+      case 'profile': return <ProfileTab data={data} />
+      default: return <DashboardTab data={data} />
+    }
+  }
 
   return (
-    <Tabs value={currentTab} onValueChange={setCurrentTab} className="space-y-6">
-      <TabsList className="flex flex-wrap h-auto gap-1 bg-muted/50 p-1 rounded-xl">
-        {tabs.map(tab => (
-          <TabsTrigger key={tab.value} value={tab.value} className="flex items-center gap-1.5 data-[state=active]:bg-emerald-600 data-[state=active]:text-white text-xs sm:text-sm">
-            <tab.icon className="h-4 w-4" />
-            <span className="hidden sm:inline">{tab.label}</span>
-          </TabsTrigger>
-        ))}
-      </TabsList>
-
-      <TabsContent value="dashboard"><DashboardTab data={data} /></TabsContent>
-      <TabsContent value="progress"><ProgressTab data={data} /></TabsContent>
-      <TabsContent value="attendance"><AttendanceTab data={data} /></TabsContent>
-      <TabsContent value="fees"><FeesTab data={data} /></TabsContent>
-      <TabsContent value="messages"><MessagesTab /></TabsContent>
-      <TabsContent value="profile"><ProfileTab data={data} /></TabsContent>
-    </Tabs>
+    <div className="transition-opacity duration-200 ease-in-out">
+      {renderTab()}
+    </div>
   )
 }
