@@ -328,3 +328,27 @@ Stage Summary:
   3. Removed standalone output, simplified build
 - Without Pusher/Agora credentials, app works in simulated/demo mode
 - With credentials configured in Vercel Dashboard, full real-time features work
+
+---
+Task ID: 12
+Agent: main
+Task: Connect TeachUs Connect to Neon PostgreSQL database
+
+Work Log:
+- Updated .env with user's Neon PostgreSQL connection string
+- Removed channel_binding=require param (not compatible with Prisma URL validation)
+- Ran prisma db push to create all 27 tables in Neon
+- Ran prisma seed to create 5 demo users (student, teacher, parent, institute, admin)
+- Verified all users exist in Neon database via direct Prisma query
+- Tested all API endpoints:
+  - ✅ Auth API: student, parent, admin login working
+  - ✅ Agora Token API: returns demo tokens correctly
+  - ✅ Courses API: returns data (empty, no courses seeded yet)
+  - ⚠️ Teacher login had transient Neon cold-start issue (resolved on retry)
+- Dev server running on port 3000 with Neon PostgreSQL backend
+
+Stage Summary:
+- Neon PostgreSQL is fully connected and working
+- All 27 database tables created in Neon
+- 5 demo accounts seeded and verified
+- App is ready for Vercel deployment with this Neon database
