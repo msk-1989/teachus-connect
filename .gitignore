@@ -53,3 +53,30 @@ prompt
 server.log
 # Skills directory
 /skills/
+# Mini services (VPS-specific)
+mini-services/
+
+# VPS scripts (not needed on Vercel)
+server-manager.js
+run-prod.js
+daemon.sh
+start-server.sh
+
+# Screenshots
+*.png
+!public/**
+
+# Agent context
+agent-ctx/
+
+# Z scripts
+.zscripts/
+
+# Caddy (VPS-specific)
+Caddyfile
+
+# DB files
+db/
+
+# Skills
+/skills/
