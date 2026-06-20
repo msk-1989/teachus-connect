@@ -27,10 +27,7 @@ import {
   Activity, Star, ClipboardCheck
 } from 'lucide-react'
 import { useState, useMemo } from 'react'
-import {
-  RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar as RechartsRadar,
-  ResponsiveContainer
-} from 'recharts'
+
 
 // ─── Mock Data ────────────────────────────────────────────────────────────────
 
@@ -331,20 +328,24 @@ export function ParentPortal() {
           </CardContent>
         </Card>
 
-        {/* Radar Chart */}
+        {/* Subject Performance */}
         <Card>
           <CardHeader><CardTitle className="text-base">Subject Performance</CardTitle></CardHeader>
-          <CardContent>
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <RadarChart data={mockSubjectRadar}>
-                  <PolarGrid stroke="#e5e7eb" />
-                  <PolarAngleAxis dataKey="subject" className="text-xs" />
-                  <PolarRadiusAxis angle={30} domain={[0, 100]} className="text-xs" />
-                  <RechartsRadar name="Score" dataKey="score" stroke="#10b981" fill="#10b981" fillOpacity={0.3} />
-                </RadarChart>
-              </ResponsiveContainer>
-            </div>
+          <CardContent className="space-y-3">
+            {mockSubjectRadar.map(s => (
+              <div key={s.subject} className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium">{s.subject}</span>
+                  <span className="text-muted-foreground">{s.score}%</span>
+                </div>
+                <div className="h-3 w-full bg-gray-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    style={{ width: `${s.score}%` }}
+                  />
+                </div>
+              </div>
+            ))}
           </CardContent>
         </Card>
 

@@ -27,10 +27,7 @@ import {
   Timer, MapPin
 } from 'lucide-react'
 import { useState, useMemo } from 'react'
-import {
-  ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid,
-  Tooltip as RechartsTooltip, AreaChart, Area
-} from 'recharts'
+
 
 // ─── Mock Data ────────────────────────────────────────────────────────────────
 
@@ -179,16 +176,20 @@ export function InstitutePortal() {
         <Card>
           <CardHeader><CardTitle className="text-base">Enrollment Trend</CardTitle></CardHeader>
           <CardContent>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={mockEnrollmentData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="month" className="text-xs" />
-                  <YAxis className="text-xs" />
-                  <RechartsTooltip />
-                  <Area type="monotone" dataKey="students" stroke="#10b981" fill="#10b981" fillOpacity={0.15} strokeWidth={2} />
-                </AreaChart>
-              </ResponsiveContainer>
+            <div className="flex items-end gap-3 h-48">
+              {mockEnrollmentData.map(d => {
+                const maxStudents = Math.max(...mockEnrollmentData.map(e => e.students))
+                const heightPct = (d.students / maxStudents) * 100
+                return (
+                  <div key={d.month} className="flex-1 flex flex-col items-center gap-1">
+                    <span className="text-xs font-medium text-emerald-700">{d.students}</span>
+                    <div className="w-full bg-gray-100 rounded-t-md relative" style={{ height: `${heightPct}%` }}>
+                      <div className="absolute inset-0 bg-emerald-500 rounded-t-md" style={{ height: '100%' }} />
+                    </div>
+                    <span className="text-xs text-muted-foreground">{d.month}</span>
+                  </div>
+                )
+              })}
             </div>
           </CardContent>
         </Card>

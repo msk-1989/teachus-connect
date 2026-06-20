@@ -32,10 +32,7 @@ import {
   ClipboardList, PenTool, Zap, Target, Heart, ThumbsUp,
   ThumbsDown, CircleDot, LayoutGrid, List, Info, Crown, User
 } from 'lucide-react'
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  LineChart, Line, PieChart, Pie, Cell, AreaChart, Area, Legend
-} from 'recharts'
+// recharts removed - using lightweight CSS-based visualizations
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -144,7 +141,7 @@ interface NotificationItem {
 
 // ─── Constants & Mock Data ───────────────────────────────────────────────────
 
-const CHART_COLORS = ['#10b981', '#14b8a6', '#059669', '#0d9488', '#34d399', '#2dd4bf', '#6ee7b7', '#5eead4']
+// CHART_COLORS removed - was only used by recharts
 
 const generateMonthlyEarnings = () => {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -891,15 +888,18 @@ function DashboardTab({ screen, setScreen }: { screen: string; setScreen: (s: st
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">Monthly Earnings</CardTitle></CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
-              <AreaChart data={monthlyEarnings}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" fontSize={12} />
-                <YAxis fontSize={12} />
-                <Tooltip />
-                <Area type="monotone" dataKey="earnings" stroke="#10b981" fill="#d1fae5" />
-              </AreaChart>
-            </ResponsiveContainer>
+            <div className="flex items-end gap-1 h-[250px] pt-2">
+              {monthlyEarnings.map((d) => {
+                const maxE = Math.max(...monthlyEarnings.map(m => m.earnings))
+                return (
+                  <div key={d.month} className="flex-1 flex flex-col items-center gap-1 group">
+                    <span className="text-[10px] font-medium text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity">${(d.earnings / 1000).toFixed(1)}k</span>
+                    <div className="w-full bg-emerald-500/80 hover:bg-emerald-600 rounded-t transition-colors" style={{ height: `${(d.earnings / maxE) * 190}px` }} />
+                    <span className="text-[10px] text-muted-foreground">{d.month}</span>
+                  </div>
+                )
+              })}
+            </div>
           </CardContent>
         </Card>
 
@@ -1651,17 +1651,29 @@ function AssessmentsTab({ screen, setScreen }: { screen: string; setScreen: (s: 
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">Assessment Performance</CardTitle></CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={analyticsData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" fontSize={12} />
-                <YAxis fontSize={12} />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="avg" fill="#10b981" name="Avg Score" />
-                <Bar dataKey="pass" fill="#14b8a6" name="Pass Rate" />
-              </BarChart>
-            </ResponsiveContainer>
+            <div className="space-y-5">
+              {analyticsData.map((d) => (
+                <div key={d.name} className="space-y-2">
+                  <p className="text-sm font-medium">{d.name}</p>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground w-16">Avg Score</span>
+                      <div className="flex-1 bg-gray-100 rounded-full h-3 overflow-hidden">
+                        <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: `${d.avg}%` }} />
+                      </div>
+                      <span className="text-xs font-semibold w-10 text-right">{d.avg}%</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground w-16">Pass Rate</span>
+                      <div className="flex-1 bg-gray-100 rounded-full h-3 overflow-hidden">
+                        <div className="bg-teal-500 h-full rounded-full transition-all" style={{ width: `${d.pass}%` }} />
+                      </div>
+                      <span className="text-xs font-semibold w-10 text-right">{d.pass}%</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -1832,15 +1844,24 @@ function StudentsTab({ screen, setScreen }: { screen: string; setScreen: (s: str
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">Score Trend</CardTitle></CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={perfData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" fontSize={12} />
-                <YAxis fontSize={12} />
-                <Tooltip />
-                <Line type="monotone" dataKey="score" stroke="#10b981" strokeWidth={2} />
-              </LineChart>
-            </ResponsiveContainer>
+            <div className="grid grid-cols-3 gap-4">
+              {perfData.map((d, i) => {
+                const prev = i > 0 ? perfData[i - 1].score : d.score
+                const trend = d.score >= prev ? 'up' : 'down'
+                return (
+                  <Card key={d.month} className="text-center">
+                    <CardContent className="p-4">
+                      <p className="text-xs text-muted-foreground">{d.month}</p>
+                      <p className="text-2xl font-bold text-emerald-600 mt-1">{d.score}</p>
+                      <p className={`text-xs mt-1 flex items-center justify-center gap-1 ${trend === 'up' ? 'text-emerald-600' : 'text-red-500'}`}>
+                        {trend === 'up' ? <TrendingUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                        {trend === 'up' ? '+' : ''}{d.score - prev} pts
+                      </p>
+                    </CardContent>
+                  </Card>
+                )
+              })}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -2051,15 +2072,20 @@ function AnalyticsTab({ screen, setScreen }: { screen: string; setScreen: (s: st
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-base">Rating Distribution</CardTitle></CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={ratingData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="rating" fontSize={12} />
-                  <YAxis fontSize={12} />
-                  <Tooltip />
-                  <Bar dataKey="count" fill="#10b981" />
-                </BarChart>
-              </ResponsiveContainer>
+              <div className="space-y-3">
+                {ratingData.map((r) => {
+                  const maxCount = Math.max(...ratingData.map(rd => rd.count))
+                  return (
+                    <div key={r.rating} className="flex items-center gap-3">
+                      <span className="text-sm font-medium w-8">{r.rating}</span>
+                      <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
+                        <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: `${(r.count / maxCount) * 100}%` }} />
+                      </div>
+                      <span className="text-xs font-semibold w-8 text-right">{r.count}</span>
+                    </div>
+                  )
+                })}
+              </div>
             </CardContent>
           </Card>
           <Card>
@@ -2087,15 +2113,22 @@ function AnalyticsTab({ screen, setScreen }: { screen: string; setScreen: (s: st
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">Enrollment by Course</CardTitle></CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={courseAnalyticsData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" fontSize={10} />
-                <YAxis fontSize={12} />
-                <Tooltip />
-                <Bar dataKey="enrolled" fill="#10b981" />
-              </BarChart>
-            </ResponsiveContainer>
+            <div className="space-y-4">
+              {courseAnalyticsData.map((c) => {
+                const maxEnrolled = Math.max(...courseAnalyticsData.map(cd => cd.enrolled))
+                return (
+                  <div key={c.name} className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium truncate max-w-[70%]">{c.name}</span>
+                      <span className="text-xs font-semibold text-emerald-600">{c.enrolled} students</span>
+                    </div>
+                    <div className="bg-gray-100 rounded-full h-3 overflow-hidden">
+                      <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: `${(c.enrolled / maxEnrolled) * 100}%` }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -2119,15 +2152,18 @@ function AnalyticsTab({ screen, setScreen }: { screen: string; setScreen: (s: st
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">Earnings Over Time</CardTitle></CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <AreaChart data={monthlyEarnings}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" fontSize={12} />
-                <YAxis fontSize={12} />
-                <Tooltip />
-                <Area type="monotone" dataKey="earnings" stroke="#10b981" fill="#d1fae5" />
-              </AreaChart>
-            </ResponsiveContainer>
+            <div className="flex items-end gap-1 h-[300px] pt-2">
+              {monthlyEarnings.map((d) => {
+                const maxE = Math.max(...monthlyEarnings.map(m => m.earnings))
+                return (
+                  <div key={d.month} className="flex-1 flex flex-col items-center gap-1 group">
+                    <span className="text-[10px] font-medium text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity">${(d.earnings / 1000).toFixed(1)}k</span>
+                    <div className="w-full bg-emerald-500/80 hover:bg-emerald-600 rounded-t transition-colors" style={{ height: `${(d.earnings / maxE) * 240}px` }} />
+                    <span className="text-[10px] text-muted-foreground">{d.month}</span>
+                  </div>
+                )
+              })}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -2153,29 +2189,37 @@ function AnalyticsTab({ screen, setScreen }: { screen: string; setScreen: (s: st
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">Earnings Trend</CardTitle></CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
-              <AreaChart data={monthlyEarnings}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" fontSize={12} />
-                <YAxis fontSize={12} />
-                <Tooltip />
-                <Area type="monotone" dataKey="earnings" stroke="#10b981" fill="#d1fae5" />
-              </AreaChart>
-            </ResponsiveContainer>
+            <div className="flex items-end gap-1 h-[250px] pt-2">
+              {monthlyEarnings.map((d) => {
+                const maxE = Math.max(...monthlyEarnings.map(m => m.earnings))
+                return (
+                  <div key={d.month} className="flex-1 flex flex-col items-center gap-1 group">
+                    <span className="text-[10px] font-medium text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity">${(d.earnings / 1000).toFixed(1)}k</span>
+                    <div className="w-full bg-emerald-500/80 hover:bg-emerald-600 rounded-t transition-colors" style={{ height: `${(d.earnings / maxE) * 190}px` }} />
+                    <span className="text-[10px] text-muted-foreground">{d.month}</span>
+                  </div>
+                )
+              })}
+            </div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">Student Feedback</CardTitle></CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={ratingData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="rating" fontSize={12} />
-                <YAxis fontSize={12} />
-                <Tooltip />
-                <Bar dataKey="count" fill="#14b8a6" />
-              </BarChart>
-            </ResponsiveContainer>
+            <div className="space-y-3">
+              {ratingData.map((r) => {
+                const maxCount = Math.max(...ratingData.map(rd => rd.count))
+                return (
+                  <div key={r.rating} className="flex items-center gap-3">
+                    <span className="text-sm font-medium w-8">{r.rating}</span>
+                    <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
+                      <div className="bg-teal-500 h-full rounded-full transition-all" style={{ width: `${(r.count / maxCount) * 100}%` }} />
+                    </div>
+                    <span className="text-xs font-semibold w-8 text-right">{r.count}</span>
+                  </div>
+                )
+              })}
+            </div>
           </CardContent>
         </Card>
       </div>

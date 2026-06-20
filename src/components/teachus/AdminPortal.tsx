@@ -2,10 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { useAppStore } from '@/store/useAppStore'
-import {
-  PieChart, Pie, Cell, LineChart, Line, AreaChart, Area, BarChart, Bar,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-} from 'recharts'
+
 import {
   Users, BookOpen, DollarSign, Settings, BarChart3, TrendingUp,
   Shield, Key, Eye, EyeOff, Search, Filter, Trash2, CheckCircle,
@@ -179,21 +176,31 @@ export function AdminPortal() {
 
         {/* Charts Row */}
         <div className="grid lg:grid-cols-2 gap-4">
-          {/* User Role Pie Chart */}
+          {/* User Distribution */}
           <Card>
             <CardHeader><CardTitle className="text-base">User Distribution</CardTitle></CardHeader>
-            <CardContent>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={userRoleData} cx="50%" cy="50%" innerRadius={60} outerRadius={90} paddingAngle={2} dataKey="value">
-                      {userRoleData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-                    </Pie>
-                    <Tooltip />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+            <CardContent className="space-y-3">
+              {userRoleData.map(role => {
+                const total = userRoleData.reduce((s, r) => s + r.value, 0)
+                const pct = Math.round((role.value / total) * 100)
+                return (
+                  <div key={role.name} className="space-y-1">
+                    <div className="flex items-center justify-between text-sm">
+                      <div className="flex items-center gap-2">
+                        <div className="h-3 w-3 rounded-sm" style={{ backgroundColor: role.color }} />
+                        <span className="font-medium">{role.name}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-muted-foreground">{role.value.toLocaleString()}</span>
+                        <Badge variant="secondary" className="text-xs">{pct}%</Badge>
+                      </div>
+                    </div>
+                    <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                      <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: role.color }} />
+                    </div>
+                  </div>
+                )
+              })}
             </CardContent>
           </Card>
 
@@ -201,16 +208,20 @@ export function AdminPortal() {
           <Card>
             <CardHeader><CardTitle className="text-base">Enrollment Trend</CardTitle></CardHeader>
             <CardContent>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={enrollmentTrend}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis dataKey="month" className="text-xs" />
-                    <YAxis className="text-xs" />
-                    <Tooltip />
-                    <Area type="monotone" dataKey="users" stroke="#10b981" fill="#10b981" fillOpacity={0.15} strokeWidth={2} />
-                  </AreaChart>
-                </ResponsiveContainer>
+              <div className="flex items-end gap-3 h-48">
+                {enrollmentTrend.map(d => {
+                  const maxUsers = Math.max(...enrollmentTrend.map(e => e.users))
+                  const heightPct = (d.users / maxUsers) * 100
+                  return (
+                    <div key={d.month} className="flex-1 flex flex-col items-center gap-1">
+                      <span className="text-xs font-medium text-emerald-700">{(d.users / 1000).toFixed(1)}k</span>
+                      <div className="w-full bg-gray-100 rounded-t-md relative" style={{ height: `${heightPct}%` }}>
+                        <div className="absolute inset-0 bg-emerald-500 rounded-t-md" />
+                      </div>
+                      <span className="text-xs text-muted-foreground">{d.month}</span>
+                    </div>
+                  )
+                })}
               </div>
             </CardContent>
           </Card>
@@ -220,16 +231,17 @@ export function AdminPortal() {
         <Card>
           <CardHeader><CardTitle className="text-base">Revenue Trend</CardTitle></CardHeader>
           <CardContent>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={revenueTrend}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="month" className="text-xs" />
-                  <YAxis className="text-xs" />
-                  <Tooltip />
-                  <Line type="monotone" dataKey="revenue" stroke="#14b8a6" strokeWidth={2} dot={{ fill: '#14b8a6' }} />
-                </LineChart>
-              </ResponsiveContainer>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              {revenueTrend.map(d => (
+                <div key={d.month} className="p-3 rounded-lg bg-muted/50 text-center">
+                  <p className="text-xs text-muted-foreground">{d.month}</p>
+                  <p className="text-lg font-bold text-teal-700">₹{(d.revenue / 1000).toFixed(0)}K</p>
+                  <div className="flex items-center justify-center gap-1 mt-1">
+                    <TrendingUp className="h-3 w-3 text-emerald-500" />
+                    <span className="text-xs text-emerald-600">+{Math.round(((d.revenue - (revenueTrend[revenueTrend.indexOf(d) - 1]?.revenue || d.revenue)) / (revenueTrend[revenueTrend.indexOf(d) - 1]?.revenue || d.revenue)) * 100)}%</span>
+                  </div>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
@@ -753,18 +765,22 @@ export function AdminPortal() {
         <div className="grid lg:grid-cols-2 gap-4">
           <Card>
             <CardHeader><CardTitle className="text-base">Course Popularity</CardTitle></CardHeader>
-            <CardContent>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={coursePopularity}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis dataKey="name" className="text-xs" />
-                    <YAxis className="text-xs" />
-                    <Tooltip />
-                    <Bar dataKey="enrolled" fill="#10b981" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+            <CardContent className="space-y-3">
+              {coursePopularity.map(c => {
+                const maxEnrolled = Math.max(...coursePopularity.map(e => e.enrolled))
+                const pct = Math.round((c.enrolled / maxEnrolled) * 100)
+                return (
+                  <div key={c.name} className="space-y-1">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium">{c.name}</span>
+                      <span className="text-muted-foreground">{c.enrolled} enrolled</span>
+                    </div>
+                    <div className="h-3 w-full bg-gray-100 rounded-full overflow-hidden">
+                      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                )
+              })}
             </CardContent>
           </Card>
           <Card>

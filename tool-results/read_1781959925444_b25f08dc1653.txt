@@ -1,0 +1,502 @@
+   501→                    <p className="font-medium">{dt.label}</p>
+   502→                    <p className="text-sm text-muted-foreground">{dt.desc}</p>
+   503→                  </div>
+   504→                  {currentDocType === dt.id && <CheckCircle className="h-5 w-5 text-emerald-600 ml-auto" />}
+   505→                </CardContent>
+   506→              </Card>
+   507→            )
+   508→          })}
+   509→        </div>
+   510→      </div>
+   511→    )
+   512→  }
+   513→
+   514→  // Identity Upload
+   515→  if (screen === 'identity-upload') {
+   516→    return (
+   517→      <div className="space-y-6">
+   518→        <ScreenHeader title="Upload Identity Documents" description="Upload front and back of your document" onBack={goBack}
+   519→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('identity-upload'); goBack() }}>Upload & Continue</Button>} />
+   520→        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+   521→          <Card><CardContent className="p-6">
+   522→            <Label className="mb-3 block">Front Side</Label>
+   523→            <div className="border-2 border-dashed border-emerald-200 rounded-lg p-8 text-center hover:border-emerald-400 transition-colors cursor-pointer">
+   524→              <Upload className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
+   525→              <p className="text-sm font-medium">Upload front side</p>
+   526→              <p className="text-xs text-muted-foreground mt-1">JPG, PNG max 5MB</p>
+   527→            </div>
+   528→          </CardContent></Card>
+   529→          <Card><CardContent className="p-6">
+   530→            <Label className="mb-3 block">Back Side</Label>
+   531→            <div className="border-2 border-dashed border-emerald-200 rounded-lg p-8 text-center hover:border-emerald-400 transition-colors cursor-pointer">
+   532→              <Upload className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
+   533→              <p className="text-sm font-medium">Upload back side</p>
+   534→              <p className="text-xs text-muted-foreground mt-1">JPG, PNG max 5MB</p>
+   535→            </div>
+   536→          </CardContent></Card>
+   537→        </div>
+   538→        <Card><CardContent className="p-6">
+   539→          <Label className="mb-3 block">Live Selfie</Label>
+   540→          <div className="border-2 border-dashed border-emerald-200 rounded-lg p-8 text-center">
+   541→            <Camera className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
+   542→            <p className="text-sm font-medium">Take a selfie for verification</p>
+   543→            <p className="text-xs text-muted-foreground mt-1 mb-3">Ensure good lighting and clear face visibility</p>
+   544→            <Button variant="outline" size="sm"><Camera className="h-4 w-4 mr-2" />Capture Selfie</Button>
+   545→          </div>
+   546→        </CardContent></Card>
+   547→      </div>
+   548→    )
+   549→  }
+   550→
+   551→  // Identity Status
+   552→  if (screen === 'identity-status') {
+   553→    return (
+   554→      <div className="space-y-6">
+   555→        <ScreenHeader title="Identity Verification Status" onBack={goBack} />
+   556→        <Alert>
+   557→          <AlertCircle className="h-4 w-4" />
+   558→          <AlertDescription>Your identity documents are being verified. This usually takes 24-48 hours.</AlertDescription>
+   559→        </Alert>
+   560→        <Card><CardContent className="p-6 space-y-4">
+   561→          <div className="flex items-center justify-between py-3 border-b">
+   562→            <span className="text-sm">Document Type</span>
+   563→            <Badge variant="secondary">Passport</Badge>
+   564→          </div>
+   565→          <div className="flex items-center justify-between py-3 border-b">
+   566→            <span className="text-sm">Front Side</span>
+   567→            <Badge className="bg-emerald-600">Verified</Badge>
+   568→          </div>
+   569→          <div className="flex items-center justify-between py-3 border-b">
+   570→            <span className="text-sm">Back Side</span>
+   571→            <Badge className="bg-yellow-500">In Review</Badge>
+   572→          </div>
+   573→          <div className="flex items-center justify-between py-3">
+   574→            <span className="text-sm">Selfie Match</span>
+   575→            <Badge className="bg-emerald-600">Matched</Badge>
+   576→          </div>
+   577→        </CardContent></Card>
+   578→        <Alert variant="destructive">
+   579→          <AlertTriangle className="h-4 w-4" />
+   580→          <AlertDescription>No duplicate or mismatch detected. Your verification is on track.</AlertDescription>
+   581→        </Alert>
+   582→        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('identity-status'); goBack() }}>Continue</Button>
+   583→      </div>
+   584→    )
+   585→  }
+   586→
+   587→  // Qualification
+   588→  if (screen === 'qualification') {
+   589→    return (
+   590→      <div className="space-y-6">
+   591→        <ScreenHeader title="Qualifications & Experience" description="Your educational and professional background" onBack={goBack}
+   592→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('qualification'); goBack() }}>Save & Continue</Button>} />
+   593→        <Card><CardContent className="p-6 space-y-4">
+   594→          <FormSection title="Education">
+   595→            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   596→              <div><Label>Highest Degree</Label><Input placeholder="e.g., M.A. in Islamic Studies" /></div>
+   597→              <div><Label>University/Institution</Label><Input placeholder="e.g., Al-Azhar University" /></div>
+   598→              <div><Label>Year of Graduation</Label><Input placeholder="e.g., 2015" /></div>
+   599→            </div>
+   600→          </FormSection>
+   601→          <Separator />
+   602→          <FormSection title="Experience">
+   603→            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   604→              <div><Label>Years of Teaching</Label><Input type="number" placeholder="10" /></div>
+   605→              <div><Label>Current Institution</Label><Input placeholder="e.g., Islamic Center of NY" /></div>
+   606→            </div>
+   607→          </FormSection>
+   608→          <Separator />
+   609→          <FormSection title="Subject Expertise">
+   610→            <div className="flex flex-wrap gap-2">
+   611→              {['Quran', 'Tajweed', 'Arabic', 'Islamic Studies', 'Fiqh', 'Seerah', 'Hadith', 'Aqeedah'].map(s => (
+   612→                <Badge key={s} variant="outline" className="cursor-pointer hover:bg-emerald-50">{s}</Badge>
+   613→              ))}
+   614→            </div>
+   615→          </FormSection>
+   616→          <Separator />
+   617→          <FormSection title="Languages">
+   618→            <div className="flex flex-wrap gap-2">
+   619→              {['English', 'Arabic', 'Urdu', 'Hindi', 'French', 'Malay'].map(l => (
+   620→                <Badge key={l} variant="outline" className="cursor-pointer hover:bg-emerald-50">{l}</Badge>
+   621→              ))}
+   622→            </div>
+   623→          </FormSection>
+   624→        </CardContent></Card>
+   625→      </div>
+   626→    )
+   627→  }
+   628→
+   629→  // Certificates
+   630→  if (screen === 'certificates') {
+   631→    return (
+   632→      <div className="space-y-6">
+   633→        <ScreenHeader title="Certificates & Credentials" description="Upload your degrees and certifications" onBack={goBack}
+   634→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('certificates'); goBack() }}>Save & Continue</Button>} />
+   635→        {['Degree Certificate', 'Professional Certification', 'Hafiz/Ijazah Certificate'].map((cert, i) => (
+   636→          <Card key={i}><CardContent className="p-6">
+   637→            <div className="flex items-center justify-between mb-4">
+   638→              <h3 className="font-medium">{cert}</h3>
+   639→              <Badge variant="secondary">{i < 1 ? 'Uploaded' : 'Required'}</Badge>
+   640→            </div>
+   641→            <div className="border-2 border-dashed border-emerald-200 rounded-lg p-6 text-center hover:border-emerald-400 transition-colors cursor-pointer">
+   642→              <Upload className="h-6 w-6 mx-auto text-emerald-500 mb-2" />
+   643→              <p className="text-sm">Click or drag to upload</p>
+   644→              <p className="text-xs text-muted-foreground mt-1">PDF, JPG, PNG max 10MB</p>
+   645→            </div>
+   646→          </CardContent></Card>
+   647→        ))}
+   648→      </div>
+   649→    )
+   650→  }
+   651→
+   652→  // Registration Fee
+   653→  if (screen === 'registration-fee') {
+   654→    return (
+   655→      <div className="space-y-6">
+   656→        <ScreenHeader title="Registration Fee" description="One-time fee to activate your teacher account" onBack={goBack}
+   657→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('registration-fee'); goBack() }}>Pay & Continue</Button>} />
+   658→        <Card><CardContent className="p-6">
+   659→          <div className="text-center mb-6">
+   660→            <div className="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3">
+   661→              <CreditCard className="h-8 w-8 text-emerald-600" />
+   662→            </div>
+   663→            <h3 className="text-3xl font-bold">$9.99</h3>
+   664→            <p className="text-sm text-muted-foreground mt-1">One-time registration fee</p>
+   665→          </div>
+   666→          <Separator className="my-4" />
+   667→          <div className="space-y-3">
+   668→            <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-emerald-600" /><span className="text-sm">Identity verification included</span></div>
+   669→            <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-emerald-600" /><span className="text-sm">Access to teacher dashboard</span></div>
+   670→            <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-emerald-600" /><span className="text-sm">Course creation tools</span></div>
+   671→            <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-emerald-600" /><span className="text-sm">Live class hosting</span></div>
+   672→          </div>
+   673→        </CardContent></Card>
+   674→        <Card><CardContent className="p-6">
+   675→          <Label className="mb-3 block">Payment Method</Label>
+   676→          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+   677→            {['Credit/Debit Card', 'PayPal'].map((pm, i) => (
+   678→              <div key={i} className={`border rounded-lg p-4 cursor-pointer transition-all ${i === 0 ? 'border-emerald-500 bg-emerald-50/30' : 'hover:border-emerald-300'}`}>
+   679→                <p className="font-medium text-sm">{pm}</p>
+   680→              </div>
+   681→            ))}
+   682→          </div>
+   683→        </CardContent></Card>
+   684→      </div>
+   685→    )
+   686→  }
+   687→
+   688→  // Payout Setup
+   689→  if (screen === 'payout-setup') {
+   690→    return (
+   691→      <div className="space-y-6">
+   692→        <ScreenHeader title="Payout Setup" description="Configure how you receive payments" onBack={goBack}
+   693→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('payout-setup'); goBack() }}>Save & Continue</Button>} />
+   694→        <Card><CardContent className="p-6 space-y-4">
+   695→          <FormSection title="Bank Details">
+   696→            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   697→              <div><Label>Account Holder Name</Label><Input placeholder="Full name as per bank" /></div>
+   698→              <div><Label>Account Number</Label><Input placeholder="XXXX XXXX XXXX" /></div>
+   699→              <div><Label>IFSC/Routing Code</Label><Input placeholder="Bank routing code" /></div>
+   700→              <div><Label>Bank Name</Label><Input placeholder="Bank name" /></div>
+   701→            </div>
+   702→          </FormSection>
+   703→          <Separator />
+   704→          <FormSection title="Tax Information">
+   705→            <div><Label>PAN / Tax ID</Label><Input placeholder="Enter your PAN or Tax ID" /></div>
+   706→          </FormSection>
+   707→        </CardContent></Card>
+   708→        <Card><CardContent className="p-6">
+   709→          <div className="flex items-center gap-3">
+   710→            <div className="h-10 w-10 rounded-lg bg-emerald-50 flex items-center justify-center">
+   711→              <DollarSign className="h-5 w-5 text-emerald-600" />
+   712→            </div>
+   713→            <div className="flex-1">
+   714→              <p className="font-medium text-sm">Stripe Connect</p>
+   715→              <p className="text-xs text-muted-foreground">Connect your Stripe account for seamless payouts</p>
+   716→            </div>
+   717→            <Button variant="outline" size="sm">Connect</Button>
+   718→          </div>
+   719→        </CardContent></Card>
+   720→      </div>
+   721→    )
+   722→  }
+   723→
+   724→  // Agreement
+   725→  if (screen === 'agreement') {
+   726→    return (
+   727→      <div className="space-y-6">
+   728→        <ScreenHeader title="Agreement & Consent" description="Review and accept our terms" onBack={goBack}
+   729→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" disabled={!agreedTerms || !agreedConduct} onClick={() => { toggleComplete('agreement'); goBack() }}>Accept & Continue</Button>} />
+   730→        <Card><CardContent className="p-6 space-y-4">
+   731→          <FormSection title="Code of Conduct">
+   732→            <div className="bg-gray-50 rounded-lg p-4 max-h-48 overflow-y-auto text-sm text-muted-foreground">
+   733→              <p>As a teacher on TeachUs Connect, you agree to:</p>
+   734→              <ul className="list-disc list-inside mt-2 space-y-1">
+   735→                <li>Maintain professional standards in all interactions</li>
+   736→                <li>Deliver quality educational content</li>
+   737→                <li>Respect student privacy and data</li>
+   738→                <li>Not share copyrighted materials without permission</li>
+   739→                <li>Respond to student queries within 48 hours</li>
+   740→                <li>Follow platform guidelines and policies</li>
+   741→              </ul>
+   742→            </div>
+   743→            <div className="flex items-center gap-2">
+   744→              <Checkbox id="conduct" checked={agreedConduct} onCheckedChange={(v) => setAgreedConduct(!!v)} />
+   745→              <Label htmlFor="conduct" className="text-sm">I agree to the Code of Conduct</Label>
+   746→            </div>
+   747→          </FormSection>
+   748→          <Separator />
+   749→          <FormSection title="Terms of Service">
+   750→            <div className="bg-gray-50 rounded-lg p-4 max-h-48 overflow-y-auto text-sm text-muted-foreground">
+   751→              <p>By using TeachUs Connect, you agree to our Terms of Service including:</p>
+   752→              <ul className="list-disc list-inside mt-2 space-y-1">
+   753→                <li>Platform commission of 20% on course sales</li>
+   754→                <li>Content licensing and intellectual property terms</li>
+   755→                <li>Dispute resolution procedures</li>
+   756→                <li>Account suspension and termination policies</li>
+   757→              </ul>
+   758→            </div>
+   759→            <div className="flex items-center gap-2">
+   760→              <Checkbox id="terms" checked={agreedTerms} onCheckedChange={(v) => setAgreedTerms(!!v)} />
+   761→              <Label htmlFor="terms" className="text-sm">I agree to the Terms of Service</Label>
+   762→            </div>
+   763→          </FormSection>
+   764→        </CardContent></Card>
+   765→      </div>
+   766→    )
+   767→  }
+   768→
+   769→  // Review Status
+   770→  if (screen === 'review-status') {
+   771→    return (
+   772→      <div className="space-y-6">
+   773→        <ScreenHeader title="Review Status" onBack={goBack} />
+   774→        <Card><CardContent className="p-6 text-center">
+   775→          <div className="h-20 w-20 rounded-full bg-yellow-50 flex items-center justify-center mx-auto mb-4">
+   776→            <Clock className="h-10 w-10 text-yellow-500" />
+   777→          </div>
+   778→          <h3 className="text-xl font-bold">Under Review</h3>
+   779→          <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">Your application is being reviewed by our team. We will notify you once the review is complete.</p>
+   780→          <p className="text-xs text-muted-foreground mt-4">Estimated time: 2-3 business days</p>
+   781→          <div className="mt-6">
+   782→            <Progress value={65} className="h-2" />
+   783→            <p className="text-xs text-muted-foreground mt-2">65% - Documents verified, background check pending</p>
+   784→          </div>
+   785→        </CardContent></Card>
+   786→      </div>
+   787→    )
+   788→  }
+   789→
+   790→  return null
+   791→}
+   792→
+   793→// ═════════════════════════════════════════════════════════════════════════════
+   794→// DASHBOARD TAB
+   795→// ═════════════════════════════════════════════════════════════════════════════
+   796→
+   797→function DashboardTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+   798→  const [monthlyEarnings] = useState(generateMonthlyEarnings)
+   799→
+   800→  if (screen === 'notifications') {
+   801→    return (
+   802→      <div className="space-y-6">
+   803→        <ScreenHeader title="Notifications" onBack={() => setScreen('')} actions={<Button variant="outline" size="sm">Mark all read</Button>} />
+   804→        <div className="space-y-3">
+   805→          {mockNotifications.map(n => (
+   806→            <Card key={n.id} className={n.isRead ? '' : 'border-emerald-200 bg-emerald-50/30'}>
+   807→              <CardContent className="p-4 flex items-start gap-3">
+   808→                <div className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 ${n.isRead ? 'bg-gray-100' : 'bg-emerald-100'}`}>
+   809→                  <Bell className={`h-4 w-4 ${n.isRead ? 'text-gray-500' : 'text-emerald-600'}`} />
+   810→                </div>
+   811→                <div className="flex-1 min-w-0">
+   812→                  <p className={`text-sm font-medium ${n.isRead ? '' : 'text-emerald-700'}`}>{n.title}</p>
+   813→                  <p className="text-xs text-muted-foreground mt-0.5">{n.message}</p>
+   814→                  <p className="text-xs text-muted-foreground mt-1">{new Date(n.createdAt).toLocaleDateString()}</p>
+   815→                </div>
+   816→                {!n.isRead && <div className="h-2 w-2 rounded-full bg-emerald-500 shrink-0 mt-2" />}
+   817→              </CardContent>
+   818→            </Card>
+   819→          ))}
+   820→        </div>
+   821→      </div>
+   822→    )
+   823→  }
+   824→
+   825→  if (screen === 'badges') {
+   826→    const badges = [
+   827→      { name: 'Verified Teacher', icon: Shield, desc: 'Identity verified', earned: true, color: 'text-emerald-600' },
+   828→      { name: 'Certified Teacher', icon: Award, desc: 'Completed certification', earned: true, color: 'text-teal-600' },
+   829→      { name: 'Top Educator', icon: Crown, desc: 'Top 10% rating', earned: false, progress: 72, color: 'text-amber-600' },
+   830→      { name: 'Featured Educator', icon: Star, desc: 'Featured on homepage', earned: false, progress: 45, color: 'text-rose-600' },
+   831→    ]
+   832→    return (
+   833→      <div className="space-y-6">
+   834→        <ScreenHeader title="Badges & Achievements" onBack={() => setScreen('')} />
+   835→        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   836→          {badges.map(b => {
+   837→            const BIcon = b.icon
+   838→            return (
+   839→              <Card key={b.name} className={b.earned ? 'border-emerald-200' : ''}>
+   840→                <CardContent className="p-6">
+   841→                  <div className="flex items-center gap-4">
+   842→                    <div className={`h-12 w-12 rounded-full ${b.earned ? 'bg-emerald-50' : 'bg-gray-100'} flex items-center justify-center`}>
+   843→                      <BIcon className={`h-6 w-6 ${b.earned ? b.color : 'text-gray-400'}`} />
+   844→                    </div>
+   845→                    <div className="flex-1">
+   846→                      <p className="font-medium">{b.name}</p>
+   847→                      <p className="text-xs text-muted-foreground">{b.desc}</p>
+   848→                      {b.earned ? (
+   849→                        <Badge className="bg-emerald-600 mt-1">Earned</Badge>
+   850→                      ) : b.progress ? (
+   851→                        <div className="mt-2"><Progress value={b.progress} className="h-1.5" /><p className="text-xs text-muted-foreground mt-1">{b.progress}% progress</p></div>
+   852→                      ) : null}
+   853→                    </div>
+   854→                  </div>
+   855→                </CardContent>
+   856→              </Card>
+   857→            )
+   858→          })}
+   859→        </div>
+   860→      </div>
+   861→    )
+   862→  }
+   863→
+   864→  // Default dashboard
+   865→  return (
+   866→    <div className="space-y-6">
+   867→      <div className="flex items-center justify-between">
+   868→        <div>
+   869→          <h2 className="text-xl font-bold">Welcome back, Mohammed! 👋</h2>
+   870→          <p className="text-sm text-muted-foreground">Here&apos;s what&apos;s happening with your courses</p>
+   871→        </div>
+   872→        <div className="flex gap-2">
+   873→          <Button variant="outline" size="sm" onClick={() => setScreen('notifications')}>
+   874→            <Bell className="h-4 w-4 mr-2" />Notifications
+   875→            <Badge className="ml-2 bg-red-500 text-white h-5 w-5 p-0 flex items-center justify-center text-xs">2</Badge>
+   876→          </Button>
+   877→          <Button variant="outline" size="sm" onClick={() => setScreen('badges')}>
+   878→            <Award className="h-4 w-4 mr-2" />Badges
+   879→          </Button>
+   880→        </div>
+   881→      </div>
+   882→
+   883→      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+   884→        <StatCard title="Total Courses" value="4" icon={BookOpen} change="+1 this month" changeType="up" />
+   885→        <StatCard title="Total Students" value="802" icon={Users} change="+45 this week" changeType="up" />
+   886→        <StatCard title="Total Earnings" value="$4,230" icon={DollarSign} change="+12% vs last month" changeType="up" />
+   887→        <StatCard title="Avg Rating" value="4.7" icon={Star} change="+0.2 this month" changeType="up" />
+   888→      </div>
+   889→
+   890→      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+   891→        <Card>
+   892→          <CardHeader className="pb-2"><CardTitle className="text-base">Monthly Earnings</CardTitle></CardHeader>
+   893→          <CardContent>
+   894→            <ResponsiveContainer width="100%" height={250}>
+   895→              <AreaChart data={monthlyEarnings}>
+   896→                <CartesianGrid strokeDasharray="3 3" />
+   897→                <XAxis dataKey="month" fontSize={12} />
+   898→                <YAxis fontSize={12} />
+   899→                <Tooltip />
+   900→                <Area type="monotone" dataKey="earnings" stroke="#10b981" fill="#d1fae5" />
+   901→              </AreaChart>
+   902→            </ResponsiveContainer>
+   903→          </CardContent>
+   904→        </Card>
+   905→
+   906→        <Card>
+   907→          <CardHeader className="pb-2"><CardTitle className="text-base">Upcoming Classes</CardTitle></CardHeader>
+   908→          <CardContent>
+   909→            <div className="space-y-3 max-h-64 overflow-y-auto">
+   910→              {mockLiveClasses.filter(lc => lc.status === 'scheduled' || lc.status === 'live').map(lc => (
+   911→                <div key={lc.id} className="flex items-center gap-3 p-3 rounded-lg bg-gray-50">
+   912→                  <div className={`h-2 w-2 rounded-full ${lc.status === 'live' ? 'bg-red-500 animate-pulse' : 'bg-emerald-500'}`} />
+   913→                  <div className="flex-1 min-w-0">
+   914→                    <p className="text-sm font-medium truncate">{lc.title}</p>
+   915→                    <p className="text-xs text-muted-foreground">{lc.courseName}</p>
+   916→                  </div>
+   917→                  <div className="text-right shrink-0">
+   918→                    <p className="text-xs font-medium">{new Date(lc.startTime).toLocaleDateString()}</p>
+   919→                    <p className="text-xs text-muted-foreground">{lc.studentCount} students</p>
+   920→                  </div>
+   921→                  {lc.status === 'live' && <Button size="sm" className="bg-red-500 hover:bg-red-600 h-7 text-xs">Join</Button>}
+   922→                </div>
+   923→              ))}
+   924→            </div>
+   925→          </CardContent>
+   926→        </Card>
+   927→      </div>
+   928→
+   929→      <Card>
+   930→        <CardHeader className="pb-2"><CardTitle className="text-base">Recent Student Requests</CardTitle></CardHeader>
+   931→        <CardContent>
+   932→          <div className="space-y-3">
+   933→            {[
+   934→              { name: 'Ahmed Khan', course: 'Quran Tajweed Masterclass', date: '2 hours ago' },
+   935→              { name: 'Fatima Ali', course: 'Arabic Language Fundamentals', date: '5 hours ago' },
+   936→              { name: 'Yusuf Malik', course: 'Seerah Study', date: '1 day ago' },
+   937→            ].map((req, i) => (
+   938→              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-gray-50">
+   939→                <div className="flex items-center gap-3">
+   940→                  <Avatar className="h-8 w-8"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs">{req.name.charAt(0)}</AvatarFallback></Avatar>
+   941→                  <div>
+   942→                    <p className="text-sm font-medium">{req.name}</p>
+   943→                    <p className="text-xs text-muted-foreground">Requested: {req.course}</p>
+   944→                  </div>
+   945→                </div>
+   946→                <div className="flex items-center gap-2">
+   947→                  <span className="text-xs text-muted-foreground">{req.date}</span>
+   948→                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-7 text-xs">Accept</Button>
+   949→                  <Button variant="outline" size="sm" className="h-7 text-xs">Decline</Button>
+   950→                </div>
+   951→              </div>
+   952→            ))}
+   953→          </div>
+   954→        </CardContent>
+   955→      </Card>
+   956→    </div>
+   957→  )
+   958→}
+   959→
+   960→// ═════════════════════════════════════════════════════════════════════════════
+   961→// COURSES TAB
+   962→// ═════════════════════════════════════════════════════════════════════════════
+   963→
+   964→function CoursesTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+   965→  const [createStep, setCreateStep] = useState(1)
+   966→
+   967→  if (screen === 'create') {
+   968→    const steps = ['Category & Pricing', 'Description', 'Curriculum', 'Preview & Publish']
+   969→    return (
+   970→      <div className="space-y-6">
+   971→        <ScreenHeader title="Create New Course" onBack={() => { setScreen(''); setCreateStep(1) }} />
+   972→        <div className="flex items-center gap-2 mb-6">
+   973→          {steps.map((s, i) => (
+   974→            <div key={i} className="flex items-center gap-2 flex-1">
+   975→              <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${createStep > i + 1 ? 'bg-emerald-600 text-white' : createStep === i + 1 ? 'bg-emerald-100 text-emerald-700 ring-2 ring-emerald-500' : 'bg-gray-100 text-gray-400'}`}>
+   976→                {createStep > i + 1 ? <CheckCircle className="h-4 w-4" /> : i + 1}
+   977→              </div>
+   978→              <span className={`text-xs hidden sm:block ${createStep === i + 1 ? 'text-emerald-700 font-medium' : 'text-muted-foreground'}`}>{s}</span>
+   979→              {i < steps.length - 1 && <div className={`flex-1 h-0.5 ${createStep > i + 1 ? 'bg-emerald-500' : 'bg-gray-200'}`} />}
+   980→            </div>
+   981→          ))}
+   982→        </div>
+   983→
+   984→        {createStep === 1 && (
+   985→          <Card><CardContent className="p-6 space-y-4">
+   986→            <FormSection title="Course Category & Type">
+   987→              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   988→                <div><Label>Category</Label>
+   989→                  <Select><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+   990→                    <SelectContent><SelectItem value="islamic">Islamic Studies</SelectItem><SelectItem value="languages">Languages</SelectItem><SelectItem value="quran">Quran</SelectItem><SelectItem value="tech">Technology</SelectItem></SelectContent>
+   991→                  </Select>
+   992→                </div>
+   993→                <div><Label>Course Type</Label>
+   994→                  <Select><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+   995→                    <SelectContent><SelectItem value="live">Live</SelectItem><SelectItem value="recorded">Recorded</SelectItem><SelectItem value="hybrid">Hybrid</SelectItem><SelectItem value="monthly">Monthly Tuition</SelectItem></SelectContent>
+   996→                  </Select>
+   997→                </div>
+   998→              </div>
+   999→            </FormSection>
+  1000→            <Separator />
+
+[showing lines 501-1000 of 2424; use offset=1001 with limit to continue reading]
