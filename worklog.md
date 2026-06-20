@@ -352,3 +352,25 @@ Stage Summary:
 - All 27 database tables created in Neon
 - 5 demo accounts seeded and verified
 - App is ready for Vercel deployment with this Neon database
+
+---
+Task ID: 13
+Agent: main
+Task: Push code to GitHub and prepare for Vercel deployment
+
+Work Log:
+- Removed .env from git tracking (contains Neon DB credentials)
+- Added VPS-specific files to .gitignore (mini-services, server-manager, Caddyfile, etc.)
+- Removed screenshots, agent-ctx, .zscripts from git tracking
+- Committed cleanup
+- Created GitHub repo: msk-1989/teachus-connect via GitHub API
+- Pushed code to GitHub main branch
+- Cleaned remote URL to remove embedded token
+- Verified .env is not in repo, .env.example is present
+- Verified lint passes (only pre-existing utility file warnings in excluded files)
+
+Stage Summary:
+- GitHub repo: https://github.com/msk-1989/teachus-connect
+- Code pushed to main branch
+- Secrets (.env) not in repo
+- Ready for Vercel deployment
