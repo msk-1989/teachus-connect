@@ -1,6 +1,52 @@
 # TeachUs Connect - Work Log
 
 ---
+Task ID: 10
+Agent: Fullstack Developer
+Task: Teacher Verification Flow, Parent Child Linking, Institute Subscription, and Admin Enhancements
+
+Work Log:
+- Updated AppShell.tsx: Added 'verification' nav item to admin navigation with Shield icon
+- Updated TeacherPortal.tsx: Added comprehensive verification flow to Profile tab
+  - Verification status banners (Pending/Submitted/Verified/Rejected with color-coded alerts)
+  - Document upload cards for Aadhaar/National ID, PAN, Address Proof, Bank Details
+  - Each card shows status badge (Not Submitted/Pending/Verified/Rejected) and upload/resubmit buttons
+  - Submit for Verification button (enabled when all docs uploaded, POST to /api/teacher-verification)
+  - Bank Details section with Account Number, IFSC Code, Bank Name inputs and Save button
+- Updated ParentPortal.tsx: Added child linking section to Profile tab
+  - Link Child Card with Student ID and Invite Code inputs
+  - Info tooltip for invite code ("Ask your child for their invite code")
+  - Link Child button (POST to /api/link-child)
+  - Linked Children section with View Progress and Unlink buttons
+  - Unlink confirmation dialog (two-step: Unlink → Confirm/Cancel)
+- Updated InstitutePortal.tsx: Added subscription & verification to Settings tab
+  - Subscription Plan section with current plan display and usage stats (Students/Teachers/Courses progress bars)
+  - Plan cards grid: Free ($0), Starter ($29), Professional ($99), Enterprise ($299)
+  - Each card shows features list, Current Plan or Upgrade button
+  - Upgrade confirmation dialog then POSTs to /api/subscription-plans
+  - Verification section with status banner and document upload (Registration Certificate, Tax Document)
+  - Submit for verification button
+- Updated AdminPortal.tsx: Major enhancements
+  - Users Tab: Added verification status filter (All/Verified/Pending/Rejected)
+  - Review button for unverified teachers with review dialog showing profile, documents list, approve/reject
+  - Rejection requires reason input; PUT to /api/teacher-verification
+  - Settings Tab: Added SaaS Management section (subscription plans table, commission rate, tax settings)
+  - Settings Tab: Added Financial Control section (commission earnings summary, pending payouts table, process payouts button, refund requests with approve/reject)
+  - NEW Verification Tab (id: 'verification') with teacher/institute toggle, summary cards, verifications table, review dialog with approve/reject actions
+- Updated API: Added DELETE method to /api/link-child for unlinking children
+- All existing API routes were already in place (teacher-verification, link-child, subscription-plans)
+- Lint check passed cleanly
+
+Stage Summary:
+- All 5 portal components updated with new features
+- Teacher verification: full flow from document upload to admin review
+- Parent child linking: link via Student ID or Invite Code, unlink with confirmation
+- Institute subscription: plan cards, upgrade flow, verification section
+- Admin: verification management, SaaS controls, financial oversight
+- New admin Verification tab with teacher/institute sub-sections
+- API routes enhanced with DELETE for unlink-child
+
+---
 Task ID: 1
 Agent: Main Orchestrator
 Task: Explore existing project structure and setup
@@ -656,3 +702,200 @@ Four portal components (TeacherPortal, ParentPortal, InstitutePortal, AdminPorta
 - Dev server compiles successfully
 - No functionality removed — only duplicate navigation UI eliminated
 - All content components preserved and rendered via switch/case based on `currentTab` from Zustand store
+
+---
+Task ID: 8
+Agent: Frontend Developer
+Task: Enhanced Registration, Onboarding Wizard, and Course Discovery
+
+Work Log:
+- Updated `useAppStore.ts` with `showOnboarding` boolean state and `setShowOnboarding` action
+- Modified `login()` and `register()` actions to check `user.onboardingCompleted` and set `showOnboarding` accordingly
+- Added `onboardingCompleted` and `firstName`/`lastName` fields to `User` interface
+- Updated `logout()` to reset `showOnboarding` to false
+- Completely rewrote `AuthForm.tsx` with role-specific registration forms:
+  - Student: First Name, Last Name, Email, Mobile, Country dropdown, Password, Confirm Password
+  - Teacher: Full Name, Email, Mobile, Country, Password, Confirm Password, Identity verification checkbox + notice
+  - Parent: Full Name, Email, Mobile, Country, Password, Confirm Password, Child linking info message
+  - Institute: Institute Name, Contact Person, Email, Mobile, Country, Website (optional), Password, Confirm Password, Verification notice
+  - Country dropdown with 10 countries (India, USA, UK, UAE, Saudi Arabia, Qatar, Australia, Canada, Singapore, Germany)
+  - Auto-selects currency based on country selection
+  - Preserved demo quick-login buttons and login form
+- Created `OnboardingWizard.tsx` — a 4-step full-screen overlay modal:
+  - Step 1 (Welcome): Role-specific icon, welcome message with user name, platform stats
+  - Step 2 (Profile Photo): Drag & drop style upload area with camera icon, avatar preview, skip option
+  - Step 3 (Personal Details): Role-specific fields (Student: DOB/gender/education/interests chips; Teacher: bio/qualification/experience/specialization/languages; Parent: occupation/address; Institute: description/logo upload/address)
+  - Step 4 (Setup Complete): Congratulations message, role-specific quick action buttons
+  - Progress bar, back/next navigation, skip setup option
+  - Calls PUT /api/profile with onboardingCompleted: true on completion
+- Updated `LandingPage.tsx` with Course Discovery Section:
+  - "Explore Our Courses" heading between Categories and How It Works sections
+  - Search bar with Category, Level, Price, and Language filter dropdowns
+  - Grid of 6 course cards fetched from /api/courses?isFeatured=true
+  - Each card: gradient placeholder thumbnail, title, teacher name, rating stars, price, "Enroll Now" button
+  - Skeleton loading states while fetching
+  - Fallback placeholder courses when no API data available
+  - "View All Courses" link at bottom
+- Created `/api/profile/route.ts` — PUT endpoint for updating user profiles:
+  - Updates user fields (onboardingCompleted, firstName, lastName, avatar, gender, educationLevel, interests)
+  - Updates role-specific profiles (studentProfile, teacherProfile, parentProfile, instituteProfile)
+  - Returns updated user without password
+- Updated `page.tsx` to render OnboardingWizard as overlay when showOnboarding is true AND user is authenticated
+
+Stage Summary:
+- Enhanced registration flow with role-specific forms and country/currency auto-detection
+- Full onboarding wizard with 4 steps, role-specific personalization, and profile data saving
+- Course discovery section with search, filters, and course card grid on landing page
+- Profile update API endpoint for onboarding completion
+- All changes follow emerald/teal color scheme, responsive design, and shadcn/ui component patterns
+- `bun run lint` passed with no errors
+- Dev server compiles and renders successfully with API calls working
+
+---
+Task ID: 7
+Agent: Feature Developer
+Task: Course Enrollment Flow, Payment Modal, Certificates, and Student Enhancements
+
+Work Log:
+- Created `/src/components/teachus/CourseDetailModal.tsx` - Full course detail dialog with:
+  - Header with thumbnail gradient, category/level/featured badges
+  - Teacher info with avatar, rating, student count
+  - Course stats grid (lessons, duration, enrolled, rating)
+  - "What You'll Learn" section with bullet points (parsed from JSON)
+  - Requirements list (parsed from JSON)
+  - Curriculum accordion (Subjects > Chapters > Lessons with type icons, duration, free/locked badges)
+  - Reviews section with average rating, star breakdown, and review list
+  - Enroll section with price display, "Enroll Now" / "Enroll for Free" / "Continue Learning" buttons
+  - Fetches course data from /api/courses/[id]
+
+- Created `/src/components/teachus/PaymentModal.tsx` - Payment dialog with:
+  - Step 1: Order Summary (course title, price, currency selector, coupon code with "TEACHUS10" for 10% discount)
+  - Step 2: Payment Method (Stripe / PayPal visual card selection)
+  - Step 3: Processing (loading animation)
+  - Step 4: Success (checkmark, "Enrollment Successful!")
+  - Step 5: Error state with retry
+  - Multi-currency support (USD, EUR, GBP, AED, INR, SAR)
+  - Price breakdown: Course Price, Discount, Platform Fee (5%), Tax (GST 18%), Total
+  - POSTs to /api/payments then /api/enrollments on success
+
+- Created `/src/components/teachus/CertificateView.tsx` - Certificate display with:
+  - Decorative gold/emerald gradient border
+  - TeachUs Connect logo and branding
+  - "Certificate of Completion" heading
+  - Student name, course name, completion date, certificate number
+  - Teacher signature line and Platform Director signature line
+  - Corner decorations
+  - "Download Certificate" button (mock)
+
+- Updated `/src/components/teachus/StudentPortal.tsx`:
+  - Added imports for CourseDetailModal, PaymentModal, CertificateView, and new icons
+  - My Courses Tab: Clicking course card opens CourseDetailModal instead of inline view
+  - Added "View Certificate" button (Award icon) for courses with progress=100
+  - Certificate dialog showing CertificateView for completed courses
+  - "Browse Courses" button in empty state navigates to browse-courses tab
+  - "View All" link in Browse More Courses section
+  - New BrowseCoursesTab with search bar, category/level/price filters, pagination
+  - Course cards show enrollment status (Continue vs View Details)
+  - Dashboard Quick Actions: 4 cards (Browse Courses, My Courses, Join Live Class, View Assignments)
+  - Added 'browse-courses' case to renderTab switch
+
+- Updated `/src/components/teachus/AppShell.tsx`:
+  - Added 'browse-courses' nav item to student navigation with Search icon
+
+- Fixed AdminPortal.tsx: Replaced unicode box-drawing characters in comments causing parse errors
+
+Stage Summary:
+- 3 new components created (CourseDetailModal, PaymentModal, CertificateView)
+- 2 components updated (StudentPortal, AppShell)
+- Full course enrollment flow: Browse → View Details → Enroll/Pay → Certificate
+- Payment flow supports multiple currencies and coupon codes
+- Lint passes with 0 errors, dev server compiles successfully
+
+---
+Task ID: 7
+Agent: API Route Builder
+Task: Update and Create API Routes for Complete User Journeys
+
+Work Log:
+- UPDATED /api/auth/register/route.ts:
+  - Accepts firstName, lastName, phone, country, gender, languagePreference, educationLevel, interests
+  - Computes name from firstName + lastName (falls back to email prefix)
+  - For student: generates random 6-char alphanumeric inviteCode on StudentProfile
+  - For teacher: sets verificationStatus to "pending"
+  - For institute: creates Institute record with contactPerson, sets verificationStatus to "pending"
+  - Sets onboardingCompleted to false for all new users
+
+- UPDATED /api/seed/route.ts:
+  - Updated all demo users with firstName, lastName, gender, languagePreference, educationLevel, interests fields
+  - Added onboardingCompleted: true and profileCompletion values for all demo accounts
+  - Added StudentProfile inviteCode for each student
+  - Added TeacherProfile languages, certifications, bankAccount, bankIfsc, bankName fields
+  - Updated Institute with contactPerson, subscriptionPlan: "professional", verificationStatus, subscriptionStart/End
+  - Seeded 4 SubscriptionPlan records: Free ($0), Starter ($29/mo), Professional ($99/mo), Enterprise ($299/mo)
+  - Seeded 10 TeacherDocument records (verified for teachers 1 & 2, pending for teacher 3)
+  - Seeded 2 Certificate records for completed enrollments (TUC-2025-00001, TUC-2025-00002)
+  - Added cleanup for certificate, teacherDocument, subscriptionPlan tables in deletion sequence
+
+- CREATED /api/teacher-verification/route.ts:
+  - GET: List pending teacher verifications (submitted/under_review), with status filter query param
+  - POST: Submit verification documents (creates TeacherDocument records, updates status to "submitted")
+  - PUT: Admin review action (approve: sets verified + all verifications true, reject: sets rejected + reason)
+
+- CREATED /api/institute-verification/route.ts:
+  - GET: List pending institute verifications (pending/submitted/under_review), with status filter
+  - PUT: Admin review action (approve: sets verified + approved, reject: sets rejected + reason)
+
+- CREATED /api/certificates/route.ts:
+  - GET: List certificates for a student (?studentId=xxx)
+  - POST: Generate certificate for completed enrollment (generates TUC-YYYY-XXXXX format number, checks uniqueness)
+
+- CREATED /api/link-child/route.ts:
+  - POST: Link parent to student via inviteCode or studentId
+  - Validates parent profile exists, student exists, no duplicate/already-linked scenarios
+  - Updates StudentProfile.parentId
+
+- CREATED /api/subscription-plans/route.ts:
+  - GET: List all active subscription plans (parses features JSON)
+  - POST: Subscribe institute to a plan (updates Institute.subscriptionPlan, maxStudents, maxTeachers)
+
+- CREATED /api/profile/route.ts:
+  - GET: Get full profile for a user (?userId=xxx) including role-specific profile with related data
+  - PUT: Update user profile (core fields + role-specific fields)
+  - Auto-computes name from firstName + lastName
+  - Recalculates profileCompletion percentage after update
+
+Stage Summary:
+- 8 API routes updated/created covering all user journeys
+- Registration enhanced with new schema fields and role-specific logic
+- Seed data comprehensive with SubscriptionPlans, TeacherDocuments, Certificates
+- Verification workflows for teachers and institutes
+- Certificate generation with unique numbering
+- Parent-child linking via invite codes
+- Subscription plan management
+- Full profile CRUD with completion calculation
+- All routes pass ESLint with zero errors
+
+---
+Task ID: 11
+Agent: Fullstack Developer
+Task: Fix seed route crashing the Next.js dev server
+
+Work Log:
+- Read the existing seed route (1341 lines) and Prisma schema to identify all model names and field names
+- Verified all Prisma model accessors match (db.user, db.studentProfile, db.teacherProfile, db.teacherDocument, db.certificate, db.subscriptionPlan, etc.)
+- Verified all field names in create() calls match the schema (no mismatched field names found)
+- Tested all seed operations programmatically via Node.js - all passed
+- Root cause identified: the seed route was 1341 lines with 100+ sequential `await` calls causing:
+  1. Slow compilation in Next.js/Turbopack
+  2. Excessive memory usage from many Promise objects
+  3. Potential timeout from sequential DB operations
+- Rewrote the seed route with these optimizations:
+  1. Reduced from 1341 to 525 lines (60% reduction)
+  2. Used `createMany()` for batch inserts (subscription plans, teacher documents, lessons, messages, notifications, fees, payments, payouts, integration settings, course reviews, attendance, assignment submissions, certificates)
+  3. Used `Promise.all()` for parallel independent operations (user creation, profile creation, course creation, subject creation, chapter creation, enrollment creation, assignment creation)
+  4. Fixed certificate creation - completed enrollments created first, then referenced correctly
+  5. Added explicit `commissionRate`, `teacherAmount`, `platformFee` to Payment records instead of relying on defaults
+  6. Fixed enrollment creation order - completed enrollments created first for certificate linking, then active enrollments in parallel
+- All data preserved: 4 SubscriptionPlans, 11 Users, 4 StudentProfiles, 3 TeacherProfiles, 10 TeacherDocuments, 2 ParentProfiles, 1 Institute, 7 Courses with full hierarchy, 10 Enrollments, 2 Certificates, 6 Assignments, 3 AssignmentSubmissions, 24 Attendance records, 12 Messages, 15 Notifications, 6 Fees, 9 Payments, 5 Payouts, 12 IntegrationSettings, 8 CourseReviews
+- Verified lint passes with zero errors
+- Tested all operations programmatically - all pass

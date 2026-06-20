@@ -1,15 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
-// POST /api/auth/register - Register new user
+function generateInviteCode(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
+// POST /api/auth/register - Register new user with enhanced fields
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, email, phone, password, role = 'student' } = body;
+    const {
+      email,
+      password,
+      role = 'student',
+      firstName,
+      lastName,
+      phone,
+      country,
+      gender,
+      languagePreference,
+      educationLevel,
+      interests,
+    } = body;
 
-    if (!name || !email || !password) {
+    if (!email || !password) {
       return NextResponse.json(
-        { error: 'Name, email, and password are required' },
+        { error: 'Email and password are required' },
         { status: 400 }
       );
     }
@@ -34,29 +55,45 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create user (simple password storage for demo)
+    // Compute name from firstName + lastName
+    const computedFirstName = firstName || '';
+    const computedLastName = lastName || '';
+    const name = [computedFirstName, computedLastName].filter(Boolean).join(' ') || email.split('@')[0];
+
+    // Create user with enhanced fields
     const user = await db.user.create({
       data: {
         name,
         email,
+        firstName: computedFirstName,
+        lastName: computedLastName,
         phone: phone || null,
         password,
         role,
+        country: country || 'IN',
+        gender: gender || null,
+        languagePreference: languagePreference || 'en',
+        educationLevel: educationLevel || null,
+        interests: interests || null,
+        onboardingCompleted: false,
       },
     });
 
     // Create role-specific profile
     if (role === 'student') {
+      const inviteCode = generateInviteCode();
       await db.studentProfile.create({
         data: {
           userId: user.id,
           grade: body.grade || null,
           schoolName: body.schoolName || null,
           dateOfBirth: body.dateOfBirth ? new Date(body.dateOfBirth) : null,
+          gender: gender || null,
           address: body.address || null,
           city: body.city || null,
           state: body.state || null,
           pincode: body.pincode || null,
+          inviteCode,
         },
       });
     } else if (role === 'teacher') {
@@ -67,6 +104,8 @@ export async function POST(request: NextRequest) {
           experience: body.experience || null,
           specialization: body.specialization || null,
           bio: body.bio || null,
+          languages: body.languages || null,
+          certifications: body.certifications || null,
           verificationStatus: 'pending',
         },
       });
@@ -82,7 +121,6 @@ export async function POST(request: NextRequest) {
         },
       });
     } else if (role === 'institute') {
-      // Create both institute profile and Institute record
       const institute = await db.institute.create({
         data: {
           userId: user.id,
@@ -91,12 +129,14 @@ export async function POST(request: NextRequest) {
           address: body.address || null,
           city: body.city || null,
           state: body.state || null,
-          country: body.country || 'IN',
+          country: country || 'IN',
           pincode: body.pincode || null,
           phone: phone || null,
           email: body.instituteEmail || email,
           website: body.website || null,
+          contactPerson: body.contactPerson || name,
           subscriptionPlan: 'free',
+          verificationStatus: 'pending',
         },
       });
 

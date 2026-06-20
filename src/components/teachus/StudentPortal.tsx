@@ -3,6 +3,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useAppStore } from '@/store/useAppStore'
 import { ChatPanel } from '@/components/teachus/ChatPanel'
+import { CourseDetailModal } from '@/components/teachus/CourseDetailModal'
+import { PaymentModal } from '@/components/teachus/PaymentModal'
+import { CertificateView } from '@/components/teachus/CertificateView'
 
 // shadcn/ui components
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -62,6 +65,14 @@ import {
   Eye,
   Send,
   MonitorPlay,
+  Search,
+  Filter,
+  Globe,
+  DollarSign,
+  ArrowRight,
+  Sparkles,
+  Headphones,
+  CreditCard,
 } from 'lucide-react'
 
 // Types
@@ -549,14 +560,14 @@ function DashboardTab({
           <CardTitle className="text-lg font-semibold">Quick Actions</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <Button
               variant="outline"
               className="h-auto py-4 justify-start gap-3 hover:border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
-              onClick={() => setCurrentTab('my-courses')}
+              onClick={() => setCurrentTab('browse-courses')}
             >
               <div className="h-10 w-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 flex items-center justify-center shrink-0">
-                <BookOpen className="h-5 w-5 text-emerald-600" />
+                <Search className="h-5 w-5 text-emerald-600" />
               </div>
               <div className="text-left">
                 <p className="font-medium text-sm">Browse Courses</p>
@@ -566,10 +577,23 @@ function DashboardTab({
             <Button
               variant="outline"
               className="h-auto py-4 justify-start gap-3 hover:border-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/30 transition-colors"
-              onClick={() => setCurrentTab('live-classes')}
+              onClick={() => setCurrentTab('my-courses')}
             >
               <div className="h-10 w-10 rounded-lg bg-teal-100 dark:bg-teal-900/50 flex items-center justify-center shrink-0">
-                <Video className="h-5 w-5 text-teal-600" />
+                <BookOpen className="h-5 w-5 text-teal-600" />
+              </div>
+              <div className="text-left">
+                <p className="font-medium text-sm">My Courses</p>
+                <p className="text-xs text-muted-foreground">Continue learning</p>
+              </div>
+            </Button>
+            <Button
+              variant="outline"
+              className="h-auto py-4 justify-start gap-3 hover:border-cyan-300 hover:bg-cyan-50 dark:hover:bg-cyan-950/30 transition-colors"
+              onClick={() => setCurrentTab('live-classes')}
+            >
+              <div className="h-10 w-10 rounded-lg bg-cyan-100 dark:bg-cyan-900/50 flex items-center justify-center shrink-0">
+                <Video className="h-5 w-5 text-cyan-600" />
               </div>
               <div className="text-left">
                 <p className="font-medium text-sm">Join Live Class</p>
@@ -607,6 +631,15 @@ function MyCoursesTab({
   loading: boolean
 }) {
   const [selectedCourse, setSelectedCourse] = useState<Enrollment | null>(null)
+  const [detailModalCourseId, setDetailModalCourseId] = useState<string | null>(null)
+  const [paymentCourse, setPaymentCourse] = useState<{
+    id: string
+    title: string
+    price: number
+    currency: string
+    isFree: boolean
+  } | null>(null)
+  const [certificateEnrollment, setCertificateEnrollment] = useState<Enrollment | null>(null)
   const { currentUser } = useAppStore()
 
   const handleEnroll = async (courseId: string) => {
@@ -620,6 +653,21 @@ function MyCoursesTab({
     } catch {
       // silently fail
     }
+  }
+
+  const handleEnrollFromDetail = (course: { id: string; title: string; price: number; currency: string; isFree: boolean }) => {
+    if (course.isFree) {
+      handleEnroll(course.id)
+    } else {
+      setPaymentCourse(course)
+    }
+    setDetailModalCourseId(null)
+  }
+
+  // Find enrollment progress for a given course
+  const getEnrolledProgress = (courseId: string): number | null => {
+    const enrollment = enrollments.find((e) => e.courseId === courseId)
+    return enrollment ? enrollment.progress : null
   }
 
   if (selectedCourse) {
@@ -773,7 +821,15 @@ function MyCoursesTab({
             <p className="text-muted-foreground mb-4">
               Start your learning journey by enrolling in a course
             </p>
-            <Button className="bg-emerald-600 hover:bg-emerald-700">Browse Courses</Button>
+            <Button
+              className="bg-emerald-600 hover:bg-emerald-700"
+              onClick={() => {
+                const { setCurrentTab } = useAppStore.getState()
+                setCurrentTab('browse-courses')
+              }}
+            >
+              Browse Courses
+            </Button>
           </CardContent>
         </Card>
       ) : (
@@ -782,7 +838,7 @@ function MyCoursesTab({
             <Card
               key={enrollment.id}
               className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer group"
-              onClick={() => setSelectedCourse(enrollment)}
+              onClick={() => setDetailModalCourseId(enrollment.courseId)}
             >
               <div
                 className={`h-36 bg-gradient-to-br ${getGradient(enrollment.courseId)} flex items-center justify-center relative`}
@@ -811,17 +867,32 @@ function MyCoursesTab({
                   </div>
                   <Progress value={enrollment.progress} className="h-1.5" />
                 </div>
-                <Button
-                  size="sm"
-                  className="w-full mt-3 bg-emerald-600 hover:bg-emerald-700"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setSelectedCourse(enrollment)
-                  }}
-                >
-                  Continue Learning
-                  <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
+                <div className="flex gap-2 mt-3">
+                  <Button
+                    size="sm"
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-700"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setSelectedCourse(enrollment)
+                    }}
+                  >
+                    Continue Learning
+                    <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                  {enrollment.progress >= 100 && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-amber-300 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setCertificateEnrollment(enrollment)
+                      }}
+                    >
+                      <Award className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
               </CardContent>
             </Card>
           ))}
@@ -837,17 +908,32 @@ function MyCoursesTab({
               <Star className="h-5 w-5 text-amber-500" />
               Browse More Courses
             </h3>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-emerald-600 hover:text-emerald-700"
+              onClick={() => {
+                const { setCurrentTab } = useAppStore.getState()
+                setCurrentTab('browse-courses')
+              }}
+            >
+              View All <ChevronRight className="h-4 w-4 ml-1" />
+            </Button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {featuredCourses.map((course) => (
-              <Card key={course.id} className="overflow-hidden hover:shadow-md transition-shadow">
+              <Card
+                key={course.id}
+                className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer group"
+                onClick={() => setDetailModalCourseId(course.id)}
+              >
                 <div
                   className={`h-28 bg-gradient-to-br ${getGradient(course.id)} flex items-center justify-center`}
                 >
                   <BookOpen className="h-8 w-8 text-white/60" />
                 </div>
                 <CardContent className="p-4">
-                  <h4 className="font-semibold text-sm line-clamp-2">{course.title}</h4>
+                  <h4 className="font-semibold text-sm line-clamp-2 group-hover:text-emerald-600 transition-colors">{course.title}</h4>
                   <p className="text-xs text-muted-foreground mt-1">
                     {course.teacher?.user?.name || 'Unknown Teacher'}
                   </p>
@@ -867,14 +953,27 @@ function MyCoursesTab({
                     <span className="font-semibold text-sm text-emerald-700 dark:text-emerald-400">
                       {course.isFree ? 'Free' : `${course.currency} ${course.price}`}
                     </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="border-emerald-300 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
-                      onClick={() => handleEnroll(course.id)}
-                    >
-                      Enroll
-                    </Button>
+                    {getEnrolledProgress(course.id) !== null ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-emerald-300 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                      >
+                        Continue
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-emerald-300 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleEnroll(course.id)
+                        }}
+                      >
+                        Enroll
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -882,6 +981,377 @@ function MyCoursesTab({
           </div>
         </div>
       )}
+
+      {/* Course Detail Modal */}
+      <CourseDetailModal
+        courseId={detailModalCourseId}
+        open={!!detailModalCourseId}
+        onClose={() => setDetailModalCourseId(null)}
+        onEnroll={handleEnrollFromDetail}
+        enrolledProgress={detailModalCourseId ? getEnrolledProgress(detailModalCourseId) : null}
+      />
+
+      {/* Payment Modal */}
+      <PaymentModal
+        course={paymentCourse}
+        open={!!paymentCourse}
+        onClose={() => setPaymentCourse(null)}
+        onSuccess={() => setPaymentCourse(null)}
+      />
+
+      {/* Certificate Dialog */}
+      <Dialog
+        open={!!certificateEnrollment}
+        onOpenChange={(open) => !open && setCertificateEnrollment(null)}
+      >
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Award className="h-5 w-5 text-amber-500" />
+              Certificate of Completion
+            </DialogTitle>
+          </DialogHeader>
+          {certificateEnrollment && (
+            <CertificateView
+              studentName={currentUser?.name || 'Student'}
+              courseName={certificateEnrollment.course.title}
+              completedAt={certificateEnrollment.completedAt || new Date().toISOString()}
+              teacherName={certificateEnrollment.course.teacher?.user?.name || 'Instructor'}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+// ==================== BROWSE COURSES TAB ====================
+function BrowseCoursesTab({ enrollments }: { enrollments: Enrollment[] }) {
+  const { currentUser } = useAppStore()
+  const [courses, setCourses] = useState<FeaturedCourse[]>([])
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState<string>('all')
+  const [level, setLevel] = useState<string>('all')
+  const [priceFilter, setPriceFilter] = useState<string>('all')
+  const [language, setLanguage] = useState<string>('all')
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [detailModalCourseId, setDetailModalCourseId] = useState<string | null>(null)
+  const [paymentCourse, setPaymentCourse] = useState<{
+    id: string
+    title: string
+    price: number
+    currency: string
+    isFree: boolean
+  } | null>(null)
+
+  const categories = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'Computer Science', 'History', 'Economics']
+  const levels = ['beginner', 'intermediate', 'advanced']
+  const languages = ['en', 'hi', 'ar', 'fr', 'es']
+
+  const fetchCourses = useCallback(async () => {
+    setLoading(true)
+    try {
+      const params = new URLSearchParams()
+      params.set('page', page.toString())
+      params.set('limit', '9')
+      if (search) params.set('search', search)
+      if (category !== 'all') params.set('category', category)
+      if (level !== 'all') params.set('level', level)
+      if (priceFilter === 'free') params.set('isFree', 'true')
+
+      const res = await fetch(`/api/courses?${params.toString()}`)
+      const data = await res.json()
+      if (data.courses) {
+        setCourses(data.courses)
+        setTotalPages(data.pagination?.totalPages || 1)
+      }
+    } catch (error) {
+      console.error('Failed to fetch courses:', error)
+    } finally {
+      setLoading(false)
+    }
+  }, [page, search, category, level, priceFilter])
+
+  useEffect(() => {
+    fetchCourses()
+  }, [fetchCourses])
+
+  const handleEnrollFromDetail = (course: { id: string; title: string; price: number; currency: string; isFree: boolean }) => {
+    if (course.isFree) {
+      handleFreeEnroll(course.id)
+    } else {
+      setPaymentCourse(course)
+    }
+    setDetailModalCourseId(null)
+  }
+
+  const handleFreeEnroll = async (courseId: string) => {
+    if (!currentUser) return
+    try {
+      await fetch('/api/enrollments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentId: currentUser.id, courseId }),
+      })
+      fetchCourses()
+    } catch {
+      // silently fail
+    }
+  }
+
+  const getEnrolledProgress = (courseId: string): number | null => {
+    const enrollment = enrollments.find((e) => e.courseId === courseId)
+    return enrollment ? enrollment.progress : null
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold">Browse Courses</h2>
+        <p className="text-muted-foreground mt-1">Discover new courses and start learning</p>
+      </div>
+
+      {/* Search & Filters */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex flex-col sm:flex-row gap-3">
+            {/* Search */}
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search courses..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  setPage(1)
+                }}
+                className="pl-9"
+              />
+            </div>
+            {/* Category Filter */}
+            <Select value={category} onValueChange={(val) => { setCategory(val); setPage(1) }}>
+              <SelectTrigger className="w-full sm:w-40">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map((cat) => (
+                  <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {/* Level Filter */}
+            <Select value={level} onValueChange={(val) => { setLevel(val); setPage(1) }}>
+              <SelectTrigger className="w-full sm:w-36">
+                <SelectValue placeholder="Level" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Levels</SelectItem>
+                {levels.map((l) => (
+                  <SelectItem key={l} value={l}>{l.charAt(0).toUpperCase() + l.slice(1)}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {/* Price Filter */}
+            <Select value={priceFilter} onValueChange={(val) => { setPriceFilter(val); setPage(1) }}>
+              <SelectTrigger className="w-full sm:w-32">
+                <SelectValue placeholder="Price" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Prices</SelectItem>
+                <SelectItem value="free">Free</SelectItem>
+                <SelectItem value="paid">Paid</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Results Count */}
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">
+          {loading ? 'Searching...' : `${courses.length} course${courses.length !== 1 ? 's' : ''} found`}
+        </p>
+        {(search || category !== 'all' || level !== 'all' || priceFilter !== 'all') && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSearch('')
+              setCategory('all')
+              setLevel('all')
+              setPriceFilter('all')
+              setPage(1)
+            }}
+            className="text-emerald-600 hover:text-emerald-700"
+          >
+            <Filter className="h-3.5 w-3.5 mr-1" />
+            Clear Filters
+          </Button>
+        )}
+      </div>
+
+      {/* Course Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Card key={i}>
+              <Skeleton className="h-36 w-full rounded-t-lg" />
+              <CardContent className="p-4">
+                <Skeleton className="h-5 w-3/4 mb-2" />
+                <Skeleton className="h-4 w-1/2 mb-3" />
+                <Skeleton className="h-4 w-1/3" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : courses.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <Search className="h-16 w-16 mx-auto mb-4 opacity-30" />
+            <h3 className="text-lg font-semibold mb-2">No courses found</h3>
+            <p className="text-muted-foreground mb-4">
+              Try adjusting your search or filters
+            </p>
+            <Button
+              variant="outline"
+              className="border-emerald-300 text-emerald-600"
+              onClick={() => {
+                setSearch('')
+                setCategory('all')
+                setLevel('all')
+                setPriceFilter('all')
+                setPage(1)
+              }}
+            >
+              Clear All Filters
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {courses.map((course) => {
+            const isEnrolled = getEnrolledProgress(course.id) !== null
+            return (
+              <Card
+                key={course.id}
+                className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer group"
+                onClick={() => setDetailModalCourseId(course.id)}
+              >
+                <div
+                  className={`h-36 bg-gradient-to-br ${getGradient(course.id)} flex items-center justify-center relative`}
+                >
+                  <BookOpen className="h-10 w-10 text-white/60" />
+                  {course.isFeatured && (
+                    <Badge className="absolute top-3 right-3 bg-amber-500 text-white border-0 flex items-center gap-1">
+                      <Sparkles className="h-3 w-3" />
+                      Featured
+                    </Badge>
+                  )}
+                  {course.isFree && (
+                    <Badge className="absolute top-3 left-3 bg-emerald-600 text-white border-0">
+                      Free
+                    </Badge>
+                  )}
+                </div>
+                <CardContent className="p-4">
+                  <h3 className="font-semibold text-sm group-hover:text-emerald-600 transition-colors line-clamp-2">
+                    {course.title}
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {course.teacher?.user?.name || 'Unknown Teacher'}
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-xs">
+                      {course.level}
+                    </Badge>
+                    <div className="flex items-center gap-1 text-xs">
+                      <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
+                      <span>{course.rating.toFixed(1)}</span>
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                      <Users className="h-3 w-3 inline mr-0.5" />
+                      {course.totalEnrolled}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between mt-3">
+                    <span className="font-semibold text-sm text-emerald-700 dark:text-emerald-400">
+                      {course.isFree ? 'Free' : `${course.currency} ${course.price}`}
+                    </span>
+                    {isEnrolled ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-emerald-300 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                      >
+                        Continue
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        className="bg-emerald-600 hover:bg-emerald-700"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setDetailModalCourseId(course.id)
+                        }}
+                      >
+                        View Details
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {!loading && totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+          >
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {page} of {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages}
+            onClick={() => setPage(page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      )}
+
+      {/* Course Detail Modal */}
+      <CourseDetailModal
+        courseId={detailModalCourseId}
+        open={!!detailModalCourseId}
+        onClose={() => setDetailModalCourseId(null)}
+        onEnroll={handleEnrollFromDetail}
+        enrolledProgress={detailModalCourseId ? getEnrolledProgress(detailModalCourseId) : null}
+      />
+
+      {/* Payment Modal */}
+      <PaymentModal
+        course={paymentCourse}
+        open={!!paymentCourse}
+        onClose={() => setPaymentCourse(null)}
+        onSuccess={() => {
+          setPaymentCourse(null)
+          fetchCourses()
+        }}
+      />
     </div>
   )
 }
@@ -1674,6 +2144,8 @@ export function StudentPortal() {
             loading={loading}
           />
         )
+      case 'browse-courses':
+        return <BrowseCoursesTab enrollments={enrollments} />
       case 'live-classes':
         return <LiveClassesTab />
       case 'assignments':

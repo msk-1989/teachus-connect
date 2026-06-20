@@ -11,10 +11,11 @@ import { ParentPortal } from '@/components/teachus/ParentPortal'
 import { InstitutePortal } from '@/components/teachus/InstitutePortal'
 import { AdminPortal } from '@/components/teachus/AdminPortal'
 import { AIChatWidget } from '@/components/teachus/AIChatWidget'
+import { OnboardingWizard } from '@/components/teachus/OnboardingWizard'
 import { Toaster } from '@/components/ui/toaster'
 
 export default function TeachUsConnect() {
-  const { currentView, isAuthenticated, currentUser } = useAppStore()
+  const { currentView, isAuthenticated, currentUser, showOnboarding } = useAppStore()
 
   // Load notifications when authenticated
   useEffect(() => {
@@ -43,6 +44,8 @@ export default function TeachUsConnect() {
           {currentView === 'admin' && <AdminPortal />}
         </AppShell>
       )}
+      {/* Onboarding Wizard Overlay */}
+      {showOnboarding && isAuthenticated && currentUser && <OnboardingWizard />}
       <AIChatWidget />
       <Toaster />
     </div>

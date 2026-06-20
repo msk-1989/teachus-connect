@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { useAppStore } from '@/store/useAppStore'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
@@ -17,10 +17,12 @@ import { Switch } from '@/components/ui/switch'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   Plus, Edit, Trash2, Video, BookOpen, Users, Wallet, Star,
   TrendingUp, DollarSign, Clock, BarChart3, Upload, ChevronDown,
-  ChevronUp, GripVertical, Loader2, CheckCircle, AlertCircle
+  ChevronUp, GripVertical, Loader2, CheckCircle, AlertCircle,
+  Shield, FileText, XCircle, AlertTriangle, CreditCard
 } from 'lucide-react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
@@ -1386,16 +1388,115 @@ export function TeacherPortal() {
   const [profileSpecialization, setProfileSpecialization] = useState(currentUser?.teacherProfile?.specialization || '')
   const [savingProfile, setSavingProfile] = useState(false)
 
+  // Verification state
+  const [verificationDocs, setVerificationDocs] = useState<Record<string, { status: string; file?: string; reason?: string }>>({
+    aadhaar: { status: currentUser?.teacherProfile?.aadhaarVerified ? 'verified' : 'not_submitted' },
+    pan: { status: currentUser?.teacherProfile?.panVerified ? 'verified' : 'not_submitted' },
+    addressProof: { status: 'not_submitted' },
+    bankDetails: { status: currentUser?.teacherProfile?.bankVerified ? 'verified' : 'not_submitted' },
+  })
+  const [bankForm, setBankForm] = useState({
+    accountNumber: currentUser?.teacherProfile?.bankAccount || '',
+    ifscCode: currentUser?.teacherProfile?.ifscCode || '',
+    bankName: currentUser?.teacherProfile?.bankName || '',
+  })
+  const [submittingVerification, setSubmittingVerification] = useState(false)
+  const [savingBank, setSavingBank] = useState(false)
+
+  const currentVerificationStatus = currentUser?.teacherProfile?.verificationStatus || 'pending'
+
   const handleSaveProfile = async () => {
     setSavingProfile(true)
-    // Simulate save
     await new Promise((r) => setTimeout(r, 1000))
     setSavingProfile(false)
+  }
+
+  const handleDocUpload = (docType: string) => {
+    // Mock upload
+    setVerificationDocs(prev => ({
+      ...prev,
+      [docType]: { status: 'pending' }
+    }))
+  }
+
+  const handleSubmitVerification = async () => {
+    setSubmittingVerification(true)
+    try {
+      await fetch('/api/teacher-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          teacherId: currentUser?.teacherProfile?.id,
+          documents: verificationDocs,
+          bankDetails: bankForm,
+        }),
+      })
+    } catch { /* silent */ }
+    setSubmittingVerification(false)
+  }
+
+  const handleSaveBank = async () => {
+    setSavingBank(true)
+    await new Promise((r) => setTimeout(r, 1000))
+    setVerificationDocs(prev => ({
+      ...prev,
+      bankDetails: { status: 'pending' }
+    }))
+    setSavingBank(false)
+  }
+
+  const allDocsUploaded = Object.values(verificationDocs).every(d => d.status !== 'not_submitted')
+
+  const docTypeConfig = [
+    { key: 'aadhaar', label: 'Aadhaar / National ID', icon: <Shield className="h-5 w-5 text-emerald-600" /> },
+    { key: 'pan', label: 'PAN Card', icon: <FileText className="h-5 w-5 text-teal-600" /> },
+    { key: 'addressProof', label: 'Address Proof', icon: <CreditCard className="h-5 w-5 text-cyan-600" /> },
+    { key: 'bankDetails', label: 'Bank Details', icon: <Wallet className="h-5 w-5 text-amber-600" /> },
+  ]
+
+  const getDocStatusBadge = (status: string) => {
+    switch (status) {
+      case 'verified': return <Badge className="bg-emerald-600">Verified</Badge>
+      case 'pending': return <Badge className="bg-amber-500">Pending</Badge>
+      case 'rejected': return <Badge className="bg-rose-600">Rejected</Badge>
+      default: return <Badge variant="secondary">Not Submitted</Badge>
+    }
   }
 
   const ProfileTab = () => (
     <div className="space-y-6">
       <h2 className="text-2xl font-bold">Profile</h2>
+
+      {/* Verification Status Banner */}
+      {currentVerificationStatus === 'verified' ? (
+        <Alert className="border-emerald-300 bg-emerald-50 dark:bg-emerald-950/50">
+          <CheckCircle className="h-4 w-4 text-emerald-600" />
+          <AlertDescription className="text-emerald-700 dark:text-emerald-300 font-medium">
+            Verified Teacher ✓
+          </AlertDescription>
+        </Alert>
+      ) : currentVerificationStatus === 'submitted' ? (
+        <Alert className="border-cyan-300 bg-cyan-50 dark:bg-cyan-950/50">
+          <Clock className="h-4 w-4 text-cyan-600" />
+          <AlertDescription className="text-cyan-700 dark:text-cyan-300 font-medium">
+            Documents Submitted — Under Review
+          </AlertDescription>
+        </Alert>
+      ) : currentVerificationStatus === 'rejected' ? (
+        <Alert className="border-rose-300 bg-rose-50 dark:bg-rose-950/50">
+          <XCircle className="h-4 w-4 text-rose-600" />
+          <AlertDescription className="text-rose-700 dark:text-rose-300 font-medium">
+            Verification Rejected — {currentUser?.teacherProfile?.rejectionReason || 'Please resubmit your documents'}
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <Alert className="border-amber-300 bg-amber-50 dark:bg-amber-950/50">
+          <AlertTriangle className="h-4 w-4 text-amber-600" />
+          <AlertDescription className="text-amber-700 dark:text-amber-300 font-medium">
+            Verification Pending — Submit your documents to start teaching
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Profile Form */}
@@ -1442,9 +1543,8 @@ export function TeacherPortal() {
           </CardContent>
         </Card>
 
-        {/* Verification & Stats */}
+        {/* Stats */}
         <div className="space-y-4">
-          {/* Stats */}
           <Card>
             <CardHeader><CardTitle>Teacher Stats</CardTitle></CardHeader>
             <CardContent className="space-y-3">
@@ -1466,54 +1566,105 @@ export function TeacherPortal() {
               </div>
             </CardContent>
           </Card>
-
-          {/* Verification */}
-          <Card>
-            <CardHeader><CardTitle>Verification</CardTitle></CardHeader>
-            <CardContent className="space-y-3">
-              {[
-                { label: 'Aadhaar', verified: currentUser?.teacherProfile?.aadhaarVerified },
-                { label: 'PAN', verified: currentUser?.teacherProfile?.panVerified },
-                { label: 'Bank Account', verified: currentUser?.teacherProfile?.bankVerified },
-              ].map((item) => (
-                <div key={item.label} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                  <div className="flex items-center gap-2">
-                    {item.verified ? (
-                      <CheckCircle className="h-4 w-4 text-emerald-600" />
-                    ) : (
-                      <AlertCircle className="h-4 w-4 text-yellow-500" />
-                    )}
-                    <span className="text-sm">{item.label}</span>
-                  </div>
-                  <Badge className={item.verified ? 'bg-emerald-600' : 'bg-yellow-500'}>
-                    {item.verified ? 'Verified' : 'Pending'}
-                  </Badge>
-                </div>
-              ))}
-              <Button variant="outline" className="w-full gap-1 text-sm" size="sm">
-                <Upload className="h-3 w-3" /> Submit for Verification
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* Overall Verification Status */}
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2">
-                {currentUser?.teacherProfile?.verificationStatus === 'verified' ? (
-                  <CheckCircle className="h-5 w-5 text-emerald-600" />
-                ) : (
-                  <AlertCircle className="h-5 w-5 text-yellow-500" />
-                )}
-                <div>
-                  <p className="text-sm font-semibold">Profile Status</p>
-                  <p className="text-xs text-muted-foreground capitalize">{currentUser?.teacherProfile?.verificationStatus || 'Pending'}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </div>
+
+      {/* Document Upload Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Shield className="h-5 w-5 text-emerald-600" />
+            Document Verification
+          </CardTitle>
+          <CardDescription>Upload your documents for verification to start teaching on the platform</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {docTypeConfig.map((doc) => (
+              <div key={doc.key} className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30">
+                <div className="p-2 rounded-lg bg-white dark:bg-gray-800 shadow-sm">
+                  {doc.icon}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="font-medium text-sm">{doc.label}</p>
+                    {getDocStatusBadge(verificationDocs[doc.key]?.status || 'not_submitted')}
+                  </div>
+                  {verificationDocs[doc.key]?.status === 'rejected' && verificationDocs[doc.key]?.reason && (
+                    <p className="text-xs text-rose-600 mt-1">Reason: {verificationDocs[doc.key].reason}</p>
+                  )}
+                  {verificationDocs[doc.key]?.status === 'not_submitted' || verificationDocs[doc.key]?.status === 'rejected' ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-2 gap-1 text-xs"
+                      onClick={() => handleDocUpload(doc.key)}
+                    >
+                      <Upload className="h-3 w-3" />
+                      {verificationDocs[doc.key]?.status === 'rejected' ? 'Resubmit' : 'Upload'}
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-6 flex items-center gap-3">
+            <Button
+              className="bg-emerald-600 hover:bg-emerald-700"
+              disabled={!allDocsUploaded || submittingVerification || currentVerificationStatus === 'submitted' || currentVerificationStatus === 'verified'}
+              onClick={handleSubmitVerification}
+            >
+              {submittingVerification ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Shield className="h-4 w-4 mr-1" />}
+              Submit for Verification
+            </Button>
+            {!allDocsUploaded && (
+              <span className="text-xs text-muted-foreground">Upload all documents to submit</span>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Bank Details Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CreditCard className="h-5 w-5 text-emerald-600" />
+            Bank Details
+          </CardTitle>
+          <CardDescription>Provide your bank account for receiving payouts</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label>Bank Account Number</Label>
+              <Input
+                value={bankForm.accountNumber}
+                onChange={(e) => setBankForm(p => ({ ...p, accountNumber: e.target.value }))}
+                placeholder="Enter account number"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>IFSC Code</Label>
+              <Input
+                value={bankForm.ifscCode}
+                onChange={(e) => setBankForm(p => ({ ...p, ifscCode: e.target.value }))}
+                placeholder="Enter IFSC code"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Bank Name</Label>
+              <Input
+                value={bankForm.bankName}
+                onChange={(e) => setBankForm(p => ({ ...p, bankName: e.target.value }))}
+                placeholder="Enter bank name"
+              />
+            </div>
+          </div>
+          <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSaveBank} disabled={savingBank}>
+            {savingBank ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}Save Bank Details
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   )
 

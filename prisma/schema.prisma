@@ -8,20 +8,28 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  email         String    @unique
-  phone         String?
-  password      String
-  name          String
-  avatar        String?
-  role          String    @default("student") // student, teacher, parent, institute, admin
-  isActive      Boolean   @default(true)
-  isVerified    Boolean   @default(false)
-  country       String    @default("IN")
-  currency      String    @default("INR")
-  instituteId   String?   // for institute members
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id                String    @id @default(cuid())
+  email             String    @unique
+  phone             String?
+  password          String
+  firstName         String    @default("")
+  lastName          String    @default("")
+  name              String    // computed: firstName + lastName
+  avatar            String?
+  role              String    @default("student") // student, teacher, parent, institute, admin
+  isActive          Boolean   @default(true)
+  isVerified        Boolean   @default(false)
+  country           String    @default("IN")
+  currency          String    @default("INR")
+  gender            String?   // male, female, other
+  languagePreference String   @default("en")
+  educationLevel    String?   // high_school, undergraduate, postgraduate, doctoral
+  interests         String?   // comma-separated
+  profileCompletion Int       @default(0) // 0-100
+  onboardingCompleted Boolean @default(false)
+  instituteId       String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   // Relations
   studentProfile   StudentProfile?
@@ -37,6 +45,7 @@ model User {
   assignments      AssignmentSubmission[]
   attendance       Attendance[]
   quizAttempts     QuizAttempt[]
+  certificates     Certificate[]
 
   @@map("users")
 }
@@ -44,14 +53,16 @@ model User {
 model StudentProfile {
   id              String   @id @default(cuid())
   userId          String   @unique
-  parentId        String?  // link to parent user
+  parentId        String?  // link to parent profile
   grade           String?
   schoolName      String?
   dateOfBirth     DateTime?
+  gender          String?
   address         String?
   city            String?
   state           String?
   pincode         String?
+  inviteCode      String?  // unique code for parent linking
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -69,24 +80,45 @@ model TeacherProfile {
   experience      String?
   specialization  String?
   bio             String?
+  languages       String?  // comma-separated
+  certifications  String?  // comma-separated
   aadhaarVerified Boolean  @default(false)
   panVerified     Boolean  @default(false)
   bankVerified    Boolean  @default(false)
-  verificationStatus String @default("pending") // pending, verified, rejected
+  verificationStatus String @default("pending") // pending, submitted, under_review, verified, rejected
+  rejectionReason String?
   rating          Float    @default(0)
   totalStudents   Int      @default(0)
   totalCourses    Int      @default(0)
   totalEarnings   Float    @default(0)
   stripeConnectId String?
   isApproved      Boolean  @default(false)
+  bankAccount     String?
+  bankIfsc        String?
+  bankName        String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   courses  Course[]
   institutes InstituteTeacher[]
+  documents TeacherDocument[]
 
   @@map("teacher_profiles")
+}
+
+model TeacherDocument {
+  id              String   @id @default(cuid())
+  teacherId       String   // teacher profile id
+  documentType    String   // aadhaar, pan, address_proof, bank_proof, certificate
+  documentUrl     String
+  status          String   @default("pending") // pending, verified, rejected
+  uploadedAt      DateTime @default(now())
+  verifiedAt      DateTime?
+
+  teacher TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@map("teacher_documents")
 }
 
 model ParentProfile {
@@ -108,7 +140,7 @@ model ParentProfile {
 
 model Institute {
   id              String   @id @default(cuid())
-  userId          String   @unique // the user who registered the institute
+  userId          String   @unique
   name            String
   logo            String?
   description     String?
@@ -120,11 +152,20 @@ model Institute {
   phone           String?
   website         String?
   email           String?
-  subscriptionPlan String  @default("free") // free, basic, premium, enterprise
+  contactPerson   String?
+  registrationCert String?
+  taxDocument     String?
+  subscriptionPlan String  @default("free") // free, starter, professional, enterprise
+  subscriptionStatus String @default("active") // active, expired, cancelled
+  subscriptionStart DateTime?
+  subscriptionEnd   DateTime?
   isVerified      Boolean  @default(false)
   isApproved      Boolean  @default(false)
+  verificationStatus String @default("pending") // pending, submitted, under_review, verified, rejected
+  rejectionReason String?
   maxStudents     Int      @default(100)
   maxTeachers     Int      @default(10)
+  branding        String?  // JSON for custom colors, etc.
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -182,10 +223,12 @@ model Course {
   teacherId     String
   instituteId   String?
   totalLessons  Int      @default(0)
-  totalDuration Int      @default(0) // in minutes
+  totalDuration Int      @default(0)
   totalEnrolled Int      @default(0)
   rating        Float    @default(0)
   totalReviews  Int      @default(0)
+  whatYouLearn  String?  // JSON array of strings
+  requirements  String?  // JSON array of strings
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -236,7 +279,7 @@ model Lesson {
   type          String   @default("video") // video, pdf, audio, text, quiz
   contentUrl    String?
   contentText   String?
-  duration      Int      @default(0) // in minutes
+  duration      Int      @default(0)
   order         Int      @default(0)
   isFree        Boolean  @default(false)
   isPublished   Boolean  @default(false)
@@ -249,13 +292,15 @@ model Lesson {
 }
 
 model Enrollment {
-  id          String   @id @default(cuid())
-  studentId   String
-  courseId    String
-  progress    Float    @default(0) // percentage 0-100
-  status      String   @default("active") // active, completed, dropped
-  enrolledAt  DateTime @default(now())
-  completedAt DateTime?
+  id              String   @id @default(cuid())
+  studentId       String
+  courseId        String
+  progress        Float    @default(0)
+  status          String   @default("active") // active, completed, dropped
+  paymentId       String?  // link to payment
+  certificateId   String?  // link to certificate when completed
+  enrolledAt      DateTime @default(now())
+  completedAt     DateTime?
 
   student User   @relation(fields: [studentId], references: [id], onDelete: Cascade)
   course  Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -268,7 +313,7 @@ model CourseReview {
   id          String   @id @default(cuid())
   courseId     String
   studentId   String
-  rating      Int      // 1-5
+  rating      Int
   comment     String?
   createdAt   DateTime @default(now())
 
@@ -276,6 +321,20 @@ model CourseReview {
 
   @@unique([courseId, studentId])
   @@map("course_reviews")
+}
+
+model Certificate {
+  id              String   @id @default(cuid())
+  studentId       String
+  courseId        String
+  enrollmentId    String?
+  certificateNumber String @unique
+  issuedAt        DateTime @default(now())
+  certificateUrl  String?
+
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("certificates")
 }
 
 model Assignment {
@@ -316,10 +375,10 @@ model AssignmentSubmission {
 model QuizAttempt {
   id          String   @id @default(cuid())
   studentId   String
-  quizId      String   // references Assignment of type quiz
+  quizId      String
   score       Float    @default(0)
   totalMarks  Float    @default(0)
-  answers     String   // JSON string
+  answers     String
   startedAt   DateTime @default(now())
   completedAt DateTime?
 
@@ -365,8 +424,8 @@ model Fee {
   studentId       String?
   amount          Float
   currency        String   @default("INR")
-  type            String   @default("tuition") // tuition, exam, library, lab, other
-  status          String   @default("pending") // pending, paid, overdue
+  type            String   @default("tuition")
+  status          String   @default("pending")
   dueDate         DateTime
   paidDate        DateTime?
   transactionId   String?
@@ -384,10 +443,13 @@ model Payment {
   courseId        String?
   amount          Float
   currency        String   @default("INR")
-  paymentMethod   String   @default("stripe") // stripe, paypal
+  paymentMethod   String   @default("stripe")
   transactionId   String?
-  status          String   @default("pending") // pending, completed, failed, refunded
-  metadata        String?  // JSON string
+  status          String   @default("pending")
+  commissionRate  Float    @default(15) // platform commission %
+  teacherAmount   Float    @default(0)
+  platformFee     Float    @default(0)
+  metadata        String?
   createdAt       DateTime @default(now())
 
   @@map("payments")
@@ -398,7 +460,7 @@ model Payout {
   teacherId       String
   amount          Float
   currency        String   @default("INR")
-  status          String   @default("pending") // pending, completed, failed
+  status          String   @default("pending")
   transactionId   String?
   createdAt       DateTime @default(now())
 
@@ -410,7 +472,7 @@ model Message {
   senderId    String
   receiverId  String
   content     String
-  type        String   @default("text") // text, image, pdf, voice
+  type        String   @default("text")
   fileUrl     String?
   isRead      Boolean  @default(false)
   createdAt   DateTime @default(now())
@@ -426,8 +488,8 @@ model Notification {
   userId      String
   title       String
   message     String
-  type        String   @default("info") // info, warning, success, error
-  category    String   @default("general") // class, assignment, exam, payment, message
+  type        String   @default("info")
+  category    String   @default("general")
   isRead      Boolean  @default(false)
   link        String?
   createdAt   DateTime @default(now())
@@ -441,7 +503,7 @@ model DeviceToken {
   id          String   @id @default(cuid())
   userId      String
   token       String
-  platform    String   @default("web") // web, android, ios
+  platform    String   @default("web")
   createdAt   DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -452,8 +514,8 @@ model DeviceToken {
 model IntegrationSetting {
   id          String   @id @default(cuid())
   key         String   @unique
-  value       String   // encrypted
-  category    String   @default("general") // agora, msg247, sandbox, firebase, stripe, paypal
+  value       String
+  category    String   @default("general")
   description String?
   updatedAt   DateTime @updatedAt
 
@@ -466,7 +528,7 @@ model AuditLog {
   action      String
   entity      String
   entityId    String?
-  details     String?  // JSON string
+  details     String?
   ipAddress   String?
   createdAt   DateTime @default(now())
 
@@ -484,10 +546,27 @@ model LiveClass {
   agoraChannel  String?
   startTime     DateTime
   endTime       DateTime?
-  status        String   @default("scheduled") // scheduled, live, ended, cancelled
+  status        String   @default("scheduled")
   recordingUrl  String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@map("live_classes")
+}
+
+model SubscriptionPlan {
+  id          String   @id @default(cuid())
+  name        String   @unique // free, starter, professional, enterprise
+  displayName String
+  price       Float    @default(0)
+  currency    String   @default("USD")
+  maxStudents Int      @default(50)
+  maxTeachers Int      @default(5)
+  maxCourses  Int      @default(10)
+  features    String   // JSON array of feature strings
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("subscription_plans")
 }

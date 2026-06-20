@@ -43,6 +43,7 @@ import {
   BarChart3,
   Puzzle,
   ChevronRight,
+  Shield,
 } from 'lucide-react'
 
 interface NavItem {
@@ -54,6 +55,7 @@ interface NavItem {
 const navConfig: Record<string, NavItem[]> = {
   student: [
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
+    { id: 'browse-courses', label: 'Browse Courses', icon: <Search className="h-4 w-4" /> },
     { id: 'my-courses', label: 'My Courses', icon: <BookOpen className="h-4 w-4" /> },
     { id: 'live-classes', label: 'Live Classes', icon: <Video className="h-4 w-4" /> },
     { id: 'assignments', label: 'Assignments', icon: <FileText className="h-4 w-4" /> },
@@ -88,6 +90,7 @@ const navConfig: Record<string, NavItem[]> = {
   admin: [
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
     { id: 'users', label: 'Users', icon: <Users className="h-4 w-4" /> },
+    { id: 'verification', label: 'Verification', icon: <Shield className="h-4 w-4" /> },
     { id: 'courses', label: 'Courses', icon: <BookOpen className="h-4 w-4" /> },
     { id: 'integrations', label: 'Integrations', icon: <Puzzle className="h-4 w-4" /> },
     { id: 'reports', label: 'Reports', icon: <BarChart3 className="h-4 w-4" /> },

@@ -19,7 +19,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   GraduationCap, Users, Wallet, TrendingUp, BookOpen, Calendar, CreditCard,
   Plus, Search, Clock, CheckCircle, AlertCircle, ChevronRight, MessageSquare,
-  DollarSign, BarChart3, Bell, Eye
+  DollarSign, BarChart3, Bell, Eye, Link2, Unlink, AlertTriangle, Loader2
 } from 'lucide-react'
 import { useEffect, useState, useMemo, useRef } from 'react'
 import {
@@ -726,7 +726,43 @@ function MessagesTab() {
 }
 
 function ProfileTab({ data }: { data: ParentData }) {
-  const { children, profileForm, setProfileForm, currentUser, parentProfile } = data
+  const { children, profileForm, setProfileForm, currentUser, parentProfile, setCurrentTab } = data
+  const [linkStudentId, setLinkStudentId] = useState('')
+  const [linkInviteCode, setLinkInviteCode] = useState('')
+  const [linking, setLinking] = useState(false)
+  const [unlinkConfirm, setUnlinkConfirm] = useState<string | null>(null)
+
+  const handleLinkChild = async () => {
+    if (!linkStudentId && !linkInviteCode) return
+    setLinking(true)
+    try {
+      const res = await fetch('/api/link-child', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          parentId: parentProfile?.id,
+          studentId: linkStudentId || undefined,
+          inviteCode: linkInviteCode || undefined,
+        }),
+      })
+      if (res.ok) {
+        setLinkStudentId('')
+        setLinkInviteCode('')
+      }
+    } catch { /* silent */ }
+    setLinking(false)
+  }
+
+  const handleUnlink = async (childId: string) => {
+    try {
+      await fetch('/api/link-child', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ parentId: parentProfile?.id, childId }),
+      })
+    } catch { /* silent */ }
+    setUnlinkConfirm(null)
+  }
 
   return (
     <div className="space-y-6">
@@ -734,6 +770,51 @@ function ProfileTab({ data }: { data: ParentData }) {
         <h2 className="text-2xl font-bold tracking-tight">Profile & Settings</h2>
         <p className="text-muted-foreground mt-1">Manage your profile and preferences.</p>
       </div>
+
+      {/* Link Child Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Link2 className="h-5 w-5 text-emerald-600" />
+            Link Your Child&apos;s Account
+          </CardTitle>
+          <CardDescription>Enter your child&apos;s Student ID or Invite Code to monitor their progress</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="link-student-id">Student ID</Label>
+              <Input
+                id="link-student-id"
+                placeholder="Enter student ID"
+                value={linkStudentId}
+                onChange={e => setLinkStudentId(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-1">
+                <Label htmlFor="link-invite-code">Invite Code</Label>
+                <span className="text-xs text-muted-foreground" title="Ask your child for their invite code from their profile">(?)</span>
+              </div>
+              <Input
+                id="link-invite-code"
+                placeholder="Enter invite code"
+                value={linkInviteCode}
+                onChange={e => setLinkInviteCode(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">Ask your child for their invite code from their profile</p>
+            </div>
+          </div>
+          <Button
+            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            onClick={handleLinkChild}
+            disabled={linking || (!linkStudentId && !linkInviteCode)}
+          >
+            {linking ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Link2 className="h-4 w-4 mr-1" />}
+            Link Child
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Profile Form */}
       <Card>
@@ -764,50 +845,26 @@ function ProfileTab({ data }: { data: ParentData }) {
         </CardContent>
       </Card>
 
-      {/* Children Management */}
+      {/* Linked Children Section */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-base">Children</CardTitle>
-              <CardDescription>Manage linked children accounts</CardDescription>
-            </div>
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                  <Plus className="h-4 w-4 mr-1" /> Add Child
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader><DialogTitle>Add Child</DialogTitle></DialogHeader>
-                <div className="space-y-4 pt-4">
-                  <div className="space-y-2"><Label>Child&apos;s Email</Label><Input placeholder="Enter child's email address" /></div>
-                  <div className="space-y-2">
-                    <Label>Relationship</Label>
-                    <Select><SelectTrigger><SelectValue placeholder="Select relationship" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="father">Father</SelectItem>
-                        <SelectItem value="mother">Mother</SelectItem>
-                        <SelectItem value="guardian">Guardian</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">Send Link Request</Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </div>
+          <CardTitle className="text-base flex items-center gap-2">
+            <GraduationCap className="h-5 w-5 text-emerald-600" />
+            Linked Children
+          </CardTitle>
+          <CardDescription>View and manage your linked children accounts</CardDescription>
         </CardHeader>
         <CardContent>
           {children.length === 0 ? (
-            <div className="text-center py-6">
-              <GraduationCap className="h-10 w-10 mx-auto text-muted-foreground mb-2" />
-              <p className="text-muted-foreground">No children linked yet</p>
+            <div className="text-center py-8">
+              <GraduationCap className="h-12 w-12 mx-auto text-muted-foreground mb-3 opacity-50" />
+              <p className="text-muted-foreground font-medium">No children linked yet</p>
+              <p className="text-xs text-muted-foreground mt-1">Use the form above to link your child&apos;s account</p>
             </div>
           ) : (
             <div className="space-y-3">
               {children.map(child => (
-                <div key={child.id} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
+                <div key={child.id} className="flex items-center gap-3 p-4 rounded-lg border bg-muted/30">
                   <Avatar className="h-10 w-10">
                     <AvatarFallback className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                       {child.name.split(' ').map(n => n[0]).join('').toUpperCase()}
@@ -817,7 +874,43 @@ function ProfileTab({ data }: { data: ParentData }) {
                     <p className="font-medium text-sm">{child.name}</p>
                     <p className="text-xs text-muted-foreground">{child.email} · Grade {child.grade}</p>
                   </div>
-                  <Button variant="ghost" size="sm"><Eye className="h-4 w-4" /></Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1"
+                      onClick={() => setCurrentTab('progress')}
+                    >
+                      <Eye className="h-3 w-3" /> View Progress
+                    </Button>
+                    {unlinkConfirm === child.id ? (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleUnlink(child.id)}
+                        >
+                          Confirm
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setUnlinkConfirm(null)}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-rose-500 hover:text-rose-700"
+                        onClick={() => setUnlinkConfirm(child.id)}
+                      >
+                        <Unlink className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

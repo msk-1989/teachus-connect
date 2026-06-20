@@ -15,11 +15,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   GraduationCap, Users, Wallet, TrendingUp, BookOpen, Calendar, CreditCard,
   Plus, Search, Upload, Settings, DollarSign, BarChart3, Clock, CheckCircle,
   AlertCircle, Eye, Edit, Trash2, UserPlus, BookMarked, Layers, Bell,
-  MessageSquare
+  MessageSquare, Shield, FileText, XCircle, AlertTriangle, Star, Loader2
 } from 'lucide-react'
 import { useEffect, useState, useMemo, useRef } from 'react'
 import {
@@ -892,7 +893,107 @@ function FinanceTab({ data }: { data: InstituteData }) {
 }
 
 function SettingsTab({ data }: { data: InstituteData }) {
-  const { students, teachers, instituteProfile, settingsForm, setSettingsForm } = data
+  const { students, teachers, courses, instituteProfile, settingsForm, setSettingsForm } = data
+  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false)
+  const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
+  const [upgrading, setUpgrading] = useState(false)
+
+  // Verification state
+  const [verificationDocs, setVerificationDocs] = useState<Record<string, { status: string; reason?: string }>>({
+    registrationCert: { status: 'not_submitted' },
+    taxDocument: { status: 'not_submitted' },
+  })
+  const [submittingVerification, setSubmittingVerification] = useState(false)
+
+  const currentVerificationStatus = instituteProfile?.verificationStatus || 'pending'
+  const currentPlan = instituteProfile?.subscriptionPlan || 'free'
+
+  const plans = [
+    {
+      id: 'free',
+      name: 'Free',
+      price: '$0',
+      priceSubtext: '/mo',
+      maxStudents: 100,
+      maxTeachers: 10,
+      maxCourses: 10,
+      features: ['Up to 100 students', 'Up to 10 teachers', 'Basic analytics', 'Email support'],
+    },
+    {
+      id: 'starter',
+      name: 'Starter',
+      price: '$29',
+      priceSubtext: '/mo',
+      maxStudents: 500,
+      maxTeachers: 25,
+      maxCourses: 50,
+      features: ['Up to 500 students', 'Up to 25 teachers', 'Advanced analytics', 'Priority support', 'Custom branding'],
+    },
+    {
+      id: 'professional',
+      name: 'Professional',
+      price: '$99',
+      priceSubtext: '/mo',
+      maxStudents: 2000,
+      maxTeachers: 100,
+      maxCourses: 200,
+      features: ['Up to 2,000 students', 'Up to 100 teachers', 'Full analytics suite', '24/7 support', 'API access', 'Custom domain'],
+    },
+    {
+      id: 'enterprise',
+      name: 'Enterprise',
+      price: '$299',
+      priceSubtext: '/mo',
+      maxStudents: -1,
+      maxTeachers: -1,
+      maxCourses: -1,
+      features: ['Unlimited students', 'Unlimited teachers', 'White-label solution', 'Dedicated account manager', 'SLA guarantee', 'Custom integrations'],
+    },
+  ]
+
+  const handleDocUpload = (docType: string) => {
+    setVerificationDocs(prev => ({
+      ...prev,
+      [docType]: { status: 'pending' }
+    }))
+  }
+
+  const handleSubmitVerification = async () => {
+    setSubmittingVerification(true)
+    try {
+      await fetch('/api/teacher-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          instituteId: instituteProfile?.id,
+          documents: verificationDocs,
+          type: 'institute',
+        }),
+      })
+    } catch { /* silent */ }
+    setSubmittingVerification(false)
+  }
+
+  const handleUpgrade = async (planId: string) => {
+    setUpgrading(true)
+    try {
+      await fetch('/api/subscription-plans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          instituteId: instituteProfile?.id,
+          planId,
+        }),
+      })
+    } catch { /* silent */ }
+    setUpgrading(false)
+    setUpgradeDialogOpen(false)
+    setSelectedPlan(null)
+  }
+
+  const allDocsUploaded = Object.values(verificationDocs).every(d => d.status !== 'not_submitted')
+
+  const currentPlanData = plans.find(p => p.id === currentPlan) || plans[0]
 
   return (
     <div className="space-y-6">
@@ -931,39 +1032,225 @@ function SettingsTab({ data }: { data: InstituteData }) {
         </CardContent>
       </Card>
 
-      {/* Subscription Plan */}
+      {/* Subscription Plan Section */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Subscription Plan</CardTitle>
+          <CardTitle className="text-base flex items-center gap-2">
+            <CreditCard className="h-5 w-5 text-emerald-600" />
+            Subscription Plan
+          </CardTitle>
           <CardDescription>Your current plan and usage</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between p-4 bg-emerald-50 dark:bg-emerald-950/50 rounded-lg mb-4">
-            <div>
-              <Badge className="bg-emerald-600 mb-2">{instituteProfile?.subscriptionPlan || 'Free'}</Badge>
-              <p className="text-sm text-muted-foreground">
-                {instituteProfile?.subscriptionPlan === 'premium' ? 'Unlimited access to all features' :
-                 instituteProfile?.subscriptionPlan === 'basic' ? 'Up to 500 students and 25 teachers' :
-                 `Up to ${instituteProfile?.maxStudents || 100} students and ${instituteProfile?.maxTeachers || 10} teachers`}
-              </p>
+          {/* Current plan display with usage stats */}
+          <div className="p-4 bg-emerald-50 dark:bg-emerald-950/50 rounded-lg mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <Badge className="bg-emerald-600 mb-2 text-sm">{currentPlanData.name} Plan</Badge>
+                <p className="text-sm text-muted-foreground">{currentPlanData.price}{currentPlanData.priceSubtext}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">{currentPlanData.price}</p>
+                <p className="text-xs text-muted-foreground">{currentPlanData.priceSubtext.replace('/', 'per ')}</p>
+              </div>
             </div>
-            <Button variant="outline" size="sm">Upgrade Plan</Button>
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Students</p>
+                <div className="flex items-center gap-2">
+                  <Progress value={currentPlanData.maxStudents === -1 ? 10 : (students.length / currentPlanData.maxStudents) * 100} className="h-2 flex-1" />
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+                    {students.length}/{currentPlanData.maxStudents === -1 ? '∞' : currentPlanData.maxStudents}
+                  </span>
+                </div>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Teachers</p>
+                <div className="flex items-center gap-2">
+                  <Progress value={currentPlanData.maxTeachers === -1 ? 10 : (teachers.length / currentPlanData.maxTeachers) * 100} className="h-2 flex-1" />
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+                    {teachers.length}/{currentPlanData.maxTeachers === -1 ? '∞' : currentPlanData.maxTeachers}
+                  </span>
+                </div>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Courses</p>
+                <div className="flex items-center gap-2">
+                  <Progress value={currentPlanData.maxCourses === -1 ? 10 : (courses.length / currentPlanData.maxCourses) * 100} className="h-2 flex-1" />
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+                    {courses.length}/{currentPlanData.maxCourses === -1 ? '∞' : currentPlanData.maxCourses}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Students</p>
-              <div className="flex items-center gap-2">
-                <Progress value={(students.length / (instituteProfile?.maxStudents || 100)) * 100} className="h-2 flex-1" />
-                <span className="text-xs text-muted-foreground">{students.length}/{instituteProfile?.maxStudents || 100}</span>
+
+          {/* Plan Cards Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {plans.map((plan) => (
+              <div
+                key={plan.id}
+                className={`relative rounded-lg border-2 p-4 transition-all ${
+                  plan.id === currentPlan
+                    ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/30'
+                    : 'border-gray-200 dark:border-gray-700 hover:border-emerald-300'
+                }`}
+              >
+                {plan.id === currentPlan && (
+                  <div className="absolute -top-2 left-4">
+                    <Badge className="bg-emerald-600 text-xs">Current</Badge>
+                  </div>
+                )}
+                <div className="mb-3">
+                  <h3 className="font-semibold">{plan.name}</h3>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl font-bold">{plan.price}</span>
+                    <span className="text-xs text-muted-foreground">{plan.priceSubtext}</span>
+                  </div>
+                </div>
+                <ul className="space-y-1.5 mb-4">
+                  {plan.features.map((f, i) => (
+                    <li key={i} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <CheckCircle className="h-3 w-3 text-emerald-600 flex-shrink-0" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                {plan.id === currentPlan ? (
+                  <Button variant="outline" size="sm" className="w-full" disabled>Current Plan</Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
+                    onClick={() => { setSelectedPlan(plan.id); setUpgradeDialogOpen(true) }}
+                  >
+                    Upgrade
+                  </Button>
+                )}
               </div>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Teachers</p>
-              <div className="flex items-center gap-2">
-                <Progress value={(teachers.length / (instituteProfile?.maxTeachers || 10)) * 100} className="h-2 flex-1" />
-                <span className="text-xs text-muted-foreground">{teachers.length}/{instituteProfile?.maxTeachers || 10}</span>
+            ))}
+          </div>
+
+          {/* Upgrade Confirmation Dialog */}
+          <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Confirm Plan Upgrade</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 pt-4">
+                <p className="text-sm text-muted-foreground">
+                  You are about to upgrade to the <span className="font-semibold text-foreground">{plans.find(p => p.id === selectedPlan)?.name}</span> plan
+                  ({plans.find(p => p.id === selectedPlan)?.price}{plans.find(p => p.id === selectedPlan)?.priceSubtext}).
+                </p>
+                <div className="flex items-center gap-3">
+                  <Button
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                    onClick={() => handleUpgrade(selectedPlan || 'free')}
+                    disabled={upgrading}
+                  >
+                    {upgrading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                    Confirm Upgrade
+                  </Button>
+                  <Button variant="outline" onClick={() => setUpgradeDialogOpen(false)}>Cancel</Button>
+                </div>
               </div>
-            </div>
+            </DialogContent>
+          </Dialog>
+        </CardContent>
+      </Card>
+
+      {/* Verification Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Shield className="h-5 w-5 text-emerald-600" />
+            Institute Verification
+          </CardTitle>
+          <CardDescription>Verify your institute to unlock all features</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Status Banner */}
+          {currentVerificationStatus === 'verified' ? (
+            <Alert className="border-emerald-300 bg-emerald-50 dark:bg-emerald-950/50">
+              <CheckCircle className="h-4 w-4 text-emerald-600" />
+              <AlertDescription className="text-emerald-700 dark:text-emerald-300 font-medium">
+                Institute Verified ✓
+              </AlertDescription>
+            </Alert>
+          ) : currentVerificationStatus === 'submitted' ? (
+            <Alert className="border-cyan-300 bg-cyan-50 dark:bg-cyan-950/50">
+              <Clock className="h-4 w-4 text-cyan-600" />
+              <AlertDescription className="text-cyan-700 dark:text-cyan-300 font-medium">
+                Documents Submitted — Under Review
+              </AlertDescription>
+            </Alert>
+          ) : currentVerificationStatus === 'rejected' ? (
+            <Alert className="border-rose-300 bg-rose-50 dark:bg-rose-950/50">
+              <XCircle className="h-4 w-4 text-rose-600" />
+              <AlertDescription className="text-rose-700 dark:text-rose-300 font-medium">
+                Verification Rejected — {instituteProfile?.rejectionReason || 'Please resubmit your documents'}
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <Alert className="border-amber-300 bg-amber-50 dark:bg-amber-950/50">
+              <AlertTriangle className="h-4 w-4 text-amber-600" />
+              <AlertDescription className="text-amber-700 dark:text-amber-300 font-medium">
+                Verification Pending — Submit your documents to get verified
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Document Uploads */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              { key: 'registrationCert', label: 'Registration Certificate', icon: <FileText className="h-5 w-5 text-emerald-600" /> },
+              { key: 'taxDocument', label: 'Tax Document', icon: <FileText className="h-5 w-5 text-teal-600" /> },
+            ].map((doc) => (
+              <div key={doc.key} className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30">
+                <div className="p-2 rounded-lg bg-white dark:bg-gray-800 shadow-sm">
+                  {doc.icon}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="font-medium text-sm">{doc.label}</p>
+                    <Badge className={
+                      verificationDocs[doc.key]?.status === 'verified' ? 'bg-emerald-600' :
+                      verificationDocs[doc.key]?.status === 'pending' ? 'bg-amber-500' :
+                      verificationDocs[doc.key]?.status === 'rejected' ? 'bg-rose-600' :
+                      'bg-gray-100 text-gray-600'
+                    }>
+                      {verificationDocs[doc.key]?.status === 'verified' ? 'Verified' :
+                       verificationDocs[doc.key]?.status === 'pending' ? 'Pending' :
+                       verificationDocs[doc.key]?.status === 'rejected' ? 'Rejected' :
+                       'Not Submitted'}
+                    </Badge>
+                  </div>
+                  {verificationDocs[doc.key]?.status === 'rejected' && verificationDocs[doc.key]?.reason && (
+                    <p className="text-xs text-rose-600 mt-1">Reason: {verificationDocs[doc.key].reason}</p>
+                  )}
+                  {(verificationDocs[doc.key]?.status === 'not_submitted' || verificationDocs[doc.key]?.status === 'rejected') && (
+                    <Button variant="outline" size="sm" className="mt-2 gap-1 text-xs" onClick={() => handleDocUpload(doc.key)}>
+                      <Upload className="h-3 w-3" />
+                      {verificationDocs[doc.key]?.status === 'rejected' ? 'Resubmit' : 'Upload'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Button
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              disabled={!allDocsUploaded || submittingVerification || currentVerificationStatus === 'submitted' || currentVerificationStatus === 'verified'}
+              onClick={handleSubmitVerification}
+            >
+              {submittingVerification ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Shield className="h-4 w-4 mr-1" />}
+              Submit for Verification
+            </Button>
+            {!allDocsUploaded && (
+              <span className="text-xs text-muted-foreground">Upload all documents to submit</span>
+            )}
           </div>
         </CardContent>
       </Card>

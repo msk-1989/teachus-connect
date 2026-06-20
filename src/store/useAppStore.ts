@@ -7,12 +7,15 @@ export interface User {
   email: string
   phone?: string
   name: string
+  firstName?: string
+  lastName?: string
   avatar?: string
   role: string
   isActive: boolean
   isVerified: boolean
   country: string
   currency: string
+  onboardingCompleted?: boolean
   instituteId?: string
   studentProfile?: any
   teacherProfile?: any
@@ -74,6 +77,7 @@ interface AppState {
   // UI
   sidebarOpen: boolean
   isLoading: boolean
+  showOnboarding: boolean
   
   // Actions
   setUser: (user: User | null) => void
@@ -83,6 +87,7 @@ interface AppState {
   setNotifications: (notifications: Notification[]) => void
   setSidebarOpen: (open: boolean) => void
   setIsLoading: (loading: boolean) => void
+  setShowOnboarding: (show: boolean) => void
   login: (email: string, password: string) => Promise<boolean>
   register: (data: any) => Promise<boolean>
   logout: () => void
@@ -97,6 +102,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   notifications: [],
   sidebarOpen: false,
   isLoading: false,
+  showOnboarding: false,
 
   setUser: (user) => set({ currentUser: user, isAuthenticated: !!user }),
   setCurrentView: (view) => set({ currentView: view, currentTab: 'dashboard' }),
@@ -105,6 +111,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setNotifications: (notifications) => set({ notifications }),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   setIsLoading: (loading) => set({ isLoading: loading }),
+  setShowOnboarding: (show) => set({ showOnboarding: show }),
 
   login: async (email, password) => {
     set({ isLoading: true })
@@ -116,11 +123,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       })
       const data = await res.json()
       if (data.user) {
+        const user = data.user as User
         set({ 
-          currentUser: data.user, 
+          currentUser: user, 
           isAuthenticated: true,
-          currentView: data.user.role as AppView,
-          isLoading: false 
+          currentView: user.role as AppView,
+          isLoading: false,
+          showOnboarding: !user.onboardingCompleted,
         })
         return true
       }
@@ -142,11 +151,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       })
       const result = await res.json()
       if (result.user) {
+        const user = result.user as User
         set({ 
-          currentUser: result.user, 
+          currentUser: user, 
           isAuthenticated: true,
-          currentView: result.user.role as AppView,
-          isLoading: false 
+          currentView: user.role as AppView,
+          isLoading: false,
+          showOnboarding: !user.onboardingCompleted,
         })
         return true
       }
@@ -163,6 +174,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     isAuthenticated: false, 
     currentView: 'landing',
     currentTab: 'dashboard',
-    sidebarOpen: false 
+    sidebarOpen: false,
+    showOnboarding: false,
   }),
 }))

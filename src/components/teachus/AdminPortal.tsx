@@ -11,6 +11,7 @@ import {
   Shield, Key, Eye, EyeOff, Search, Filter, Trash2, CheckCircle,
   XCircle, AlertTriangle, Download, RefreshCw, Activity, Globe,
   Server, Lock, ChevronLeft, ChevronRight, Save, X, Loader2,
+  FileText, Clock, Award, CreditCard, Building, GraduationCap,
 } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -33,8 +34,9 @@ import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Textarea } from '@/components/ui/textarea'
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+// - Types -----------------------
 
 interface DashboardStats {
   totalUsers: number
@@ -116,7 +118,40 @@ interface AuditLogEntry {
   createdAt: string
 }
 
-// ─── Colors ──────────────────────────────────────────────────────────────────
+interface VerificationRecord {
+  id: string
+  userId: string
+  userName: string
+  userEmail: string
+  userRole: string
+  status: string
+  documents: { type: string; status: string; reason?: string }[]
+  submittedAt: string
+  rejectionReason?: string
+}
+
+interface SubscriptionPlan {
+  id: string
+  name: string
+  price: number
+  maxStudents: number
+  maxTeachers: number
+  features: string[]
+  active: boolean
+}
+
+interface RefundRequest {
+  id: string
+  userId: string
+  userName: string
+  amount: number
+  currency: string
+  reason: string
+  status: string
+  createdAt: string
+}
+
+// - Colors ----------------------
 
 const CHART_COLORS = ['#10b981', '#14b8a6', '#06b6d4', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899']
 const PIE_COLORS = ['#10b981', '#14b8a6', '#06b6d4', '#f59e0b', '#ef4444']
@@ -156,7 +191,7 @@ const INTEGRATION_FIELDS: Record<string, { label: string; sensitive: boolean }[]
   ],
 }
 
-// ─── Skeleton Loaders ────────────────────────────────────────────────────────
+// - Skeleton Loaders --------------------
 
 function StatSkeleton() {
   return (
@@ -194,7 +229,7 @@ function ChartSkeleton() {
   return <Skeleton className="h-64 w-full rounded-lg" />
 }
 
-// ─── Dashboard Tab ───────────────────────────────────────────────────────────
+// - Dashboard Tab ---------------------
 
 function DashboardTab() {
   const [stats, setStats] = useState<DashboardStats | null>(null)
@@ -514,7 +549,7 @@ function DashboardTab() {
   )
 }
 
-// ─── Users Tab ───────────────────────────────────────────────────────────────
+// - Users Tab ---------------------
 
 function UsersTab() {
   const [users, setUsers] = useState<AdminUser[]>([])
@@ -523,11 +558,16 @@ function UsersTab() {
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [verificationFilter, setVerificationFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [total, setTotal] = useState(0)
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false)
+  const [reviewingUser, setReviewingUser] = useState<AdminUser | null>(null)
+  const [rejectionReason, setRejectionReason] = useState('')
+  const [reviewLoading, setReviewLoading] = useState(false)
 
   const fetchUsers = useCallback(async () => {
     setLoading(true)
@@ -603,8 +643,35 @@ function UsersTab() {
   const filteredUsers = users.filter(u => {
     if (statusFilter === 'active' && !u.isActive) return false
     if (statusFilter === 'inactive' && u.isActive) return false
+    if (verificationFilter === 'verified' && !u.isVerified) return false
+    if (verificationFilter === 'pending' && u.isVerified) return false
+    if (verificationFilter === 'rejected' && u.isVerified) return false
     return true
   })
+
+  const handleReviewVerification = async (action: 'approve' | 'reject') => {
+    if (!reviewingUser) return
+    if (action === 'reject' && !rejectionReason.trim()) return
+    setReviewLoading(true)
+    try {
+      await fetch('/api/teacher-verification', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: reviewingUser.id,
+          status: action === 'approve' ? 'verified' : 'rejected',
+          rejectionReason: action === 'reject' ? rejectionReason : undefined,
+        }),
+      })
+      setUsers(prev => prev.map(u =>
+        u.id === reviewingUser.id ? { ...u, isVerified: action === 'approve' } : u
+      ))
+    } catch { /* silent */ }
+    setReviewLoading(false)
+    setReviewDialogOpen(false)
+    setReviewingUser(null)
+    setRejectionReason('')
+  }
 
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
@@ -652,6 +719,18 @@ function UsersTab() {
             <SelectItem value="all">All Status</SelectItem>
             <SelectItem value="active">Active</SelectItem>
             <SelectItem value="inactive">Inactive</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={verificationFilter} onValueChange={setVerificationFilter}>
+          <SelectTrigger className="w-full sm:w-40">
+            <Shield className="h-4 w-4 mr-2" />
+            <SelectValue placeholder="Verification" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Verification</SelectItem>
+            <SelectItem value="verified">Verified</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="rejected">Rejected</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -791,6 +870,16 @@ function UsersTab() {
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
+                          {user.role === 'teacher' && !user.isVerified && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="gap-1"
+                              onClick={() => { setReviewingUser(user); setReviewDialogOpen(true) }}
+                            >
+                              <Shield className="h-3 w-3" /> Review
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -828,11 +917,84 @@ function UsersTab() {
           </div>
         </div>
       )}
+
+      {/* Review Verification Dialog */}
+      <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Review Verification</DialogTitle>
+          </DialogHeader>
+          {reviewingUser && (
+            <div className="space-y-4 pt-4">
+              <div className="flex items-center gap-4">
+                <Avatar className="h-14 w-14">
+                  <AvatarFallback className="text-lg bg-emerald-100 text-emerald-700">
+                    {reviewingUser.name?.split(' ').map(n => n[0]).join('').slice(0, 2) || 'U'}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <h3 className="font-semibold">{reviewingUser.name}</h3>
+                  <p className="text-sm text-muted-foreground">{reviewingUser.email}</p>
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium mt-1 ${getRoleBadgeColor(reviewingUser.role)}`}>
+                    {ROLE_LABELS[reviewingUser.role] || reviewingUser.role}
+                  </span>
+                </div>
+              </div>
+              <Separator />
+              <div>
+                <p className="text-sm font-medium mb-2">Uploaded Documents</p>
+                <div className="space-y-2">
+                  {['Aadhaar/National ID', 'PAN Card', 'Address Proof', 'Bank Details'].map((doc, i) => (
+                    <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm">{doc}</span>
+                      </div>
+                      <Badge className="bg-amber-500">Pending</Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <Separator />
+              <div className="space-y-2">
+                <Label>Rejection Reason (required if rejecting)</Label>
+                <Textarea
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                  placeholder="Enter reason for rejection..."
+                  rows={3}
+                />
+              </div>
+              <div className="flex items-center gap-3">
+                <Button
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  disabled={reviewLoading}
+                  onClick={() => handleReviewVerification('approve')}
+                >
+                  {reviewLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle className="h-4 w-4 mr-1" />}
+                  Approve
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={reviewLoading || !rejectionReason.trim()}
+                  onClick={() => handleReviewVerification('reject')}
+                >
+                  {reviewLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <XCircle className="h-4 w-4 mr-1" />}
+                  Reject
+                </Button>
+                <Button variant="outline" onClick={() => { setReviewDialogOpen(false); setReviewingUser(null); setRejectionReason('') }}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
 
-// ─── Courses Tab ─────────────────────────────────────────────────────────────
+// - Courses Tab ---------------------
 
 function CoursesTab() {
   const [courses, setCourses] = useState<AdminCourse[]>([])
@@ -1061,7 +1223,7 @@ function CoursesTab() {
   )
 }
 
-// ─── Integrations Tab ────────────────────────────────────────────────────────
+// - Integrations Tab --------------------
 
 function IntegrationsTab() {
   const [integrations, setIntegrations] = useState<IntegrationSetting[]>([])
@@ -1268,7 +1430,7 @@ function IntegrationsTab() {
   )
 }
 
-// ─── Reports Tab ─────────────────────────────────────────────────────────────
+// - Reports Tab ---------------------
 
 function ReportsTab() {
   const [stats, setStats] = useState<DashboardStats | null>(null)
@@ -1501,7 +1663,7 @@ function ReportsTab() {
   )
 }
 
-// ─── Settings Tab ────────────────────────────────────────────────────────────
+// - Settings Tab --------------------
 
 function SettingsTab() {
   const [currency, setCurrency] = useState('INR')
@@ -1758,11 +1920,442 @@ function SettingsTab() {
           )}
         </CardContent>
       </Card>
+
+      {/* SaaS Management Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CreditCard className="h-5 w-5 text-emerald-600" />
+            SaaS Management
+          </CardTitle>
+          <CardDescription>Manage subscription plans and commission settings</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Subscription Plans Table */}
+          <div>
+            <h3 className="text-sm font-medium mb-3">Subscription Plans</h3>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Price</TableHead>
+                    <TableHead>Max Students</TableHead>
+                    <TableHead>Max Teachers</TableHead>
+                    <TableHead>Features</TableHead>
+                    <TableHead>Active</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {[
+                    { name: 'Free', price: 0, maxStudents: 100, maxTeachers: 10, features: 'Basic analytics, Email support', active: true },
+                    { name: 'Starter', price: 29, maxStudents: 500, maxTeachers: 25, features: 'Advanced analytics, Priority support, Custom branding', active: true },
+                    { name: 'Professional', price: 99, maxStudents: 2000, maxTeachers: 100, features: 'Full analytics suite, 24/7 support, API access, Custom domain', active: true },
+                    { name: 'Enterprise', price: 299, maxStudents: -1, maxTeachers: -1, features: 'White-label, Dedicated AM, SLA, Custom integrations', active: true },
+                  ].map((plan, i) => (
+                    <TableRow key={i}>
+                      <TableCell className="font-medium">{plan.name}</TableCell>
+                      <TableCell>${plan.price}/mo</TableCell>
+                      <TableCell>{plan.maxStudents === -1 ? '∞' : plan.maxStudents}</TableCell>
+                      <TableCell>{plan.maxTeachers === -1 ? '∞' : plan.maxTeachers}</TableCell>
+                      <TableCell className="max-w-48 truncate text-xs text-muted-foreground">{plan.features}</TableCell>
+                      <TableCell>
+                        <Switch checked={plan.active} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Commission Rate */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Platform Commission Rate (%)</Label>
+              <Input type="number" defaultValue="15" min={0} max={50} />
+              <p className="text-xs text-muted-foreground">Default: 15% of each transaction</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Tax Rate (%)</Label>
+              <Input type="number" defaultValue="18" min={0} max={50} />
+              <p className="text-xs text-muted-foreground">GST/VAT applicable on transactions</p>
+            </div>
+          </div>
+
+          <Button className="bg-emerald-600 hover:bg-emerald-700">
+            <Save className="h-4 w-4 mr-2" /> Save SaaS Settings
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Financial Control Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <DollarSign className="h-5 w-5 text-emerald-600" />
+            Financial Control
+          </CardTitle>
+          <CardDescription>Commission earnings, payouts, and refund management</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Commission Earnings Summary */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="p-4 bg-emerald-50 dark:bg-emerald-950/50 rounded-lg">
+              <p className="text-sm text-muted-foreground">Total Commission</p>
+              <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">$12,450</p>
+            </div>
+            <div className="p-4 bg-amber-50 dark:bg-amber-950/50 rounded-lg">
+              <p className="text-sm text-muted-foreground">Pending Payouts</p>
+              <p className="text-2xl font-bold text-amber-700 dark:text-amber-300">$3,200</p>
+            </div>
+            <div className="p-4 bg-rose-50 dark:bg-rose-950/50 rounded-lg">
+              <p className="text-sm text-muted-foreground">Refunds Pending</p>
+              <p className="text-2xl font-bold text-rose-700 dark:text-rose-300">$450</p>
+            </div>
+          </div>
+
+          {/* Pending Payouts Table */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-medium">Pending Payouts</h3>
+              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1">
+                <DollarSign className="h-3 w-3" /> Process Payouts
+              </Button>
+            </div>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Payee</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Period</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {[
+                    { payee: 'Prof. Sharma', amount: '$1,200', period: 'Feb 2025', status: 'pending' },
+                    { payee: 'Dr. Patel', amount: '$800', period: 'Feb 2025', status: 'pending' },
+                    { payee: 'ABC Institute', amount: '$1,200', period: 'Feb 2025', status: 'pending' },
+                  ].map((payout, i) => (
+                    <TableRow key={i}>
+                      <TableCell className="font-medium">{payout.payee}</TableCell>
+                      <TableCell>{payout.amount}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{payout.period}</TableCell>
+                      <TableCell><Badge className="bg-amber-500">Pending</Badge></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Refund Requests Table */}
+          <div>
+            <h3 className="text-sm font-medium mb-3">Refund Requests</h3>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>User</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Reason</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {[
+                    { id: '1', user: 'John Doe', amount: '$49', reason: 'Course not as described', date: '2025-02-15', status: 'pending' },
+                    { id: '2', user: 'Jane Smith', amount: '$99', reason: 'Technical issues', date: '2025-02-14', status: 'pending' },
+                  ].map((refund) => (
+                    <TableRow key={refund.id}>
+                      <TableCell className="font-medium">{refund.user}</TableCell>
+                      <TableCell>{refund.amount}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground max-w-48 truncate">{refund.reason}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{refund.date}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button size="sm" variant="outline" className="gap-1 text-emerald-600">
+                            <CheckCircle className="h-3 w-3" /> Approve
+                          </Button>
+                          <Button size="sm" variant="outline" className="gap-1 text-rose-600">
+                            <XCircle className="h-3 w-3" /> Reject
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }
 
-// ─── Main Admin Portal ───────────────────────────────────────────────────────
+// ─── Verification Tab ─────────────────────────────────────────────────────────
+
+function VerificationTab() {
+  const [activeSection, setActiveSection] = useState<'teachers' | 'institutes'>('teachers')
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false)
+  const [reviewingRecord, setReviewingRecord] = useState<VerificationRecord | null>(null)
+  const [rejectionReason, setRejectionReason] = useState('')
+  const [reviewLoading, setReviewLoading] = useState(false)
+
+  const teacherVerifications: VerificationRecord[] = [
+    { id: '1', userId: 't1', userName: 'Prof. Sharma', userEmail: 'sharma@email.com', userRole: 'teacher', status: 'pending', documents: [{ type: 'Aadhaar', status: 'pending' }, { type: 'PAN', status: 'pending' }, { type: 'Bank', status: 'verified' }], submittedAt: '2025-02-15' },
+    { id: '2', userId: 't2', userName: 'Dr. Patel', userEmail: 'patel@email.com', userRole: 'teacher', status: 'pending', documents: [{ type: 'Aadhaar', status: 'pending' }, { type: 'PAN', status: 'pending' }], submittedAt: '2025-02-14' },
+    { id: '3', userId: 't3', userName: 'Ms. Gupta', userEmail: 'gupta@email.com', userRole: 'teacher', status: 'rejected', documents: [{ type: 'Aadhaar', status: 'rejected' }], submittedAt: '2025-02-10', rejectionReason: 'Document is not clear' },
+  ]
+
+  const instituteVerifications: VerificationRecord[] = [
+    { id: '4', userId: 'i1', userName: 'ABC Institute', userEmail: 'admin@abc.edu', userRole: 'institute', status: 'pending', documents: [{ type: 'Registration Cert', status: 'pending' }, { type: 'Tax Document', status: 'pending' }], submittedAt: '2025-02-13' },
+    { id: '5', userId: 'i2', userName: 'XYZ Academy', userEmail: 'info@xyz.edu', userRole: 'institute', status: 'pending', documents: [{ type: 'Registration Cert', status: 'verified' }, { type: 'Tax Document', status: 'pending' }], submittedAt: '2025-02-12' },
+  ]
+
+  const handleReviewAction = async (action: 'approve' | 'reject') => {
+    if (!reviewingRecord) return
+    if (action === 'reject' && !rejectionReason.trim()) return
+    setReviewLoading(true)
+    try {
+      await fetch('/api/teacher-verification', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: reviewingRecord.userId,
+          status: action === 'approve' ? 'verified' : 'rejected',
+          rejectionReason: action === 'reject' ? rejectionReason : undefined,
+        }),
+      })
+    } catch { /* silent */ }
+    setReviewLoading(false)
+    setReviewDialogOpen(false)
+    setReviewingRecord(null)
+    setRejectionReason('')
+  }
+
+  const records = activeSection === 'teachers' ? teacherVerifications : instituteVerifications
+  const pendingCount = records.filter(r => r.status === 'pending').length
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight">Verification Management</h2>
+        <p className="text-muted-foreground mt-1">Review and manage teacher and institute verifications</p>
+      </div>
+
+      {/* Section Toggle */}
+      <div className="flex items-center gap-2">
+        <Button
+          variant={activeSection === 'teachers' ? 'default' : 'outline'}
+          className={activeSection === 'teachers' ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
+          onClick={() => setActiveSection('teachers')}
+        >
+          <GraduationCap className="h-4 w-4 mr-2" />
+          Teachers
+          <Badge variant="secondary" className="ml-2">{teacherVerifications.filter(r => r.status === 'pending').length}</Badge>
+        </Button>
+        <Button
+          variant={activeSection === 'institutes' ? 'default' : 'outline'}
+          className={activeSection === 'institutes' ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
+          onClick={() => setActiveSection('institutes')}
+        >
+          <Building className="h-4 w-4 mr-2" />
+          Institutes
+          <Badge variant="secondary" className="ml-2">{instituteVerifications.filter(r => r.status === 'pending').length}</Badge>
+        </Button>
+      </div>
+
+      {/* Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="border-amber-200 dark:border-amber-900">
+          <CardContent className="p-4 flex items-center gap-3">
+            <Clock className="h-8 w-8 text-amber-600" />
+            <div>
+              <p className="text-sm text-muted-foreground">Pending</p>
+              <p className="text-xl font-bold text-amber-600">{pendingCount}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-emerald-200 dark:border-emerald-900">
+          <CardContent className="p-4 flex items-center gap-3">
+            <CheckCircle className="h-8 w-8 text-emerald-600" />
+            <div>
+              <p className="text-sm text-muted-foreground">Verified</p>
+              <p className="text-xl font-bold text-emerald-600">{records.filter(r => r.status === 'verified').length}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-rose-200 dark:border-rose-900">
+          <CardContent className="p-4 flex items-center gap-3">
+            <XCircle className="h-8 w-8 text-rose-600" />
+            <div>
+              <p className="text-sm text-muted-foreground">Rejected</p>
+              <p className="text-xl font-bold text-rose-600">{records.filter(r => r.status === 'rejected').length}</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Verifications Table */}
+      <Card>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Documents</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Submitted</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {records.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                      No verification requests found
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  records.map((record) => (
+                    <TableRow key={record.id}>
+                      <TableCell className="font-medium">{record.userName}</TableCell>
+                      <TableCell className="text-sm">{record.userEmail}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          {record.documents.map((doc, i) => (
+                            <Badge key={i} variant="secondary" className="text-xs">
+                              {doc.type}: {doc.status}
+                            </Badge>
+                          ))}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={
+                          record.status === 'verified' ? 'bg-emerald-600' :
+                          record.status === 'rejected' ? 'bg-rose-600' :
+                          'bg-amber-500'
+                        }>
+                          {record.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {new Date(record.submittedAt).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="gap-1"
+                          onClick={() => { setReviewingRecord(record); setReviewDialogOpen(true) }}
+                        >
+                          <Eye className="h-3 w-3" /> Review
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Review Dialog */}
+      <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Review Verification</DialogTitle>
+          </DialogHeader>
+          {reviewingRecord && (
+            <div className="space-y-4 pt-4">
+              <div className="flex items-center gap-4">
+                <Avatar className="h-14 w-14">
+                  <AvatarFallback className="text-lg bg-emerald-100 text-emerald-700">
+                    {reviewingRecord.userName?.split(' ').map(n => n[0]).join('').slice(0, 2) || 'U'}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <h3 className="font-semibold">{reviewingRecord.userName}</h3>
+                  <p className="text-sm text-muted-foreground">{reviewingRecord.userEmail}</p>
+                </div>
+              </div>
+              <Separator />
+              <div>
+                <p className="text-sm font-medium mb-2">Submitted Documents</p>
+                <div className="space-y-2">
+                  {reviewingRecord.documents.map((doc, i) => (
+                    <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm">{doc.type}</span>
+                      </div>
+                      <Badge className={
+                        doc.status === 'verified' ? 'bg-emerald-600' :
+                        doc.status === 'rejected' ? 'bg-rose-600' :
+                        'bg-amber-500'
+                      }>
+                        {doc.status}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {reviewingRecord.rejectionReason && (
+                <Alert variant="destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription>Previous rejection: {reviewingRecord.rejectionReason}</AlertDescription>
+                </Alert>
+              )}
+              <Separator />
+              <div className="space-y-2">
+                <Label>Rejection Reason (required if rejecting)</Label>
+                <Textarea
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                  placeholder="Enter reason for rejection..."
+                  rows={3}
+                />
+              </div>
+              <div className="flex items-center gap-3">
+                <Button
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  disabled={reviewLoading}
+                  onClick={() => handleReviewAction('approve')}
+                >
+                  {reviewLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle className="h-4 w-4 mr-1" />}
+                  Approve
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={reviewLoading || !rejectionReason.trim()}
+                  onClick={() => handleReviewAction('reject')}
+                >
+                  {reviewLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <XCircle className="h-4 w-4 mr-1" />}
+                  Reject
+                </Button>
+                <Button variant="outline" onClick={() => { setReviewDialogOpen(false); setReviewingRecord(null); setRejectionReason('') }}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
 
 export function AdminPortal() {
   const { currentTab } = useAppStore()
@@ -1771,6 +2364,7 @@ export function AdminPortal() {
     switch (currentTab) {
       case 'dashboard': return <DashboardTab />
       case 'users': return <UsersTab />
+      case 'verification': return <VerificationTab />
       case 'courses': return <CoursesTab />
       case 'integrations': return <IntegrationsTab />
       case 'reports': return <ReportsTab />

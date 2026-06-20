@@ -1,12 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { useAppStore } from '@/store/useAppStore'
+import { useAppStore, type Course } from '@/store/useAppStore'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   GraduationCap,
   Video,
@@ -32,6 +35,12 @@ import {
   Phone,
   MapPin,
   ChevronRight,
+  Search,
+  Filter,
+  Clock,
+  DollarSign,
+  BookOpen,
+  User,
 } from 'lucide-react'
 
 const fadeInUp = {
@@ -61,6 +70,11 @@ const categories = [
   { icon: Briefcase, name: 'Business', count: 1340 },
   { icon: Palette, name: 'Arts', count: 760 },
 ]
+
+const categoryFilterOptions = ['All', 'Programming', 'Mathematics', 'Science', 'Languages', 'Business', 'Arts']
+const levelFilterOptions = ['All Levels', 'Beginner', 'Intermediate', 'Advanced']
+const priceFilterOptions = ['Any Price', 'Free', 'Under $25', 'Under $50', '$50+']
+const languageFilterOptions = ['All Languages', 'English', 'Hindi', 'Arabic', 'Spanish', 'French']
 
 const pricingPlans = [
   {
@@ -117,6 +131,305 @@ const testimonials = [
 ]
 
 const navLinks = ['Home', 'About', 'Courses', 'Teachers', 'Institutes', 'Pricing', 'Contact']
+
+const courseGradients = [
+  'from-emerald-500 to-teal-600',
+  'from-teal-500 to-cyan-600',
+  'from-emerald-600 to-green-600',
+  'from-cyan-500 to-emerald-600',
+  'from-green-500 to-teal-600',
+  'from-teal-600 to-emerald-500',
+]
+
+function CourseDiscoverySection() {
+  const { setCurrentView } = useAppStore()
+  const [featuredCourses, setFeaturedCourses] = useState<Course[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('All')
+  const [selectedLevel, setSelectedLevel] = useState('All Levels')
+  const [selectedPrice, setSelectedPrice] = useState('Any Price')
+  const [selectedLanguage, setSelectedLanguage] = useState('All Languages')
+
+  useEffect(() => {
+    fetchFeaturedCourses()
+  }, [])
+
+  const fetchFeaturedCourses = async () => {
+    try {
+      setLoading(true)
+      const res = await fetch('/api/courses?isFeatured=true&limit=6')
+      const data = await res.json()
+      if (data.courses) {
+        setFeaturedCourses(data.courses)
+      }
+    } catch {
+      // Use fallback data
+      setFeaturedCourses([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const formatPrice = (price: number, currency: string, isFree: boolean) => {
+    if (isFree) return 'Free'
+    const symbols: Record<string, string> = { USD: '$', INR: '₹', GBP: '£', EUR: '€', AED: 'د.إ', AUD: 'A$', CAD: 'C$', SGD: 'S$', SAR: '﷼', QAR: '﷼' }
+    return `${symbols[currency] || '$'}${price}`
+  }
+
+  const renderStars = (rating: number) => {
+    return Array.from({ length: 5 }).map((_, i) => (
+      <Star
+        key={i}
+        className={`h-3.5 w-3.5 ${
+          i < Math.floor(rating)
+            ? 'fill-amber-400 text-amber-400'
+            : i < rating
+            ? 'fill-amber-400/50 text-amber-400'
+            : 'text-gray-300 dark:text-gray-600'
+        }`}
+      />
+    ))
+  }
+
+  return (
+    <section className="py-16 sm:py-24 bg-background">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: '-100px' }}
+          variants={staggerContainer}
+          className="text-center mb-8 sm:mb-12"
+        >
+          <motion.h2 variants={fadeInUp} className="text-3xl sm:text-4xl font-bold mb-4">
+            Explore Our{' '}
+            <span className="text-emerald-600">Courses</span>
+          </motion.h2>
+          <motion.p variants={fadeInUp} className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            Discover top-rated courses from expert instructors around the world
+          </motion.p>
+        </motion.div>
+
+        {/* Search & Filters */}
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: '-100px' }}
+          variants={fadeInUp}
+          className="mb-8"
+        >
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search courses..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                <SelectTrigger className="w-[140px]">
+                  <Filter className="h-3.5 w-3.5 mr-1 text-muted-foreground" />
+                  <SelectValue placeholder="Category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categoryFilterOptions.map((cat) => (
+                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={selectedLevel} onValueChange={setSelectedLevel}>
+                <SelectTrigger className="w-[140px]">
+                  <SelectValue placeholder="Level" />
+                </SelectTrigger>
+                <SelectContent>
+                  {levelFilterOptions.map((level) => (
+                    <SelectItem key={level} value={level}>{level}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={selectedPrice} onValueChange={setSelectedPrice}>
+                <SelectTrigger className="w-[130px]">
+                  <DollarSign className="h-3.5 w-3.5 mr-1 text-muted-foreground" />
+                  <SelectValue placeholder="Price" />
+                </SelectTrigger>
+                <SelectContent>
+                  {priceFilterOptions.map((price) => (
+                    <SelectItem key={price} value={price}>{price}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
+                <SelectTrigger className="w-[140px]">
+                  <Globe className="h-3.5 w-3.5 mr-1 text-muted-foreground" />
+                  <SelectValue placeholder="Language" />
+                </SelectTrigger>
+                <SelectContent>
+                  {languageFilterOptions.map((lang) => (
+                    <SelectItem key={lang} value={lang}>{lang}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Course Grid */}
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: '-100px' }}
+          variants={staggerContainer}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"
+        >
+          {loading ? (
+            Array.from({ length: 6 }).map((_, i) => (
+              <Card key={i} className="overflow-hidden">
+                <Skeleton className="h-40 w-full" />
+                <CardContent className="p-4 space-y-3">
+                  <Skeleton className="h-5 w-3/4" />
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-4 w-1/3" />
+                </CardContent>
+              </Card>
+            ))
+          ) : featuredCourses.length > 0 ? (
+            featuredCourses.map((course, index) => (
+              <motion.div key={course.id} variants={fadeInUp}>
+                <Card className="overflow-hidden hover:shadow-lg transition-all duration-300 group">
+                  {/* Thumbnail */}
+                  <div className={`h-40 bg-gradient-to-br ${courseGradients[index % courseGradients.length]} relative flex items-center justify-center`}>
+                    <BookOpen className="h-12 w-12 text-white/40" />
+                    {course.isFree && (
+                      <Badge className="absolute top-3 left-3 bg-emerald-600 text-white hover:bg-emerald-600">
+                        Free
+                      </Badge>
+                    )}
+                    {course.level && (
+                      <Badge variant="secondary" className="absolute top-3 right-3 bg-white/90 text-xs capitalize">
+                        {course.level}
+                      </Badge>
+                    )}
+                  </div>
+
+                  <CardContent className="p-4">
+                    <h3 className="font-semibold text-sm mb-1 line-clamp-2 group-hover:text-emerald-600 transition-colors">
+                      {course.title}
+                    </h3>
+                    
+                    <div className="flex items-center gap-2 mb-2">
+                      <User className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">
+                        {course.teacher?.user?.name || 'Expert Instructor'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1 mb-3">
+                      {renderStars(course.rating || 0)}
+                      <span className="text-xs text-muted-foreground ml-1">
+                        ({course.totalReviews || 0})
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-emerald-600">
+                        {formatPrice(course.price, course.currency || 'USD', course.isFree)}
+                      </span>
+                      <Button
+                        size="sm"
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8"
+                        onClick={() => setCurrentView('register')}
+                      >
+                        Enroll Now
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))
+          ) : (
+            // Fallback placeholder courses when no data
+            Array.from({ length: 6 }).map((_, i) => {
+              const placeholderCourses = [
+                { title: 'Complete Python Bootcamp', teacher: 'Dr. Sarah Mitchell', rating: 4.8, reviews: 2453, price: 49.99, isFree: false, level: 'Beginner' },
+                { title: 'Advanced Mathematics', teacher: 'Prof. James Wilson', rating: 4.9, reviews: 1820, price: 0, isFree: true, level: 'Intermediate' },
+                { title: 'Web Development Masterclass', teacher: 'Emily Chen', rating: 4.7, reviews: 3102, price: 39.99, isFree: false, level: 'Beginner' },
+                { title: 'Data Science & ML', teacher: 'Dr. Raj Patel', rating: 4.8, reviews: 2105, price: 59.99, isFree: false, level: 'Advanced' },
+                { title: 'English Fluency Course', teacher: 'Maria Garcia', rating: 4.6, reviews: 890, price: 0, isFree: true, level: 'Beginner' },
+                { title: 'Business Strategy', teacher: 'Alex Thompson', rating: 4.7, reviews: 1540, price: 29.99, isFree: false, level: 'Intermediate' },
+              ]
+              const pc = placeholderCourses[i]
+              return (
+                <motion.div key={i} variants={fadeInUp}>
+                  <Card className="overflow-hidden hover:shadow-lg transition-all duration-300 group">
+                    <div className={`h-40 bg-gradient-to-br ${courseGradients[i]} relative flex items-center justify-center`}>
+                      <BookOpen className="h-12 w-12 text-white/40" />
+                      {pc.isFree && (
+                        <Badge className="absolute top-3 left-3 bg-emerald-600 text-white hover:bg-emerald-600">
+                          Free
+                        </Badge>
+                      )}
+                      <Badge variant="secondary" className="absolute top-3 right-3 bg-white/90 text-xs capitalize">
+                        {pc.level}
+                      </Badge>
+                    </div>
+                    <CardContent className="p-4">
+                      <h3 className="font-semibold text-sm mb-1 line-clamp-2 group-hover:text-emerald-600 transition-colors">
+                        {pc.title}
+                      </h3>
+                      <div className="flex items-center gap-2 mb-2">
+                        <User className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground">{pc.teacher}</span>
+                      </div>
+                      <div className="flex items-center gap-1 mb-3">
+                        {renderStars(pc.rating)}
+                        <span className="text-xs text-muted-foreground ml-1">({pc.reviews})</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-emerald-600">
+                          {pc.isFree ? 'Free' : `$${pc.price}`}
+                        </span>
+                        <Button
+                          size="sm"
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8"
+                          onClick={() => setCurrentView('register')}
+                        >
+                          Enroll Now
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              )
+            })
+          )}
+        </motion.div>
+
+        {/* View All Link */}
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true }}
+          variants={fadeInUp}
+          className="text-center"
+        >
+          <Button
+            variant="outline"
+            size="lg"
+            className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/30 gap-2"
+            onClick={() => setCurrentView('register')}
+          >
+            View All Courses
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+        </motion.div>
+      </div>
+    </section>
+  )
+}
 
 export function LandingPage() {
   const { setCurrentView } = useAppStore()
@@ -381,8 +694,11 @@ export function LandingPage() {
           </div>
         </section>
 
+        {/* Course Discovery Section */}
+        <CourseDiscoverySection />
+
         {/* How It Works Section */}
-        <section className="py-16 sm:py-24 bg-background">
+        <section className="py-16 sm:py-24 bg-muted/30">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <motion.div
               initial="hidden"
@@ -427,7 +743,7 @@ export function LandingPage() {
         </section>
 
         {/* Pricing Section */}
-        <section className="py-16 sm:py-24 bg-muted/30">
+        <section className="py-16 sm:py-24 bg-background">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <motion.div
               initial="hidden"
@@ -495,7 +811,7 @@ export function LandingPage() {
         </section>
 
         {/* Testimonials Section */}
-        <section className="py-16 sm:py-24 bg-background">
+        <section className="py-16 sm:py-24 bg-muted/30">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <motion.div
               initial="hidden"

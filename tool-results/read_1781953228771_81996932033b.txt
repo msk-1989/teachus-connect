@@ -1,0 +1,678 @@
+     1→'use client'
+     2→
+     3→import { useState } from 'react'
+     4→import { motion } from 'framer-motion'
+     5→import { useAppStore } from '@/store/useAppStore'
+     6→import { Button } from '@/components/ui/button'
+     7→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+     8→import { Badge } from '@/components/ui/badge'
+     9→import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+    10→import {
+    11→  GraduationCap,
+    12→  Video,
+    13→  Sparkles,
+    14→  Globe,
+    15→  Building,
+    16→  Users,
+    17→  CreditCard,
+    18→  Code,
+    19→  Calculator,
+    20→  FlaskConical,
+    21→  Languages,
+    22→  Briefcase,
+    23→  Palette,
+    24→  Menu,
+    25→  ArrowRight,
+    26→  Star,
+    27→  Check,
+    28→  Twitter,
+    29→  Linkedin,
+    30→  Youtube,
+    31→  Mail,
+    32→  Phone,
+    33→  MapPin,
+    34→  ChevronRight,
+    35→} from 'lucide-react'
+    36→
+    37→const fadeInUp = {
+    38→  hidden: { opacity: 0, y: 30 },
+    39→  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } },
+    40→}
+    41→
+    42→const staggerContainer = {
+    43→  hidden: { opacity: 0 },
+    44→  visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
+    45→}
+    46→
+    47→const features = [
+    48→  { icon: Video, title: 'Live Interactive Classes', description: 'Real-time video sessions with screen sharing, whiteboards, and breakout rooms for immersive learning.' },
+    49→  { icon: Sparkles, title: 'AI-Powered Learning', description: 'Personalized learning paths, smart recommendations, and AI-assisted tutoring to accelerate progress.' },
+    50→  { icon: Globe, title: 'Global Teacher Marketplace', description: 'Connect with expert teachers worldwide. Find the perfect instructor for any subject or skill level.' },
+    51→  { icon: Building, title: 'Institute Management', description: 'Comprehensive tools for institutes to manage courses, students, teachers, and analytics effortlessly.' },
+    52→  { icon: Users, title: 'Parent Dashboard', description: 'Track your child\'s progress, attendance, and performance with real-time updates and insights.' },
+    53→  { icon: CreditCard, title: 'Multi-Currency Payments', description: 'Seamless payment processing in 50+ currencies with flexible pricing and subscription options.' },
+    54→]
+    55→
+    56→const categories = [
+    57→  { icon: Code, name: 'Programming', count: 2400 },
+    58→  { icon: Calculator, name: 'Mathematics', count: 1850 },
+    59→  { icon: FlaskConical, name: 'Science', count: 1620 },
+    60→  { icon: Languages, name: 'Languages', count: 980 },
+    61→  { icon: Briefcase, name: 'Business', count: 1340 },
+    62→  { icon: Palette, name: 'Arts', count: 760 },
+    63→]
+    64→
+    65→const pricingPlans = [
+    66→  {
+    67→    name: 'Free',
+    68→    price: '$0',
+    69→    period: 'forever',
+    70→    description: 'Perfect for getting started',
+    71→    features: ['Access free courses', 'Basic search & filters', 'Community forum access', '5 saved courses', 'Email support'],
+    72→    cta: 'Get Started Free',
+    73→    popular: false,
+    74→  },
+    75→  {
+    76→    name: 'Pro',
+    77→    price: '$9.99',
+    78→    period: '/month',
+    79→    description: 'Best for serious learners',
+    80→    features: ['Unlimited course access', 'AI-powered recommendations', 'Live class recordings', 'Certificate of completion', 'Priority support', 'Offline viewing', 'Progress analytics'],
+    81→    cta: 'Start Pro Trial',
+    82→    popular: true,
+    83→  },
+    84→  {
+    85→    name: 'Enterprise',
+    86→    price: 'Custom',
+    87→    period: '',
+    88→    description: 'For institutes & organizations',
+    89→    features: ['Everything in Pro', 'Institute management', 'Custom branding', 'API access', 'Dedicated account manager', 'SSO integration', 'Advanced analytics', 'Bulk enrollment'],
+    90→    cta: 'Contact Sales',
+    91→    popular: false,
+    92→  },
+    93→]
+    94→
+    95→const testimonials = [
+    96→  {
+    97→    name: 'Sarah Chen',
+    98→    role: 'Computer Science Student',
+    99→    avatar: 'SC',
+   100→    quote: 'TeachUs Connect completely transformed my learning experience. The AI-powered recommendations helped me discover courses I never knew I needed, and the live classes feel just like being in a real classroom.',
+   101→    rating: 5,
+   102→  },
+   103→  {
+   104→    name: 'Dr. Michael Torres',
+   105→    role: 'Mathematics Teacher',
+   106→    avatar: 'MT',
+   107→    quote: 'As an educator, this platform gives me all the tools I need to deliver engaging lessons. The interactive whiteboard and student analytics are game-changers for my teaching methodology.',
+   108→    rating: 5,
+   109→  },
+   110→  {
+   111→    name: 'Priya Sharma',
+   112→    role: 'Parent',
+   113→    avatar: 'PS',
+   114→    quote: 'The parent dashboard gives me complete visibility into my children\'s progress. I can see their attendance, grades, and even communicate directly with their teachers. It\'s incredibly reassuring.',
+   115→    rating: 5,
+   116→  },
+   117→]
+   118→
+   119→const navLinks = ['Home', 'About', 'Courses', 'Teachers', 'Institutes', 'Pricing', 'Contact']
+   120→
+   121→export function LandingPage() {
+   122→  const { setCurrentView } = useAppStore()
+   123→  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+   124→
+   125→  return (
+   126→    <div className="min-h-screen flex flex-col bg-background">
+   127→      {/* Header */}
+   128→      <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md">
+   129→        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+   130→          <div className="flex h-16 items-center justify-between">
+   131→            {/* Logo */}
+   132→            <div className="flex items-center gap-2 cursor-pointer" onClick={() => setCurrentView('landing')}>
+   133→              <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-600">
+   134→                <GraduationCap className="h-5 w-5 text-white" />
+   135→              </div>
+   136→              <span className="text-xl font-bold tracking-tight">
+   137→                Teach<span className="text-emerald-600">Us</span> Connect
+   138→              </span>
+   139→            </div>
+   140→
+   141→            {/* Desktop Nav */}
+   142→            <nav className="hidden lg:flex items-center gap-6">
+   143→              {navLinks.map((link) => (
+   144→                <button
+   145→                  key={link}
+   146→                  className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+   147→                >
+   148→                  {link}
+   149→                </button>
+   150→              ))}
+   151→            </nav>
+   152→
+   153→            {/* Desktop Actions */}
+   154→            <div className="hidden lg:flex items-center gap-3">
+   155→              <Button variant="ghost" onClick={() => setCurrentView('login')}>
+   156→                Log In
+   157→              </Button>
+   158→              <Button
+   159→                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+   160→                onClick={() => setCurrentView('register')}
+   161→              >
+   162→                Register
+   163→                <ArrowRight className="ml-1 h-4 w-4" />
+   164→              </Button>
+   165→            </div>
+   166→
+   167→            {/* Mobile Menu */}
+   168→            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+   169→              <SheetTrigger asChild className="lg:hidden">
+   170→                <Button variant="ghost" size="icon">
+   171→                  <Menu className="h-5 w-5" />
+   172→                </Button>
+   173→              </SheetTrigger>
+   174→              <SheetContent side="right" className="w-72">
+   175→                <div className="flex flex-col gap-6 mt-8">
+   176→                  <div className="flex items-center gap-2">
+   177→                    <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-600">
+   178→                      <GraduationCap className="h-5 w-5 text-white" />
+   179→                    </div>
+   180→                    <span className="text-xl font-bold">
+   181→                      Teach<span className="text-emerald-600">Us</span>
+   182→                    </span>
+   183→                  </div>
+   184→                  <nav className="flex flex-col gap-3">
+   185→                    {navLinks.map((link) => (
+   186→                      <button
+   187→                        key={link}
+   188→                        className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left py-2"
+   189→                        onClick={() => setMobileMenuOpen(false)}
+   190→                      >
+   191→                        {link}
+   192→                      </button>
+   193→                    ))}
+   194→                  </nav>
+   195→                  <div className="flex flex-col gap-3 pt-4 border-t">
+   196→                    <Button variant="outline" onClick={() => { setCurrentView('login'); setMobileMenuOpen(false) }}>
+   197→                      Log In
+   198→                    </Button>
+   199→                    <Button
+   200→                      className="bg-emerald-600 hover:bg-emerald-700 text-white"
+   201→                      onClick={() => { setCurrentView('register'); setMobileMenuOpen(false) }}
+   202→                    >
+   203→                      Register
+   204→                    </Button>
+   205→                  </div>
+   206→                </div>
+   207→              </SheetContent>
+   208→            </Sheet>
+   209→          </div>
+   210→        </div>
+   211→      </header>
+   212→
+   213→      <main className="flex-1">
+   214→        {/* Hero Section */}
+   215→        <section className="relative overflow-hidden">
+   216→          <div className="absolute inset-0 bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-50 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-background" />
+   217→          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-200/30 rounded-full blur-3xl" />
+   218→          <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-teal-200/30 rounded-full blur-3xl" />
+   219→
+   220→          <div className="relative container mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-32">
+   221→            <motion.div
+   222→              initial="hidden"
+   223→              animate="visible"
+   224→              variants={staggerContainer}
+   225→              className="max-w-4xl mx-auto text-center"
+   226→            >
+   227→              <motion.div variants={fadeInUp}>
+   228→                <Badge className="mb-6 bg-emerald-100 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800">
+   229→                  🎓 #1 Global EdTech Marketplace
+   230→                </Badge>
+   231→              </motion.div>
+   232→
+   233→              <motion.h1
+   234→                variants={fadeInUp}
+   235→                className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground mb-6"
+   236→              >
+   237→                Transform Education with{' '}
+   238→                <span className="bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">
+   239→                  TeachUs Connect
+   240→                </span>
+   241→              </motion.h1>
+   242→
+   243→              <motion.p
+   244→                variants={fadeInUp}
+   245→                className="text-lg sm:text-xl text-muted-foreground mb-10 max-w-2xl mx-auto"
+   246→              >
+   247→                The world&apos;s most comprehensive EdTech platform connecting students, teachers, parents, and institutes across 150+ countries with AI-powered learning experiences.
+   248→              </motion.p>
+   249→
+   250→              <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
+   251→                <Button
+   252→                  size="lg"
+   253→                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-base px-8 h-12"
+   254→                  onClick={() => setCurrentView('register')}
+   255→                >
+   256→                  Start Learning
+   257→                  <ArrowRight className="ml-2 h-4 w-4" />
+   258→                </Button>
+   259→                <Button
+   260→                  size="lg"
+   261→                  variant="outline"
+   262→                  className="text-base px-8 h-12 border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+   263→                  onClick={() => setCurrentView('register')}
+   264→                >
+   265→                  Teach on TeachUs
+   266→                  <ChevronRight className="ml-1 h-4 w-4" />
+   267→                </Button>
+   268→              </motion.div>
+   269→
+   270→              <motion.div
+   271→                variants={fadeInUp}
+   272→                className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8 max-w-2xl mx-auto"
+   273→              >
+   274→                {[
+   275→                  { value: '50K+', label: 'Students' },
+   276→                  { value: '5K+', label: 'Teachers' },
+   277→                  { value: '1K+', label: 'Institutes' },
+   278→                  { value: '10K+', label: 'Courses' },
+   279→                ].map((stat) => (
+   280→                  <div key={stat.label} className="text-center">
+   281→                    <div className="text-2xl sm:text-3xl font-bold text-emerald-600">{stat.value}</div>
+   282→                    <div className="text-sm text-muted-foreground mt-1">{stat.label}</div>
+   283→                  </div>
+   284→                ))}
+   285→              </motion.div>
+   286→            </motion.div>
+   287→          </div>
+   288→        </section>
+   289→
+   290→        {/* Features Section */}
+   291→        <section className="py-16 sm:py-24 bg-background">
+   292→          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+   293→            <motion.div
+   294→              initial="hidden"
+   295→              whileInView="visible"
+   296→              viewport={{ once: true, margin: '-100px' }}
+   297→              variants={staggerContainer}
+   298→              className="text-center mb-12 sm:mb-16"
+   299→            >
+   300→              <motion.h2 variants={fadeInUp} className="text-3xl sm:text-4xl font-bold mb-4">
+   301→                Everything You Need to{' '}
+   302→                <span className="text-emerald-600">Excel</span>
+   303→              </motion.h2>
+   304→              <motion.p variants={fadeInUp} className="text-lg text-muted-foreground max-w-2xl mx-auto">
+   305→                Powerful features designed for the modern education ecosystem, from interactive classrooms to AI-driven insights.
+   306→              </motion.p>
+   307→            </motion.div>
+   308→
+   309→            <motion.div
+   310→              initial="hidden"
+   311→              whileInView="visible"
+   312→              viewport={{ once: true, margin: '-100px' }}
+   313→              variants={staggerContainer}
+   314→              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   315→            >
+   316→              {features.map((feature) => {
+   317→                const Icon = feature.icon
+   318→                return (
+   319→                  <motion.div key={feature.title} variants={fadeInUp}>
+   320→                    <Card className="h-full border hover:shadow-lg transition-all duration-300 hover:border-emerald-200 dark:hover:border-emerald-800 group">
+   321→                      <CardHeader>
+   322→                        <div className="w-12 h-12 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center mb-3 group-hover:bg-emerald-200 dark:group-hover:bg-emerald-900/60 transition-colors">
+   323→                          <Icon className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+   324→                        </div>
+   325→                        <CardTitle className="text-lg">{feature.title}</CardTitle>
+   326→                      </CardHeader>
+   327→                      <CardContent>
+   328→                        <p className="text-muted-foreground text-sm leading-relaxed">{feature.description}</p>
+   329→                      </CardContent>
+   330→                    </Card>
+   331→                  </motion.div>
+   332→                )
+   333→              })}
+   334→            </motion.div>
+   335→          </div>
+   336→        </section>
+   337→
+   338→        {/* Course Categories Section */}
+   339→        <section className="py-16 sm:py-24 bg-muted/30">
+   340→          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+   341→            <motion.div
+   342→              initial="hidden"
+   343→              whileInView="visible"
+   344→              viewport={{ once: true, margin: '-100px' }}
+   345→              variants={staggerContainer}
+   346→              className="text-center mb-12 sm:mb-16"
+   347→            >
+   348→              <motion.h2 variants={fadeInUp} className="text-3xl sm:text-4xl font-bold mb-4">
+   349→                Explore by{' '}
+   350→                <span className="text-emerald-600">Category</span>
+   351→              </motion.h2>
+   352→              <motion.p variants={fadeInUp} className="text-lg text-muted-foreground max-w-2xl mx-auto">
+   353→                Browse thousands of courses across diverse subjects and find your perfect learning path.
+   354→              </motion.p>
+   355→            </motion.div>
+   356→
+   357→            <motion.div
+   358→              initial="hidden"
+   359→              whileInView="visible"
+   360→              viewport={{ once: true, margin: '-100px' }}
+   361→              variants={staggerContainer}
+   362→              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4"
+   363→            >
+   364→              {categories.map((category) => {
+   365→                const Icon = category.icon
+   366→                return (
+   367→                  <motion.div key={category.name} variants={fadeInUp}>
+   368→                    <Card className="cursor-pointer hover:shadow-md transition-all duration-300 hover:border-emerald-200 dark:hover:border-emerald-800 group text-center">
+   369→                      <CardContent className="p-6">
+   370→                        <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center mx-auto mb-3 group-hover:bg-emerald-200 dark:group-hover:bg-emerald-900/60 transition-colors">
+   371→                          <Icon className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
+   372→                        </div>
+   373→                        <h3 className="font-semibold text-sm mb-1">{category.name}</h3>
+   374→                        <p className="text-xs text-muted-foreground">{category.count.toLocaleString()} courses</p>
+   375→                      </CardContent>
+   376→                    </Card>
+   377→                  </motion.div>
+   378→                )
+   379→              })}
+   380→            </motion.div>
+   381→          </div>
+   382→        </section>
+   383→
+   384→        {/* How It Works Section */}
+   385→        <section className="py-16 sm:py-24 bg-background">
+   386→          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+   387→            <motion.div
+   388→              initial="hidden"
+   389→              whileInView="visible"
+   390→              viewport={{ once: true, margin: '-100px' }}
+   391→              variants={staggerContainer}
+   392→              className="text-center mb-12 sm:mb-16"
+   393→            >
+   394→              <motion.h2 variants={fadeInUp} className="text-3xl sm:text-4xl font-bold mb-4">
+   395→                How It <span className="text-emerald-600">Works</span>
+   396→              </motion.h2>
+   397→              <motion.p variants={fadeInUp} className="text-lg text-muted-foreground max-w-2xl mx-auto">
+   398→                Get started in just three simple steps and begin your learning journey today.
+   399→              </motion.p>
+   400→            </motion.div>
+   401→
+   402→            <motion.div
+   403→              initial="hidden"
+   404→              whileInView="visible"
+   405→              viewport={{ once: true, margin: '-100px' }}
+   406→              variants={staggerContainer}
+   407→              className="grid grid-cols-1 md:grid-cols-3 gap-8 relative"
+   408→            >
+   409→              {/* Connecting line for desktop */}
+   410→              <div className="hidden md:block absolute top-16 left-[20%] right-[20%] h-0.5 bg-gradient-to-r from-emerald-300 via-teal-300 to-emerald-300 dark:from-emerald-700 dark:via-teal-700 dark:to-emerald-700" />
+   411→
+   412→              {[
+   413→                { step: '01', title: 'Sign Up', description: 'Create your free account in seconds. Choose your role as a student, teacher, parent, or institute.' },
+   414→                { step: '02', title: 'Choose Course', description: 'Browse our extensive catalog, filter by category, level, or language, and enroll in courses that match your goals.' },
+   415→                { step: '03', title: 'Start Learning', description: 'Dive into interactive lessons, live classes, and AI-powered study tools. Track your progress in real-time.' },
+   416→              ].map((item) => (
+   417→                <motion.div key={item.step} variants={fadeInUp} className="text-center relative">
+   418→                  <div className="w-16 h-16 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xl font-bold mx-auto mb-6 relative z-10 shadow-lg shadow-emerald-200 dark:shadow-emerald-900/50">
+   419→                    {item.step}
+   420→                  </div>
+   421→                  <h3 className="text-xl font-semibold mb-3">{item.title}</h3>
+   422→                  <p className="text-muted-foreground text-sm max-w-xs mx-auto leading-relaxed">{item.description}</p>
+   423→                </motion.div>
+   424→              ))}
+   425→            </motion.div>
+   426→          </div>
+   427→        </section>
+   428→
+   429→        {/* Pricing Section */}
+   430→        <section className="py-16 sm:py-24 bg-muted/30">
+   431→          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+   432→            <motion.div
+   433→              initial="hidden"
+   434→              whileInView="visible"
+   435→              viewport={{ once: true, margin: '-100px' }}
+   436→              variants={staggerContainer}
+   437→              className="text-center mb-12 sm:mb-16"
+   438→            >
+   439→              <motion.h2 variants={fadeInUp} className="text-3xl sm:text-4xl font-bold mb-4">
+   440→                Simple, Transparent{' '}
+   441→                <span className="text-emerald-600">Pricing</span>
+   442→              </motion.h2>
+   443→              <motion.p variants={fadeInUp} className="text-lg text-muted-foreground max-w-2xl mx-auto">
+   444→                Choose the plan that fits your needs. Upgrade or downgrade anytime.
+   445→              </motion.p>
+   446→            </motion.div>
+   447→
+   448→            <motion.div
+   449→              initial="hidden"
+   450→              whileInView="visible"
+   451→              viewport={{ once: true, margin: '-100px' }}
+   452→              variants={staggerContainer}
+   453→              className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 max-w-5xl mx-auto"
+   454→            >
+   455→              {pricingPlans.map((plan) => (
+   456→                <motion.div key={plan.name} variants={fadeInUp}>
+   457→                  <Card className={`h-full relative ${plan.popular ? 'border-emerald-500 shadow-xl shadow-emerald-100 dark:shadow-emerald-900/30' : 'border'}`}>
+   458→                    {plan.popular && (
+   459→                      <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+   460→                        <Badge className="bg-emerald-600 text-white hover:bg-emerald-600 px-3">
+   461→                          Most Popular
+   462→                        </Badge>
+   463→                      </div>
+   464→                    )}
+   465→                    <CardHeader className="text-center pb-2">
+   466→                      <CardTitle className="text-lg font-semibold">{plan.name}</CardTitle>
+   467→                      <div className="mt-4">
+   468→                        <span className="text-4xl font-bold">{plan.price}</span>
+   469→                        <span className="text-muted-foreground text-sm">{plan.period}</span>
+   470→                      </div>
+   471→                      <p className="text-sm text-muted-foreground mt-2">{plan.description}</p>
+   472→                    </CardHeader>
+   473→                    <CardContent className="pt-4">
+   474→                      <ul className="space-y-3 mb-8">
+   475→                        {plan.features.map((feature) => (
+   476→                          <li key={feature} className="flex items-start gap-2 text-sm">
+   477→                            <Check className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
+   478→                            <span>{feature}</span>
+   479→                          </li>
+   480→                        ))}
+   481→                      </ul>
+   482→                      <Button
+   483→                        className={`w-full ${plan.popular ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''}`}
+   484→                        variant={plan.popular ? 'default' : 'outline'}
+   485→                        onClick={() => setCurrentView('register')}
+   486→                      >
+   487→                        {plan.cta}
+   488→                      </Button>
+   489→                    </CardContent>
+   490→                  </Card>
+   491→                </motion.div>
+   492→              ))}
+   493→            </motion.div>
+   494→          </div>
+   495→        </section>
+   496→
+   497→        {/* Testimonials Section */}
+   498→        <section className="py-16 sm:py-24 bg-background">
+   499→          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+   500→            <motion.div
+   501→              initial="hidden"
+   502→              whileInView="visible"
+   503→              viewport={{ once: true, margin: '-100px' }}
+   504→              variants={staggerContainer}
+   505→              className="text-center mb-12 sm:mb-16"
+   506→            >
+   507→              <motion.h2 variants={fadeInUp} className="text-3xl sm:text-4xl font-bold mb-4">
+   508→                What Our Users{' '}
+   509→                <span className="text-emerald-600">Say</span>
+   510→              </motion.h2>
+   511→              <motion.p variants={fadeInUp} className="text-lg text-muted-foreground max-w-2xl mx-auto">
+   512→                Join thousands of satisfied users who have transformed their educational journey with TeachUs Connect.
+   513→              </motion.p>
+   514→            </motion.div>
+   515→
+   516→            <motion.div
+   517→              initial="hidden"
+   518→              whileInView="visible"
+   519→              viewport={{ once: true, margin: '-100px' }}
+   520→              variants={staggerContainer}
+   521→              className="grid grid-cols-1 md:grid-cols-3 gap-6"
+   522→            >
+   523→              {testimonials.map((testimonial) => (
+   524→                <motion.div key={testimonial.name} variants={fadeInUp}>
+   525→                  <Card className="h-full border hover:shadow-lg transition-shadow duration-300">
+   526→                    <CardContent className="p-6">
+   527→                      <div className="flex items-center gap-1 mb-4">
+   528→                        {Array.from({ length: testimonial.rating }).map((_, i) => (
+   529→                          <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
+   530→                        ))}
+   531→                      </div>
+   532→                      <p className="text-sm text-muted-foreground leading-relaxed mb-6 italic">
+   533→                        &ldquo;{testimonial.quote}&rdquo;
+   534→                      </p>
+   535→                      <div className="flex items-center gap-3">
+   536→                        <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center text-emerald-700 dark:text-emerald-300 font-semibold text-sm">
+   537→                          {testimonial.avatar}
+   538→                        </div>
+   539→                        <div>
+   540→                          <p className="font-semibold text-sm">{testimonial.name}</p>
+   541→                          <p className="text-xs text-muted-foreground">{testimonial.role}</p>
+   542→                        </div>
+   543→                      </div>
+   544→                    </CardContent>
+   545→                  </Card>
+   546→                </motion.div>
+   547→              ))}
+   548→            </motion.div>
+   549→          </div>
+   550→        </section>
+   551→
+   552→        {/* CTA Section */}
+   553→        <section className="py-16 sm:py-24 bg-gradient-to-r from-emerald-600 to-teal-600">
+   554→          <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+   555→            <motion.div
+   556→              initial="hidden"
+   557→              whileInView="visible"
+   558→              viewport={{ once: true, margin: '-100px' }}
+   559→              variants={staggerContainer}
+   560→            >
+   561→              <motion.h2 variants={fadeInUp} className="text-3xl sm:text-4xl font-bold text-white mb-4">
+   562→                Ready to Transform Your Education?
+   563→              </motion.h2>
+   564→              <motion.p variants={fadeInUp} className="text-lg text-emerald-100 max-w-2xl mx-auto mb-8">
+   565→                Join 50,000+ students and 5,000+ teachers already using TeachUs Connect. Start your journey today — it&apos;s free.
+   566→              </motion.p>
+   567→              <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row items-center justify-center gap-4">
+   568→                <Button
+   569→                  size="lg"
+   570→                  className="bg-white text-emerald-700 hover:bg-emerald-50 font-semibold px-8 h-12"
+   571→                  onClick={() => setCurrentView('register')}
+   572→                >
+   573→                  Get Started Free
+   574→                  <ArrowRight className="ml-2 h-4 w-4" />
+   575→                </Button>
+   576→                <Button
+   577→                  size="lg"
+   578→                  variant="outline"
+   579→                  className="text-white border-white/30 hover:bg-white/10 px-8 h-12"
+   580→                  onClick={() => setCurrentView('login')}
+   581→                >
+   582→                  Sign In
+   583→                </Button>
+   584→              </motion.div>
+   585→            </motion.div>
+   586→          </div>
+   587→        </section>
+   588→      </main>
+   589→
+   590→      {/* Footer */}
+   591→      <footer className="bg-slate-900 text-slate-300">
+   592→        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+   593→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
+   594→            {/* Brand */}
+   595→            <div className="sm:col-span-2 lg:col-span-1">
+   596→              <div className="flex items-center gap-2 mb-4">
+   597→                <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-600">
+   598→                  <GraduationCap className="h-5 w-5 text-white" />
+   599→                </div>
+   600→                <span className="text-xl font-bold text-white">
+   601→                  Teach<span className="text-emerald-400">Us</span> Connect
+   602→                </span>
+   603→              </div>
+   604→              <p className="text-sm text-slate-400 leading-relaxed mb-4">
+   605→                The world&apos;s leading EdTech marketplace connecting learners and educators across the globe with innovative technology.
+   606→              </p>
+   607→              <div className="flex items-center gap-3">
+   608→                <Button variant="ghost" size="icon" className="text-slate-400 hover:text-white hover:bg-slate-800">
+   609→                  <Twitter className="h-4 w-4" />
+   610→                </Button>
+   611→                <Button variant="ghost" size="icon" className="text-slate-400 hover:text-white hover:bg-slate-800">
+   612→                  <Linkedin className="h-4 w-4" />
+   613→                </Button>
+   614→                <Button variant="ghost" size="icon" className="text-slate-400 hover:text-white hover:bg-slate-800">
+   615→                  <Youtube className="h-4 w-4" />
+   616→                </Button>
+   617→              </div>
+   618→            </div>
+   619→
+   620→            {/* Quick Links */}
+   621→            <div>
+   622→              <h4 className="text-white font-semibold mb-4">Quick Links</h4>
+   623→              <ul className="space-y-2">
+   624→                {['About Us', 'Courses', 'Become a Teacher', 'Pricing', 'Blog'].map((link) => (
+   625→                  <li key={link}>
+   626→                    <button className="text-sm text-slate-400 hover:text-emerald-400 transition-colors">
+   627→                      {link}
+   628→                    </button>
+   629→                  </li>
+   630→                ))}
+   631→              </ul>
+   632→            </div>
+   633→
+   634→            {/* Support */}
+   635→            <div>
+   636→              <h4 className="text-white font-semibold mb-4">Support</h4>
+   637→              <ul className="space-y-2">
+   638→                {['Help Center', 'Community', 'Privacy Policy', 'Terms of Service', 'Accessibility'].map((link) => (
+   639→                  <li key={link}>
+   640→                    <button className="text-sm text-slate-400 hover:text-emerald-400 transition-colors">
+   641→                      {link}
+   642→                    </button>
+   643→                  </li>
+   644→                ))}
+   645→              </ul>
+   646→            </div>
+   647→
+   648→            {/* Contact */}
+   649→            <div>
+   650→              <h4 className="text-white font-semibold mb-4">Contact Us</h4>
+   651→              <ul className="space-y-3">
+   652→                <li className="flex items-center gap-2 text-sm text-slate-400">
+   653→                  <Mail className="h-4 w-4 text-emerald-400" />
+   654→                  hello@teachusconnect.com
+   655→                </li>
+   656→                <li className="flex items-center gap-2 text-sm text-slate-400">
+   657→                  <Phone className="h-4 w-4 text-emerald-400" />
+   658→                  +1 (555) 123-4567
+   659→                </li>
+   660→                <li className="flex items-start gap-2 text-sm text-slate-400">
+   661→                  <MapPin className="h-4 w-4 text-emerald-400 mt-0.5" />
+   662→                  123 Education Lane, San Francisco, CA 94102
+   663→                </li>
+   664→              </ul>
+   665→            </div>
+   666→          </div>
+   667→
+   668→          <div className="border-t border-slate-800 mt-10 pt-8 text-center">
+   669→            <p className="text-sm text-slate-500">
+   670→              © 2025 TeachUs Connect. All rights reserved.
+   671→            </p>
+   672→          </div>
+   673→        </div>
+   674→      </footer>
+   675→    </div>
+   676→  )
+   677→}
+   678→

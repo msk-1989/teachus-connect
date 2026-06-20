@@ -9,6 +9,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Separator } from '@/components/ui/separator'
 import {
   GraduationCap,
   Mail,
@@ -22,6 +25,9 @@ import {
   Loader2,
   Eye,
   EyeOff,
+  Globe,
+  Sparkles,
+  AlertCircle,
 } from 'lucide-react'
 
 type AuthMode = 'login' | 'register'
@@ -32,6 +38,19 @@ const roleOptions: { value: UserRole; label: string; icon: typeof BookOpen }[] =
   { value: 'teacher', label: 'Teacher', icon: GraduationCap },
   { value: 'parent', label: 'Parent', icon: Users },
   { value: 'institute', label: 'Institute', icon: Building },
+]
+
+const countries = [
+  { value: 'IN', label: 'India', currency: 'INR' },
+  { value: 'US', label: 'USA', currency: 'USD' },
+  { value: 'GB', label: 'UK', currency: 'GBP' },
+  { value: 'AE', label: 'UAE', currency: 'AED' },
+  { value: 'SA', label: 'Saudi Arabia', currency: 'SAR' },
+  { value: 'QA', label: 'Qatar', currency: 'QAR' },
+  { value: 'AU', label: 'Australia', currency: 'AUD' },
+  { value: 'CA', label: 'Canada', currency: 'CAD' },
+  { value: 'SG', label: 'Singapore', currency: 'SGD' },
+  { value: 'DE', label: 'Germany', currency: 'EUR' },
 ]
 
 const demoAccounts = [
@@ -55,12 +74,45 @@ export function AuthForm() {
   const [loginEmail, setLoginEmail] = useState('')
   const [loginPassword, setLoginPassword] = useState('')
 
-  // Register form state
-  const [regName, setRegName] = useState('')
-  const [regEmail, setRegEmail] = useState('')
-  const [regPhone, setRegPhone] = useState('')
-  const [regPassword, setRegPassword] = useState('')
-  const [regConfirmPassword, setRegConfirmPassword] = useState('')
+  // Student registration
+  const [studentFirstName, setStudentFirstName] = useState('')
+  const [studentLastName, setStudentLastName] = useState('')
+  const [studentEmail, setStudentEmail] = useState('')
+  const [studentPhone, setStudentPhone] = useState('')
+  const [studentCountry, setStudentCountry] = useState('IN')
+  const [studentPassword, setStudentPassword] = useState('')
+  const [studentConfirmPassword, setStudentConfirmPassword] = useState('')
+
+  // Teacher registration
+  const [teacherFullName, setTeacherFullName] = useState('')
+  const [teacherEmail, setTeacherEmail] = useState('')
+  const [teacherPhone, setTeacherPhone] = useState('')
+  const [teacherCountry, setTeacherCountry] = useState('IN')
+  const [teacherPassword, setTeacherPassword] = useState('')
+  const [teacherConfirmPassword, setTeacherConfirmPassword] = useState('')
+  const [teacherAgreeVerification, setTeacherAgreeVerification] = useState(false)
+
+  // Parent registration
+  const [parentFullName, setParentFullName] = useState('')
+  const [parentEmail, setParentEmail] = useState('')
+  const [parentPhone, setParentPhone] = useState('')
+  const [parentCountry, setParentCountry] = useState('IN')
+  const [parentPassword, setParentPassword] = useState('')
+  const [parentConfirmPassword, setParentConfirmPassword] = useState('')
+
+  // Institute registration
+  const [instituteName, setInstituteName] = useState('')
+  const [instituteContactPerson, setInstituteContactPerson] = useState('')
+  const [instituteEmail, setInstituteEmail] = useState('')
+  const [institutePhone, setInstitutePhone] = useState('')
+  const [instituteCountry, setInstituteCountry] = useState('IN')
+  const [instituteWebsite, setInstituteWebsite] = useState('')
+  const [institutePassword, setInstitutePassword] = useState('')
+  const [instituteConfirmPassword, setInstituteConfirmPassword] = useState('')
+
+  const getCurrencyForCountry = (countryCode: string) => {
+    return countries.find(c => c.value === countryCode)?.currency || 'USD'
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -83,30 +135,86 @@ export function AuthForm() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!regName.trim() || !regEmail.trim() || !regPassword.trim()) {
-      toast({ title: 'Missing Fields', description: 'Please fill in all required fields.', variant: 'destructive' })
-      return
+    let name = ''
+    let email = ''
+    let phone = ''
+    let password = ''
+    let confirmPassword = ''
+    let country = ''
+
+    if (selectedRole === 'student') {
+      name = `${studentFirstName.trim()} ${studentLastName.trim()}`.trim()
+      email = studentEmail.trim()
+      phone = studentPhone.trim()
+      password = studentPassword
+      confirmPassword = studentConfirmPassword
+      country = studentCountry
+      if (!studentFirstName.trim() || !studentLastName.trim() || !email || !password) {
+        toast({ title: 'Missing Fields', description: 'Please fill in all required fields.', variant: 'destructive' })
+        return
+      }
+    } else if (selectedRole === 'teacher') {
+      name = teacherFullName.trim()
+      email = teacherEmail.trim()
+      phone = teacherPhone.trim()
+      password = teacherPassword
+      confirmPassword = teacherConfirmPassword
+      country = teacherCountry
+      if (!name || !email || !password) {
+        toast({ title: 'Missing Fields', description: 'Please fill in all required fields.', variant: 'destructive' })
+        return
+      }
+      if (!teacherAgreeVerification) {
+        toast({ title: 'Verification Required', description: 'Please agree to submit identity verification documents.', variant: 'destructive' })
+        return
+      }
+    } else if (selectedRole === 'parent') {
+      name = parentFullName.trim()
+      email = parentEmail.trim()
+      phone = parentPhone.trim()
+      password = parentPassword
+      confirmPassword = parentConfirmPassword
+      country = parentCountry
+      if (!name || !email || !password) {
+        toast({ title: 'Missing Fields', description: 'Please fill in all required fields.', variant: 'destructive' })
+        return
+      }
+    } else if (selectedRole === 'institute') {
+      name = instituteContactPerson.trim()
+      email = instituteEmail.trim()
+      phone = institutePhone.trim()
+      password = institutePassword
+      confirmPassword = instituteConfirmPassword
+      country = instituteCountry
+      if (!instituteName.trim() || !name || !email || !password) {
+        toast({ title: 'Missing Fields', description: 'Please fill in all required fields.', variant: 'destructive' })
+        return
+      }
     }
 
-    if (regPassword !== regConfirmPassword) {
+    if (password !== confirmPassword) {
       toast({ title: 'Password Mismatch', description: 'Passwords do not match. Please try again.', variant: 'destructive' })
       return
     }
 
-    if (regPassword.length < 6) {
+    if (password.length < 6) {
       toast({ title: 'Weak Password', description: 'Password must be at least 6 characters long.', variant: 'destructive' })
       return
     }
 
     setIsLoading(true)
     const success = await register({
-      name: regName.trim(),
-      email: regEmail.trim(),
-      phone: regPhone.trim(),
-      password: regPassword,
+      name,
+      firstName: selectedRole === 'student' ? studentFirstName.trim() : name,
+      lastName: selectedRole === 'student' ? studentLastName.trim() : '',
+      email,
+      phone,
+      password,
       role: selectedRole,
-      country: 'US',
-      currency: 'USD',
+      country,
+      currency: getCurrencyForCountry(country),
+      instituteName: selectedRole === 'institute' ? instituteName.trim() : undefined,
+      website: selectedRole === 'institute' ? instituteWebsite.trim() : undefined,
     })
     setIsLoading(false)
 
@@ -127,6 +235,410 @@ export function AuthForm() {
     } else {
       toast({ title: 'Demo Login Failed', description: 'Could not log in with demo account. Please try seeding the database first.', variant: 'destructive' })
     }
+  }
+
+  const renderStudentForm = () => (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-2">
+          <Label htmlFor="student-first-name">First Name *</Label>
+          <div className="relative">
+            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              id="student-first-name"
+              type="text"
+              placeholder="John"
+              value={studentFirstName}
+              onChange={(e) => setStudentFirstName(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="student-last-name">Last Name *</Label>
+          <Input
+            id="student-last-name"
+            type="text"
+            placeholder="Doe"
+            value={studentLastName}
+            onChange={(e) => setStudentLastName(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="student-email">Email *</Label>
+        <div className="relative">
+          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="student-email"
+            type="email"
+            placeholder="you@example.com"
+            value={studentEmail}
+            onChange={(e) => setStudentEmail(e.target.value)}
+            className="pl-10"
+            autoComplete="email"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="student-phone">Mobile *</Label>
+        <div className="relative">
+          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="student-phone"
+            type="tel"
+            placeholder="+91 98765 43210"
+            value={studentPhone}
+            onChange={(e) => setStudentPhone(e.target.value)}
+            className="pl-10"
+            autoComplete="tel"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="student-country">Country *</Label>
+        <Select value={studentCountry} onValueChange={setStudentCountry}>
+          <SelectTrigger className="pl-10 relative">
+            <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <SelectValue placeholder="Select country" />
+          </SelectTrigger>
+          <SelectContent>
+            {countries.map((c) => (
+              <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </>
+  )
+
+  const renderTeacherForm = () => (
+    <>
+      <div className="space-y-2">
+        <Label htmlFor="teacher-name">Full Name *</Label>
+        <div className="relative">
+          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="teacher-name"
+            type="text"
+            placeholder="Dr. Jane Smith"
+            value={teacherFullName}
+            onChange={(e) => setTeacherFullName(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="teacher-email">Email *</Label>
+        <div className="relative">
+          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="teacher-email"
+            type="email"
+            placeholder="you@example.com"
+            value={teacherEmail}
+            onChange={(e) => setTeacherEmail(e.target.value)}
+            className="pl-10"
+            autoComplete="email"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="teacher-phone">Mobile *</Label>
+        <div className="relative">
+          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="teacher-phone"
+            type="tel"
+            placeholder="+1 (555) 000-0000"
+            value={teacherPhone}
+            onChange={(e) => setTeacherPhone(e.target.value)}
+            className="pl-10"
+            autoComplete="tel"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="teacher-country">Country *</Label>
+        <Select value={teacherCountry} onValueChange={setTeacherCountry}>
+          <SelectTrigger className="pl-10 relative">
+            <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <SelectValue placeholder="Select country" />
+          </SelectTrigger>
+          <SelectContent>
+            {countries.map((c) => (
+              <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="flex items-start space-x-3 rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 p-3">
+        <Checkbox
+          id="teacher-verify"
+          checked={teacherAgreeVerification}
+          onCheckedChange={(checked) => setTeacherAgreeVerification(checked === true)}
+          className="mt-0.5"
+        />
+        <div className="space-y-1 leading-none">
+          <label htmlFor="teacher-verify" className="text-sm font-medium cursor-pointer">
+            I agree to submit identity verification documents
+          </label>
+          <p className="text-xs text-muted-foreground flex items-start gap-1">
+            <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0 text-amber-600" />
+            After registration, you&apos;ll need to verify your identity before you can publish courses
+          </p>
+        </div>
+      </div>
+    </>
+  )
+
+  const renderParentForm = () => (
+    <>
+      <div className="space-y-2">
+        <Label htmlFor="parent-name">Full Name *</Label>
+        <div className="relative">
+          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="parent-name"
+            type="text"
+            placeholder="Robert Johnson"
+            value={parentFullName}
+            onChange={(e) => setParentFullName(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="parent-email">Email *</Label>
+        <div className="relative">
+          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="parent-email"
+            type="email"
+            placeholder="you@example.com"
+            value={parentEmail}
+            onChange={(e) => setParentEmail(e.target.value)}
+            className="pl-10"
+            autoComplete="email"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="parent-phone">Mobile *</Label>
+        <div className="relative">
+          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="parent-phone"
+            type="tel"
+            placeholder="+1 (555) 000-0000"
+            value={parentPhone}
+            onChange={(e) => setParentPhone(e.target.value)}
+            className="pl-10"
+            autoComplete="tel"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="parent-country">Country *</Label>
+        <Select value={parentCountry} onValueChange={setParentCountry}>
+          <SelectTrigger className="pl-10 relative">
+            <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <SelectValue placeholder="Select country" />
+          </SelectTrigger>
+          <SelectContent>
+            {countries.map((c) => (
+              <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="rounded-lg border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-800 p-3">
+        <div className="flex items-start gap-2">
+          <Sparkles className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600" />
+          <p className="text-xs text-muted-foreground">
+            After registration, you can link your child&apos;s account using their Student ID or Invite Code
+          </p>
+        </div>
+      </div>
+    </>
+  )
+
+  const renderInstituteForm = () => (
+    <>
+      <div className="space-y-2">
+        <Label htmlFor="institute-name">Institute Name *</Label>
+        <div className="relative">
+          <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="institute-name"
+            type="text"
+            placeholder="Acme Education Institute"
+            value={instituteName}
+            onChange={(e) => setInstituteName(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="institute-contact">Contact Person *</Label>
+        <div className="relative">
+          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="institute-contact"
+            type="text"
+            placeholder="Jane Smith"
+            value={instituteContactPerson}
+            onChange={(e) => setInstituteContactPerson(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="institute-email">Email *</Label>
+        <div className="relative">
+          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="institute-email"
+            type="email"
+            placeholder="contact@institute.com"
+            value={instituteEmail}
+            onChange={(e) => setInstituteEmail(e.target.value)}
+            className="pl-10"
+            autoComplete="email"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="institute-phone">Mobile *</Label>
+        <div className="relative">
+          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="institute-phone"
+            type="tel"
+            placeholder="+1 (555) 000-0000"
+            value={institutePhone}
+            onChange={(e) => setInstitutePhone(e.target.value)}
+            className="pl-10"
+            autoComplete="tel"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="institute-country">Country *</Label>
+        <Select value={instituteCountry} onValueChange={setInstituteCountry}>
+          <SelectTrigger className="pl-10 relative">
+            <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <SelectValue placeholder="Select country" />
+          </SelectTrigger>
+          <SelectContent>
+            {countries.map((c) => (
+              <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="institute-website">Website (Optional)</Label>
+        <div className="relative">
+          <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="institute-website"
+            type="url"
+            placeholder="https://www.institute.com"
+            value={instituteWebsite}
+            onChange={(e) => setInstituteWebsite(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
+
+      <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 p-3">
+        <div className="flex items-start gap-2">
+          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0 text-amber-600" />
+          <p className="text-xs text-muted-foreground">
+            After registration, your institute will need to be verified before full access
+          </p>
+        </div>
+      </div>
+    </>
+  )
+
+  const getPasswordFields = () => {
+    const isStudent = selectedRole === 'student'
+    const isTeacher = selectedRole === 'teacher'
+    const isParent = selectedRole === 'parent'
+    const isInstitute = selectedRole === 'institute'
+
+    const passwordValue = isStudent ? studentPassword : isTeacher ? teacherPassword : isParent ? parentPassword : institutePassword
+    const confirmPasswordValue = isStudent ? studentConfirmPassword : isTeacher ? teacherConfirmPassword : isParent ? parentConfirmPassword : instituteConfirmPassword
+    const setPassword = isStudent ? setStudentPassword : isTeacher ? setTeacherPassword : isParent ? setParentPassword : setInstitutePassword
+    const setConfirmPassword = isStudent ? setStudentConfirmPassword : isTeacher ? setTeacherConfirmPassword : isParent ? setParentConfirmPassword : setInstituteConfirmPassword
+
+    return (
+      <>
+        <div className="space-y-2">
+          <Label htmlFor="reg-password">Password *</Label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              id="reg-password"
+              type={showPassword ? 'text' : 'password'}
+              placeholder="At least 6 characters"
+              value={passwordValue}
+              onChange={(e) => setPassword(e.target.value)}
+              className="pl-10 pr-10"
+              autoComplete="new-password"
+            />
+            <button
+              type="button"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="reg-confirm-password">Confirm Password *</Label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              id="reg-confirm-password"
+              type={showConfirmPassword ? 'text' : 'password'}
+              placeholder="Re-enter your password"
+              value={confirmPasswordValue}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="pl-10 pr-10"
+              autoComplete="new-password"
+            />
+            <button
+              type="button"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+            >
+              {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+      </>
+    )
   }
 
   return (
@@ -288,98 +800,18 @@ export function AuthForm() {
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="reg-name">Full Name</Label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="reg-name"
-                        type="text"
-                        placeholder="John Doe"
-                        value={regName}
-                        onChange={(e) => setRegName(e.target.value)}
-                        className="pl-10"
-                      />
-                    </div>
-                  </div>
+                  <Separator />
 
-                  <div className="space-y-2">
-                    <Label htmlFor="reg-email">Email</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="reg-email"
-                        type="email"
-                        placeholder="you@example.com"
-                        value={regEmail}
-                        onChange={(e) => setRegEmail(e.target.value)}
-                        className="pl-10"
-                        autoComplete="email"
-                      />
-                    </div>
-                  </div>
+                  {/* Role-specific fields */}
+                  {selectedRole === 'student' && renderStudentForm()}
+                  {selectedRole === 'teacher' && renderTeacherForm()}
+                  {selectedRole === 'parent' && renderParentForm()}
+                  {selectedRole === 'institute' && renderInstituteForm()}
 
-                  <div className="space-y-2">
-                    <Label htmlFor="reg-phone">Phone (Optional)</Label>
-                    <div className="relative">
-                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="reg-phone"
-                        type="tel"
-                        placeholder="+1 (555) 000-0000"
-                        value={regPhone}
-                        onChange={(e) => setRegPhone(e.target.value)}
-                        className="pl-10"
-                        autoComplete="tel"
-                      />
-                    </div>
-                  </div>
+                  <Separator />
 
-                  <div className="space-y-2">
-                    <Label htmlFor="reg-password">Password</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="reg-password"
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="At least 6 characters"
-                        value={regPassword}
-                        onChange={(e) => setRegPassword(e.target.value)}
-                        className="pl-10 pr-10"
-                        autoComplete="new-password"
-                      />
-                      <button
-                        type="button"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        onClick={() => setShowPassword(!showPassword)}
-                      >
-                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="reg-confirm-password">Confirm Password</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="reg-confirm-password"
-                        type={showConfirmPassword ? 'text' : 'password'}
-                        placeholder="Re-enter your password"
-                        value={regConfirmPassword}
-                        onChange={(e) => setRegConfirmPassword(e.target.value)}
-                        className="pl-10 pr-10"
-                        autoComplete="new-password"
-                      />
-                      <button
-                        type="button"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      >
-                        {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-                  </div>
+                  {/* Password fields (common) */}
+                  {getPasswordFields()}
 
                   <Button
                     type="submit"

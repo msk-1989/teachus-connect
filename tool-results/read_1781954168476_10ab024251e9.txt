@@ -1,0 +1,1341 @@
+     1→import { NextResponse } from 'next/server';
+     2→import { db } from '@/lib/db';
+     3→
+     4→// POST /api/seed - Seed the database with demo data
+     5→export async function POST() {
+     6→  try {
+     7→    // Clean existing data
+     8→    await db.certificate.deleteMany();
+     9→    await db.teacherDocument.deleteMany();
+    10→    await db.subscriptionPlan.deleteMany();
+    11→    await db.notification.deleteMany();
+    12→    await db.message.deleteMany();
+    13→    await db.payout.deleteMany();
+    14→    await db.payment.deleteMany();
+    15→    await db.fee.deleteMany();
+    16→    await db.attendance.deleteMany();
+    17→    await db.assignmentSubmission.deleteMany();
+    18→    await db.assignment.deleteMany();
+    19→    await db.quizAttempt.deleteMany();
+    20→    await db.enrollment.deleteMany();
+    21→    await db.courseReview.deleteMany();
+    22→    await db.lesson.deleteMany();
+    23→    await db.chapter.deleteMany();
+    24→    await db.subject.deleteMany();
+    25→    await db.course.deleteMany();
+    26→    await db.instituteStudent.deleteMany();
+    27→    await db.instituteTeacher.deleteMany();
+    28→    await db.batch.deleteMany();
+    29→    await db.institute.deleteMany();
+    30→    await db.studentProfile.deleteMany();
+    31→    await db.teacherProfile.deleteMany();
+    32→    await db.parentProfile.deleteMany();
+    33→    await db.deviceToken.deleteMany();
+    34→    await db.auditLog.deleteMany();
+    35→    await db.integrationSetting.deleteMany();
+    36→    await db.user.deleteMany();
+    37→
+    38→    const counts = {
+    39→      users: 0,
+    40→      studentProfiles: 0,
+    41→      teacherProfiles: 0,
+    42→      parentProfiles: 0,
+    43→      institutes: 0,
+    44→      courses: 0,
+    45→      subjects: 0,
+    46→      chapters: 0,
+    47→      lessons: 0,
+    48→      enrollments: 0,
+    49→      assignments: 0,
+    50→      messages: 0,
+    51→      notifications: 0,
+    52→      fees: 0,
+    53→      payments: 0,
+    54→      payouts: 0,
+    55→      integrationSettings: 0,
+    56→      attendance: 0,
+    57→      subscriptionPlans: 0,
+    58→      teacherDocuments: 0,
+    59→      certificates: 0,
+    60→    };
+    61→
+    62→    // ==========================================
+    63→    // CREATE SUBSCRIPTION PLANS
+    64→    // ==========================================
+    65→
+    66→    await db.subscriptionPlan.create({
+    67→      data: {
+    68→        name: 'free',
+    69→        displayName: 'Free',
+    70→        price: 0,
+    71→        currency: 'USD',
+    72→        maxStudents: 50,
+    73→        maxTeachers: 5,
+    74→        maxCourses: 10,
+    75→        features: JSON.stringify(['Basic course management', 'Up to 50 students', 'Up to 5 teachers', 'Email support']),
+    76→        isActive: true,
+    77→      },
+    78→    });
+    79→
+    80→    await db.subscriptionPlan.create({
+    81→      data: {
+    82→        name: 'starter',
+    83→        displayName: 'Starter',
+    84→        price: 29,
+    85→        currency: 'USD',
+    86→        maxStudents: 200,
+    87→        maxTeachers: 20,
+    88→        maxCourses: 50,
+    89→        features: JSON.stringify(['Advanced course management', 'Up to 200 students', 'Up to 20 teachers', '50 courses', 'Priority email support', 'Custom branding']),
+    90→        isActive: true,
+    91→      },
+    92→    });
+    93→
+    94→    await db.subscriptionPlan.create({
+    95→      data: {
+    96→        name: 'professional',
+    97→        displayName: 'Professional',
+    98→        price: 99,
+    99→        currency: 'USD',
+   100→        maxStudents: 1000,
+   101→        maxTeachers: 50,
+   102→        maxCourses: 999999,
+   103→        features: JSON.stringify(['Full course management', 'Up to 1000 students', 'Up to 50 teachers', 'Unlimited courses', 'Priority support', 'Custom branding', 'Analytics dashboard', 'API access']),
+   104→        isActive: true,
+   105→      },
+   106→    });
+   107→
+   108→    await db.subscriptionPlan.create({
+   109→      data: {
+   110→        name: 'enterprise',
+   111→        displayName: 'Enterprise',
+   112→        price: 299,
+   113→        currency: 'USD',
+   114→        maxStudents: 999999,
+   115→        maxTeachers: 999999,
+   116→        maxCourses: 999999,
+   117→        features: JSON.stringify(['Unlimited everything', 'Dedicated account manager', 'Custom integrations', 'SLA guarantee', 'White-label solution', 'Advanced analytics', 'API access', 'Multi-location support']),
+   118→        isActive: true,
+   119→      },
+   120→    });
+   121→
+   122→    counts.subscriptionPlans = 4;
+   123→
+   124→    // ==========================================
+   125→    // CREATE USERS
+   126→    // ==========================================
+   127→
+   128→    // Admin user
+   129→    const admin = await db.user.create({
+   130→      data: {
+   131→        name: 'Admin User',
+   132→        firstName: 'Admin',
+   133→        lastName: 'User',
+   134→        email: 'admin@teachus.com',
+   135→        phone: '+919876543210',
+   136→        password: 'admin123',
+   137→        role: 'admin',
+   138→        isActive: true,
+   139→        isVerified: true,
+   140→        country: 'IN',
+   141→        currency: 'INR',
+   142→        gender: 'male',
+   143→        languagePreference: 'en',
+   144→        onboardingCompleted: true,
+   145→        profileCompletion: 100,
+   146→      },
+   147→    });
+   148→    counts.users++;
+   149→
+   150→    // Student users
+   151→    const student1 = await db.user.create({
+   152→      data: {
+   153→        name: 'Aarav Sharma',
+   154→        firstName: 'Aarav',
+   155→        lastName: 'Sharma',
+   156→        email: 'student@teachus.com',
+   157→        phone: '+919876543211',
+   158→        password: 'student123',
+   159→        role: 'student',
+   160→        isActive: true,
+   161→        isVerified: true,
+   162→        country: 'IN',
+   163→        currency: 'INR',
+   164→        gender: 'male',
+   165→        languagePreference: 'en',
+   166→        educationLevel: 'high_school',
+   167→        interests: 'mathematics,science,programming',
+   168→        onboardingCompleted: true,
+   169→        profileCompletion: 85,
+   170→      },
+   171→    });
+   172→    const student2 = await db.user.create({
+   173→      data: {
+   174→        name: 'Priya Patel',
+   175→        firstName: 'Priya',
+   176→        lastName: 'Patel',
+   177→        email: 'priya@example.com',
+   178→        phone: '+919876543212',
+   179→        password: 'student123',
+   180→        role: 'student',
+   181→        isActive: true,
+   182→        isVerified: true,
+   183→        country: 'IN',
+   184→        currency: 'INR',
+   185→        gender: 'female',
+   186→        languagePreference: 'en',
+   187→        educationLevel: 'undergraduate',
+   188→        interests: 'data science,python,machine learning',
+   189→        onboardingCompleted: true,
+   190→        profileCompletion: 90,
+   191→      },
+   192→    });
+   193→    const student3 = await db.user.create({
+   194→      data: {
+   195→        name: 'Rahul Kumar',
+   196→        firstName: 'Rahul',
+   197→        lastName: 'Kumar',
+   198→        email: 'rahul@example.com',
+   199→        phone: '+919876543213',
+   200→        password: 'student123',
+   201→        role: 'student',
+   202→        isActive: true,
+   203→        isVerified: true,
+   204→        country: 'IN',
+   205→        currency: 'INR',
+   206→        gender: 'male',
+   207→        languagePreference: 'hi',
+   208→        educationLevel: 'high_school',
+   209→        interests: 'mathematics,english,competitive exams',
+   210→        onboardingCompleted: true,
+   211→        profileCompletion: 75,
+   212→      },
+   213→    });
+   214→    const student4 = await db.user.create({
+   215→      data: {
+   216→        name: 'Sneha Reddy',
+   217→        firstName: 'Sneha',
+   218→        lastName: 'Reddy',
+   219→        email: 'sneha@example.com',
+   220→        phone: '+919876543214',
+   221→        password: 'student123',
+   222→        role: 'student',
+   223→        isActive: true,
+   224→        isVerified: true,
+   225→        country: 'IN',
+   226→        currency: 'INR',
+   227→        gender: 'female',
+   228→        languagePreference: 'en',
+   229→        educationLevel: 'high_school',
+   230→        interests: 'coding,scratch,python',
+   231→        onboardingCompleted: true,
+   232→        profileCompletion: 80,
+   233→      },
+   234→    });
+   235→    counts.users += 4;
+   236→
+   237→    // Teacher users
+   238→    const teacher1 = await db.user.create({
+   239→      data: {
+   240→        name: 'Dr. Vikram Singh',
+   241→        firstName: 'Vikram',
+   242→        lastName: 'Singh',
+   243→        email: 'teacher@teachus.com',
+   244→        phone: '+919876543220',
+   245→        password: 'teacher123',
+   246→        role: 'teacher',
+   247→        isActive: true,
+   248→        isVerified: true,
+   249→        country: 'IN',
+   250→        currency: 'INR',
+   251→        gender: 'male',
+   252→        languagePreference: 'en',
+   253→        educationLevel: 'doctoral',
+   254→        interests: 'mathematics,calculus,statistics',
+   255→        onboardingCompleted: true,
+   256→        profileCompletion: 95,
+   257→      },
+   258→    });
+   259→    const teacher2 = await db.user.create({
+   260→      data: {
+   261→        name: 'Prof. Meera Nair',
+   262→        firstName: 'Meera',
+   263→        lastName: 'Nair',
+   264→        email: 'meera@example.com',
+   265→        phone: '+919876543221',
+   266→        password: 'teacher123',
+   267→        role: 'teacher',
+   268→        isActive: true,
+   269→        isVerified: true,
+   270→        country: 'IN',
+   271→        currency: 'INR',
+   272→        gender: 'female',
+   273→        languagePreference: 'en',
+   274→        educationLevel: 'postgraduate',
+   275→        interests: 'python,data science,machine learning',
+   276→        onboardingCompleted: true,
+   277→        profileCompletion: 90,
+   278→      },
+   279→    });
+   280→    const teacher3 = await db.user.create({
+   281→      data: {
+   282→        name: 'Anil Deshmukh',
+   283→        firstName: 'Anil',
+   284→        lastName: 'Deshmukh',
+   285→        email: 'anil@example.com',
+   286→        phone: '+919876543222',
+   287→        password: 'teacher123',
+   288→        role: 'teacher',
+   289→        isActive: true,
+   290→        isVerified: true,
+   291→        country: 'IN',
+   292→        currency: 'INR',
+   293→        gender: 'male',
+   294→        languagePreference: 'en',
+   295→        educationLevel: 'postgraduate',
+   296→        interests: 'english,grammar,creative writing',
+   297→        onboardingCompleted: true,
+   298→        profileCompletion: 70,
+   299→      },
+   300→    });
+   301→    counts.users += 3;
+   302→
+   303→    // Parent user
+   304→    const parent1 = await db.user.create({
+   305→      data: {
+   306→        name: 'Suresh Sharma',
+   307→        firstName: 'Suresh',
+   308→        lastName: 'Sharma',
+   309→        email: 'parent@teachus.com',
+   310→        phone: '+919876543230',
+   311→        password: 'parent123',
+   312→        role: 'parent',
+   313→        isActive: true,
+   314→        isVerified: true,
+   315→        country: 'IN',
+   316→        currency: 'INR',
+   317→        gender: 'male',
+   318→        languagePreference: 'en',
+   319→        onboardingCompleted: true,
+   320→        profileCompletion: 85,
+   321→      },
+   322→    });
+   323→    const parent2 = await db.user.create({
+   324→      data: {
+   325→        name: 'Lakshmi Patel',
+   326→        firstName: 'Lakshmi',
+   327→        lastName: 'Patel',
+   328→        email: 'lakshmi@example.com',
+   329→        phone: '+919876543231',
+   330→        password: 'parent123',
+   331→        role: 'parent',
+   332→        isActive: true,
+   333→        isVerified: true,
+   334→        country: 'IN',
+   335→        currency: 'INR',
+   336→        gender: 'female',
+   337→        languagePreference: 'en',
+   338→        onboardingCompleted: true,
+   339→        profileCompletion: 80,
+   340→      },
+   341→    });
+   342→    counts.users += 2;
+   343→
+   344→    // Institute user
+   345→    const instituteUser = await db.user.create({
+   346→      data: {
+   347→        name: 'Bright Future Academy',
+   348→        firstName: 'Bright Future',
+   349→        lastName: 'Academy',
+   350→        email: 'institute@teachus.com',
+   351→        phone: '+919876543240',
+   352→        password: 'institute123',
+   353→        role: 'institute',
+   354→        isActive: true,
+   355→        isVerified: true,
+   356→        country: 'IN',
+   357→        currency: 'INR',
+   358→        languagePreference: 'en',
+   359→        onboardingCompleted: true,
+   360→        profileCompletion: 90,
+   361→      },
+   362→    });
+   363→    counts.users++;
+   364→
+   365→    // ==========================================
+   366→    // CREATE PROFILES
+   367→    // ==========================================
+   368→
+   369→    // Student profiles
+   370→    const studentProfile1 = await db.studentProfile.create({
+   371→      data: {
+   372→        userId: student1.id,
+   373→        grade: '10th',
+   374→        schoolName: 'Delhi Public School',
+   375→        dateOfBirth: new Date('2008-05-15'),
+   376→        gender: 'male',
+   377→        address: '123 Main Street',
+   378→        city: 'New Delhi',
+   379→        state: 'Delhi',
+   380→        pincode: '110001',
+   381→        inviteCode: 'AAR4V1',
+   382→      },
+   383→    });
+   384→    const studentProfile2 = await db.studentProfile.create({
+   385→      data: {
+   386→        userId: student2.id,
+   387→        grade: '12th',
+   388→        schoolName: 'Kendriya Vidyalaya',
+   389→        dateOfBirth: new Date('2006-08-22'),
+   390→        gender: 'female',
+   391→        address: '456 Park Avenue',
+   392→        city: 'Mumbai',
+   393→        state: 'Maharashtra',
+   394→        pincode: '400001',
+   395→        inviteCode: 'PRI7Y2',
+   396→      },
+   397→    });
+   398→    const studentProfile3 = await db.studentProfile.create({
+   399→      data: {
+   400→        userId: student3.id,
+   401→        grade: '11th',
+   402→        schoolName: 'St. Marys School',
+   403→        dateOfBirth: new Date('2007-03-10'),
+   404→        gender: 'male',
+   405→        address: '789 Lake Road',
+   406→        city: 'Bangalore',
+   407→        state: 'Karnataka',
+   408→        pincode: '560001',
+   409→        inviteCode: 'RAH3L3',
+   410→      },
+   411→    });
+   412→    const studentProfile4 = await db.studentProfile.create({
+   413→      data: {
+   414→        userId: student4.id,
+   415→        grade: '9th',
+   416→        schoolName: 'Hyderabad Public School',
+   417→        dateOfBirth: new Date('2009-11-30'),
+   418→        gender: 'female',
+   419→        address: '321 Hill View',
+   420→        city: 'Hyderabad',
+   421→        state: 'Telangana',
+   422→        pincode: '500001',
+   423→        inviteCode: 'SNE5H4',
+   424→      },
+   425→    });
+   426→    counts.studentProfiles = 4;
+   427→
+   428→    // Teacher profiles
+   429→    const teacherProfile1 = await db.teacherProfile.create({
+   430→      data: {
+   431→        userId: teacher1.id,
+   432→        qualification: 'Ph.D. in Mathematics',
+   433→        experience: '15 years',
+   434→        specialization: 'Mathematics, Calculus, Statistics',
+   435→        bio: 'Dr. Vikram Singh is a renowned mathematics educator with over 15 years of teaching experience at premier institutions. He specializes in making complex mathematical concepts easy to understand.',
+   436→        languages: 'English,Hindi',
+   437→        certifications: 'Ph.D. Mathematics, B.Ed, CTET Qualified',
+   438→        aadhaarVerified: true,
+   439→        panVerified: true,
+   440→        bankVerified: true,
+   441→        verificationStatus: 'verified',
+   442→        rating: 4.8,
+   443→        totalStudents: 1250,
+   444→        totalCourses: 6,
+   445→        totalEarnings: 850000,
+   446→        isApproved: true,
+   447→        bankAccount: 'XXXX1234',
+   448→        bankIfsc: 'SBIN0001234',
+   449→        bankName: 'State Bank of India',
+   450→      },
+   451→    });
+   452→    const teacherProfile2 = await db.teacherProfile.create({
+   453→      data: {
+   454→        userId: teacher2.id,
+   455→        qualification: 'M.Tech in Computer Science',
+   456→        experience: '10 years',
+   457→        specialization: 'Python, Data Science, Machine Learning',
+   458→        bio: 'Prof. Meera Nair is a tech educator and data science expert. She has trained over 5000 students in programming and data science across various platforms.',
+   459→        languages: 'English,Hindi,Malayalam',
+   460→        certifications: 'M.Tech CS, AWS Certified, Google Data Analytics',
+   461→        aadhaarVerified: true,
+   462→        panVerified: true,
+   463→        bankVerified: false,
+   464→        verificationStatus: 'verified',
+   465→        rating: 4.9,
+   466→        totalStudents: 5000,
+   467→        totalCourses: 8,
+   468→        totalEarnings: 1200000,
+   469→        isApproved: true,
+   470→      },
+   471→    });
+   472→    const teacherProfile3 = await db.teacherProfile.create({
+   473→      data: {
+   474→        userId: teacher3.id,
+   475→        qualification: 'M.A. in English Literature',
+   476→        experience: '8 years',
+   477→        specialization: 'English Grammar, Creative Writing, IELTS Preparation',
+   478→        bio: 'Anil Deshmukh is a passionate English language teacher who helps students master grammar, vocabulary, and communication skills for academic and professional success.',
+   479→        languages: 'English,Hindi,Marathi',
+   480→        certifications: 'M.A. English Literature, CELTA Certified',
+   481→        aadhaarVerified: true,
+   482→        panVerified: false,
+   483→        bankVerified: false,
+   484→        verificationStatus: 'pending',
+   485→        rating: 4.5,
+   486→        totalStudents: 800,
+   487→        totalCourses: 4,
+   488→        totalEarnings: 350000,
+   489→        isApproved: false,
+   490→      },
+   491→    });
+   492→    counts.teacherProfiles = 3;
+   493→
+   494→    // ==========================================
+   495→    // CREATE TEACHER DOCUMENTS
+   496→    // ==========================================
+   497→
+   498→    await db.teacherDocument.create({
+   499→      data: {
+   500→        teacherId: teacherProfile1.id,
+   501→        documentType: 'aadhaar',
+   502→        documentUrl: '/uploads/teacher1_aadhaar.pdf',
+   503→        status: 'verified',
+   504→        verifiedAt: new Date('2024-06-15'),
+   505→      },
+   506→    });
+   507→    await db.teacherDocument.create({
+   508→      data: {
+   509→        teacherId: teacherProfile1.id,
+   510→        documentType: 'pan',
+   511→        documentUrl: '/uploads/teacher1_pan.pdf',
+   512→        status: 'verified',
+   513→        verifiedAt: new Date('2024-06-15'),
+   514→      },
+   515→    });
+   516→    await db.teacherDocument.create({
+   517→      data: {
+   518→        teacherId: teacherProfile1.id,
+   519→        documentType: 'bank_proof',
+   520→        documentUrl: '/uploads/teacher1_bank.pdf',
+   521→        status: 'verified',
+   522→        verifiedAt: new Date('2024-06-16'),
+   523→      },
+   524→    });
+   525→    await db.teacherDocument.create({
+   526→      data: {
+   527→        teacherId: teacherProfile1.id,
+   528→        documentType: 'certificate',
+   529→        documentUrl: '/uploads/teacher1_phd.pdf',
+   530→        status: 'verified',
+   531→        verifiedAt: new Date('2024-06-14'),
+   532→      },
+   533→    });
+   534→
+   535→    await db.teacherDocument.create({
+   536→      data: {
+   537→        teacherId: teacherProfile2.id,
+   538→        documentType: 'aadhaar',
+   539→        documentUrl: '/uploads/teacher2_aadhaar.pdf',
+   540→        status: 'verified',
+   541→        verifiedAt: new Date('2024-07-10'),
+   542→      },
+   543→    });
+   544→    await db.teacherDocument.create({
+   545→      data: {
+   546→        teacherId: teacherProfile2.id,
+   547→        documentType: 'pan',
+   548→        documentUrl: '/uploads/teacher2_pan.pdf',
+   549→        status: 'verified',
+   550→        verifiedAt: new Date('2024-07-10'),
+   551→      },
+   552→    });
+   553→    await db.teacherDocument.create({
+   554→      data: {
+   555→        teacherId: teacherProfile2.id,
+   556→        documentType: 'certificate',
+   557→        documentUrl: '/uploads/teacher2_mtech.pdf',
+   558→        status: 'verified',
+   559→        verifiedAt: new Date('2024-07-09'),
+   560→      },
+   561→    });
+   562→
+   563→    await db.teacherDocument.create({
+   564→      data: {
+   565→        teacherId: teacherProfile3.id,
+   566→        documentType: 'aadhaar',
+   567→        documentUrl: '/uploads/teacher3_aadhaar.pdf',
+   568→        status: 'verified',
+   569→        verifiedAt: new Date('2024-08-20'),
+   570→      },
+   571→    });
+   572→    await db.teacherDocument.create({
+   573→      data: {
+   574→        teacherId: teacherProfile3.id,
+   575→        documentType: 'pan',
+   576→        documentUrl: '/uploads/teacher3_pan.pdf',
+   577→        status: 'pending',
+   578→      },
+   579→    });
+   580→    await db.teacherDocument.create({
+   581→      data: {
+   582→        teacherId: teacherProfile3.id,
+   583→        documentType: 'certificate',
+   584→        documentUrl: '/uploads/teacher3_ma.pdf',
+   585→        status: 'pending',
+   586→      },
+   587→    });
+   588→
+   589→    counts.teacherDocuments = 10;
+   590→
+   591→    // Parent profiles
+   592→    const parentProfile1 = await db.parentProfile.create({
+   593→      data: {
+   594→        userId: parent1.id,
+   595→        occupation: 'Software Engineer',
+   596→        address: '123 Main Street',
+   597→        city: 'New Delhi',
+   598→        state: 'Delhi',
+   599→        pincode: '110001',
+   600→      },
+   601→    });
+   602→    const parentProfile2 = await db.parentProfile.create({
+   603→      data: {
+   604→        userId: parent2.id,
+   605→        occupation: 'Doctor',
+   606→        address: '456 Park Avenue',
+   607→        city: 'Mumbai',
+   608→        state: 'Maharashtra',
+   609→        pincode: '400001',
+   610→      },
+   611→    });
+   612→    counts.parentProfiles = 2;
+   613→
+   614→    // Link parents to students
+   615→    await db.studentProfile.update({
+   616→      where: { id: studentProfile1.id },
+   617→      data: { parentId: parentProfile1.id },
+   618→    });
+   619→    await db.studentProfile.update({
+   620→      where: { id: studentProfile2.id },
+   621→      data: { parentId: parentProfile2.id },
+   622→    });
+   623→
+   624→    // ==========================================
+   625→    // CREATE INSTITUTE
+   626→    // ==========================================
+   627→
+   628→    const institute = await db.institute.create({
+   629→      data: {
+   630→        userId: instituteUser.id,
+   631→        name: 'Bright Future Academy',
+   632→        description: 'A leading educational institute offering comprehensive coaching for competitive exams, board exams, and skill development programs. Established in 2010 with a mission to provide quality education accessible to all.',
+   633→        address: '567 Education Hub, Sector 15',
+   634→        city: 'Noida',
+   635→        state: 'Uttar Pradesh',
+   636→        country: 'IN',
+   637→        pincode: '201301',
+   638→        phone: '+911234567890',
+   639→        email: 'info@brightfuture.edu',
+   640→        website: 'https://brightfuture.edu',
+   641→        contactPerson: 'Rajesh Kumar',
+   642→        subscriptionPlan: 'professional',
+   643→        subscriptionStatus: 'active',
+   644→        subscriptionStart: new Date('2024-01-01'),
+   645→        subscriptionEnd: new Date('2025-12-31'),
+   646→        isVerified: true,
+   647→        isApproved: true,
+   648→        verificationStatus: 'verified',
+   649→        maxStudents: 1000,
+   650→        maxTeachers: 50,
+   651→      },
+   652→    });
+   653→    counts.institutes = 1;
+   654→
+   655→    // Update institute user with instituteId
+   656→    await db.user.update({
+   657→      where: { id: instituteUser.id },
+   658→      data: { instituteId: institute.id },
+   659→    });
+   660→
+   661→    // Link teachers and students to institute
+   662→    await db.instituteTeacher.create({
+   663→      data: {
+   664→        instituteId: institute.id,
+   665→        teacherId: teacherProfile1.id,
+   666→        role: 'head_of_dept',
+   667→      },
+   668→    });
+   669→    await db.instituteTeacher.create({
+   670→      data: {
+   671→        instituteId: institute.id,
+   672→        teacherId: teacherProfile2.id,
+   673→        role: 'teacher',
+   674→      },
+   675→    });
+   676→
+   677→    await db.instituteStudent.create({
+   678→      data: {
+   679→        instituteId: institute.id,
+   680→        studentId: studentProfile1.id,
+   681→      },
+   682→    });
+   683→    await db.instituteStudent.create({
+   684→      data: {
+   685→        instituteId: institute.id,
+   686→        studentId: studentProfile2.id,
+   687→      },
+   688→    });
+   689→    await db.instituteStudent.create({
+   690→      data: {
+   691→        instituteId: institute.id,
+   692→        studentId: studentProfile3.id,
+   693→      },
+   694→    });
+   695→
+   696→    // Create batches
+   697→    await db.batch.create({
+   698→      data: {
+   699→        instituteId: institute.id,
+   700→        name: 'Morning Batch - Mathematics',
+   701→        startTime: new Date('2025-01-15T08:00:00'),
+   702→        endTime: new Date('2025-06-30T10:00:00'),
+   703→        maxStudents: 40,
+   704→      },
+   705→    });
+   706→    await db.batch.create({
+   707→      data: {
+   708→        instituteId: institute.id,
+   709→        name: 'Evening Batch - Programming',
+   710→        startTime: new Date('2025-01-15T17:00:00'),
+   711→        endTime: new Date('2025-06-30T19:00:00'),
+   712→        maxStudents: 30,
+   713→      },
+   714→    });
+   715→
+   716→    // ==========================================
+   717→    // CREATE COURSES WITH FULL HIERARCHY
+   718→    // ==========================================
+   719→
+   720→    // Course 1: Complete Mathematics for Class 10
+   721→    const course1 = await db.course.create({
+   722→      data: {
+   723→        title: 'Complete Mathematics for Class 10 - CBSE',
+   724→        description: 'A comprehensive mathematics course covering all topics for Class 10 CBSE board exams. Includes algebra, geometry, trigonometry, statistics, and probability with detailed explanations, solved examples, and practice problems.',
+   725→        thumbnail: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=800',
+   726→        category: 'Mathematics',
+   727→        level: 'intermediate',
+   728→        language: 'en',
+   729→        price: 2999,
+   730→        currency: 'INR',
+   731→        isFree: false,
+   732→        isPublished: true,
+   733→        isFeatured: true,
+   734→        teacherId: teacherProfile1.id,
+   735→        instituteId: institute.id,
+   736→        totalLessons: 24,
+   737→        totalDuration: 1440,
+   738→        totalEnrolled: 450,
+   739→        rating: 4.8,
+   740→        totalReviews: 120,
+   741→      },
+   742→    });
+   743→
+   744→    // Course 1: Subjects, Chapters, Lessons
+   745→    const mathSubject1 = await db.subject.create({
+   746→      data: { courseId: course1.id, name: 'Algebra', description: 'Polynomials, Linear Equations, Quadratic Equations', order: 1 },
+   747→    });
+   748→    const mathCh1_1 = await db.chapter.create({ data: { subjectId: mathSubject1.id, name: 'Polynomials', order: 1 } });
+   749→    await db.lesson.create({ data: { chapterId: mathCh1_1.id, title: 'Introduction to Polynomials', type: 'video', duration: 45, order: 1, isFree: true, isPublished: true, description: 'Understanding the basics of polynomials, degree, and types' } });
+   750→    await db.lesson.create({ data: { chapterId: mathCh1_1.id, title: 'Zeros of Polynomials', type: 'video', duration: 50, order: 2, isFree: true, isPublished: true, description: 'Finding zeros and relationship between zeros and coefficients' } });
+   751→    await db.lesson.create({ data: { chapterId: mathCh1_1.id, title: 'Division Algorithm', type: 'video', duration: 40, order: 3, isFree: false, isPublished: true, description: 'Polynomial division and the division algorithm' } });
+   752→    await db.lesson.create({ data: { chapterId: mathCh1_1.id, title: 'Polynomials Practice Problems', type: 'pdf', duration: 30, order: 4, isFree: false, isPublished: true, description: '50 practice problems on polynomials with solutions' } });
+   753→
+   754→    const mathCh1_2 = await db.chapter.create({ data: { subjectId: mathSubject1.id, name: 'Linear Equations in Two Variables', order: 2 } });
+   755→    await db.lesson.create({ data: { chapterId: mathCh1_2.id, title: 'Pair of Linear Equations', type: 'video', duration: 55, order: 1, isFree: false, isPublished: true, description: 'Graphical and algebraic methods of solving linear equations' } });
+   756→    await db.lesson.create({ data: { chapterId: mathCh1_2.id, title: 'Substitution and Elimination Methods', type: 'video', duration: 45, order: 2, isFree: false, isPublished: true, description: 'Step-by-step approach to solving using different methods' } });
+   757→    await db.lesson.create({ data: { chapterId: mathCh1_2.id, title: 'Word Problems on Linear Equations', type: 'video', duration: 50, order: 3, isFree: false, isPublished: true, description: 'Real-world application problems and solutions' } });
+   758→
+   759→    const mathSubject2 = await db.subject.create({
+   760→      data: { courseId: course1.id, name: 'Geometry', description: 'Triangles, Circles, Constructions', order: 2 },
+   761→    });
+   762→    const mathCh2_1 = await db.chapter.create({ data: { subjectId: mathSubject2.id, name: 'Triangles', order: 1 } });
+   763→    await db.lesson.create({ data: { chapterId: mathCh2_1.id, title: 'Similarity of Triangles', type: 'video', duration: 60, order: 1, isFree: false, isPublished: true, description: 'AA, SAS, SSS criteria for similarity' } });
+   764→    await db.lesson.create({ data: { chapterId: mathCh2_1.id, title: 'Pythagoras Theorem', type: 'video', duration: 45, order: 2, isFree: false, isPublished: true, description: 'Proof and applications of Pythagoras theorem' } });
+   765→    await db.lesson.create({ data: { chapterId: mathCh2_1.id, title: 'Area of Triangles', type: 'video', duration: 40, order: 3, isFree: false, isPublished: true, description: 'Heron\'s formula and other methods to find area' } });
+   766→
+   767→    const mathCh2_2 = await db.chapter.create({ data: { subjectId: mathSubject2.id, name: 'Circles', order: 2 } });
+   768→    await db.lesson.create({ data: { chapterId: mathCh2_2.id, title: 'Tangent to a Circle', type: 'video', duration: 50, order: 1, isFree: false, isPublished: true, description: 'Properties of tangents and their constructions' } });
+   769→    await db.lesson.create({ data: { chapterId: mathCh2_2.id, title: 'Number of Tangents from a Point', type: 'video', duration: 35, order: 2, isFree: false, isPublished: true, description: 'Understanding tangent properties from external points' } });
+   770→
+   771→    const mathSubject3 = await db.subject.create({
+   772→      data: { courseId: course1.id, name: 'Trigonometry', description: 'Trigonometric Ratios, Identities, Heights and Distances', order: 3 },
+   773→    });
+   774→    const mathCh3_1 = await db.chapter.create({ data: { subjectId: mathSubject3.id, name: 'Introduction to Trigonometry', order: 1 } });
+   775→    await db.lesson.create({ data: { chapterId: mathCh3_1.id, title: 'Trigonometric Ratios', type: 'video', duration: 55, order: 1, isFree: false, isPublished: true, description: 'Sin, Cos, Tan and their relationships' } });
+   776→    await db.lesson.create({ data: { chapterId: mathCh3_1.id, title: 'Trigonometric Identities', type: 'video', duration: 50, order: 2, isFree: false, isPublished: true, description: 'Proving and using trigonometric identities' } });
+   777→    await db.lesson.create({ data: { chapterId: mathCh3_1.id, title: 'Heights and Distances', type: 'video', duration: 60, order: 3, isFree: false, isPublished: true, description: 'Real-world applications of trigonometry' } });
+   778→
+   779→    const mathSubject4 = await db.subject.create({
+   780→      data: { courseId: course1.id, name: 'Statistics & Probability', description: 'Mean, Median, Mode, Probability', order: 4 },
+   781→    });
+   782→    const mathCh4_1 = await db.chapter.create({ data: { subjectId: mathSubject4.id, name: 'Statistics', order: 1 } });
+   783→    await db.lesson.create({ data: { chapterId: mathCh4_1.id, title: 'Mean of Grouped Data', type: 'video', duration: 45, order: 1, isFree: false, isPublished: true, description: 'Direct, assumed mean, and step deviation methods' } });
+   784→    await db.lesson.create({ data: { chapterId: mathCh4_1.id, title: 'Cumulative Frequency & Ogive', type: 'video', duration: 40, order: 2, isFree: false, isPublished: true, description: 'Less than and more than ogive curves' } });
+   785→
+   786→    // Course 2: Python Programming Masterclass
+   787→    const course2 = await db.course.create({
+   788→      data: {
+   789→        title: 'Python Programming Masterclass - Zero to Hero',
+   790→        description: 'Learn Python from scratch to advanced level. This comprehensive course covers Python basics, data structures, OOP, file handling, web scraping, Django basics, and real-world projects. Perfect for beginners and intermediate learners.',
+   791→        thumbnail: 'https://images.unsplash.com/photo-1526379095098-d400fd0bf935?w=800',
+   792→        category: 'Programming',
+   793→        level: 'beginner',
+   794→        language: 'en',
+   795→        price: 1999,
+   796→        currency: 'INR',
+   797→        isFree: false,
+   798→        isPublished: true,
+   799→        isFeatured: true,
+   800→        teacherId: teacherProfile2.id,
+   801→        instituteId: institute.id,
+   802→        totalLessons: 30,
+   803→        totalDuration: 1800,
+   804→        totalEnrolled: 2300,
+   805→        rating: 4.9,
+   806→        totalReviews: 580,
+   807→      },
+   808→    });
+   809→
+   810→    const pySubject1 = await db.subject.create({
+   811→      data: { courseId: course2.id, name: 'Python Basics', description: 'Variables, Data Types, Operators, Control Flow', order: 1 },
+   812→    });
+   813→    const pyCh1_1 = await db.chapter.create({ data: { subjectId: pySubject1.id, name: 'Getting Started with Python', order: 1 } });
+   814→    await db.lesson.create({ data: { chapterId: pyCh1_1.id, title: 'Installing Python & Setting Up IDE', type: 'video', duration: 30, order: 1, isFree: true, isPublished: true, description: 'Step-by-step guide to install Python and set up VS Code' } });
+   815→    await db.lesson.create({ data: { chapterId: pyCh1_1.id, title: 'Your First Python Program', type: 'video', duration: 25, order: 2, isFree: true, isPublished: true, description: 'Hello World and understanding Python syntax' } });
+   816→    await db.lesson.create({ data: { chapterId: pyCh1_1.id, title: 'Variables and Data Types', type: 'video', duration: 45, order: 3, isFree: true, isPublished: true, description: 'int, float, string, bool, and type conversion' } });
+   817→
+   818→    const pyCh1_2 = await db.chapter.create({ data: { subjectId: pySubject1.id, name: 'Control Flow', order: 2 } });
+   819→    await db.lesson.create({ data: { chapterId: pyCh1_2.id, title: 'If-Else Statements', type: 'video', duration: 35, order: 1, isFree: false, isPublished: true, description: 'Conditional logic and decision making in Python' } });
+   820→    await db.lesson.create({ data: { chapterId: pyCh1_2.id, title: 'Loops - For and While', type: 'video', duration: 50, order: 2, isFree: false, isPublished: true, description: 'Iteration patterns and loop control statements' } });
+   821→    await db.lesson.create({ data: { chapterId: pyCh1_2.id, title: 'List Comprehensions', type: 'video', duration: 40, order: 3, isFree: false, isPublished: true, description: 'Elegant ways to create and transform lists' } });
+   822→
+   823→    const pySubject2 = await db.subject.create({
+   824→      data: { courseId: course2.id, name: 'Data Structures', description: 'Lists, Tuples, Dictionaries, Sets', order: 2 },
+   825→    });
+   826→    const pyCh2_1 = await db.chapter.create({ data: { subjectId: pySubject2.id, name: 'Lists and Tuples', order: 1 } });
+   827→    await db.lesson.create({ data: { chapterId: pyCh2_1.id, title: 'Working with Lists', type: 'video', duration: 55, order: 1, isFree: false, isPublished: true, description: 'Creating, indexing, slicing, and list methods' } });
+   828→    await db.lesson.create({ data: { chapterId: pyCh2_1.id, title: 'Tuples and Their Use Cases', type: 'video', duration: 35, order: 2, isFree: false, isPublished: true, description: 'Immutable sequences and when to use tuples' } });
+   829→
+   830→    const pyCh2_2 = await db.chapter.create({ data: { subjectId: pySubject2.id, name: 'Dictionaries and Sets', order: 2 } });
+   831→    await db.lesson.create({ data: { chapterId: pyCh2_2.id, title: 'Dictionary Operations', type: 'video', duration: 50, order: 1, isFree: false, isPublished: true, description: 'Key-value pairs, methods, and iteration' } });
+   832→    await db.lesson.create({ data: { chapterId: pyCh2_2.id, title: 'Sets and Set Operations', type: 'video', duration: 35, order: 2, isFree: false, isPublished: true, description: 'Union, intersection, difference, and symmetric difference' } });
+   833→
+   834→    const pySubject3 = await db.subject.create({
+   835→      data: { courseId: course2.id, name: 'Object-Oriented Programming', description: 'Classes, Objects, Inheritance, Polymorphism', order: 3 },
+   836→    });
+   837→    const pyCh3_1 = await db.chapter.create({ data: { subjectId: pySubject3.id, name: 'Classes and Objects', order: 1 } });
+   838→    await db.lesson.create({ data: { chapterId: pyCh3_1.id, title: 'Introduction to OOP', type: 'video', duration: 45, order: 1, isFree: false, isPublished: true, description: 'Understanding the OOP paradigm and its benefits' } });
+   839→    await db.lesson.create({ data: { chapterId: pyCh3_1.id, title: 'Creating Classes and Objects', type: 'video', duration: 55, order: 2, isFree: false, isPublished: true, description: 'Defining classes, constructors, and instance methods' } });
+   840→    await db.lesson.create({ data: { chapterId: pyCh3_1.id, title: 'Inheritance and Polymorphism', type: 'video', duration: 60, order: 3, isFree: false, isPublished: true, description: 'Code reuse through inheritance and method overriding' } });
+   841→
+   842→    // Course 3: Data Science with Python
+   843→    const course3 = await db.course.create({
+   844→      data: {
+   845→        title: 'Data Science with Python - Complete Bootcamp',
+   846→        description: 'Master data science with Python. Learn NumPy, Pandas, Matplotlib, Seaborn, Scikit-learn, and build real-world data science projects. From data cleaning to machine learning models.',
+   847→        thumbnail: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800',
+   848→        category: 'Data Science',
+   849→        level: 'intermediate',
+   850→        language: 'en',
+   851→        price: 3499,
+   852→        currency: 'INR',
+   853→        isFree: false,
+   854→        isPublished: true,
+   855→        isFeatured: true,
+   856→        teacherId: teacherProfile2.id,
+   857→        totalLessons: 28,
+   858→        totalDuration: 2100,
+   859→        totalEnrolled: 1800,
+   860→        rating: 4.7,
+   861→        totalReviews: 320,
+   862→      },
+   863→    });
+   864→
+   865→    const dsSubject1 = await db.subject.create({
+   866→      data: { courseId: course3.id, name: 'Data Analysis Foundations', description: 'NumPy, Pandas', order: 1 },
+   867→    });
+   868→    const dsCh1 = await db.chapter.create({ data: { subjectId: dsSubject1.id, name: 'NumPy Fundamentals', order: 1 } });
+   869→    await db.lesson.create({ data: { chapterId: dsCh1.id, title: 'Introduction to NumPy Arrays', type: 'video', duration: 45, order: 1, isFree: true, isPublished: true, description: 'Creating and manipulating NumPy arrays' } });
+   870→    await db.lesson.create({ data: { chapterId: dsCh1.id, title: 'Array Operations and Broadcasting', type: 'video', duration: 50, order: 2, isFree: false, isPublished: true, description: 'Element-wise operations and broadcasting rules' } });
+   871→
+   872→    const dsCh2 = await db.chapter.create({ data: { subjectId: dsSubject1.id, name: 'Pandas for Data Analysis', order: 2 } });
+   873→    await db.lesson.create({ data: { chapterId: dsCh2.id, title: 'DataFrames and Series', type: 'video', duration: 55, order: 1, isFree: false, isPublished: true, description: 'Creating and working with Pandas DataFrames' } });
+   874→    await db.lesson.create({ data: { chapterId: dsCh2.id, title: 'Data Cleaning and Preprocessing', type: 'video', duration: 60, order: 2, isFree: false, isPublished: true, description: 'Handling missing data, duplicates, and data type conversions' } });
+   875→
+   876→    const dsSubject2 = await db.subject.create({
+   877→      data: { courseId: course3.id, name: 'Data Visualization', description: 'Matplotlib, Seaborn', order: 2 },
+   878→    });
+   879→    const dsCh3 = await db.chapter.create({ data: { subjectId: dsSubject2.id, name: 'Matplotlib Basics', order: 1 } });
+   880→    await db.lesson.create({ data: { chapterId: dsCh3.id, title: 'Creating Basic Plots', type: 'video', duration: 40, order: 1, isFree: false, isPublished: true, description: 'Line, bar, scatter, and histogram plots' } });
+   881→    await db.lesson.create({ data: { chapterId: dsCh3.id, title: 'Customizing Plots', type: 'video', duration: 45, order: 2, isFree: false, isPublished: true, description: 'Colors, labels, legends, and annotations' } });
+   882→
+   883→    // Course 4: English Grammar & Communication
+   884→    const course4 = await db.course.create({
+   885→      data: {
+   886→        title: 'Master English Grammar & Communication Skills',
+   887→        description: 'Improve your English grammar, vocabulary, and communication skills. Perfect for students preparing for competitive exams, job interviews, or anyone wanting to improve their English proficiency.',
+   888→        thumbnail: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=800',
+   889→        category: 'Language',
+   890→        level: 'beginner',
+   891→        language: 'en',
+   892→        price: 999,
+   893→        currency: 'INR',
+   894→        isFree: false,
+   895→        isPublished: true,
+   896→        isFeatured: false,
+   897→        teacherId: teacherProfile3.id,
+   898→        totalLessons: 20,
+   899→        totalDuration: 900,
+   900→        totalEnrolled: 680,
+   901→        rating: 4.5,
+   902→        totalReviews: 95,
+   903→      },
+   904→    });
+   905→
+   906→    const engSubject1 = await db.subject.create({
+   907→      data: { courseId: course4.id, name: 'Grammar Essentials', description: 'Tenses, Parts of Speech, Sentence Structure', order: 1 },
+   908→    });
+   909→    const engCh1 = await db.chapter.create({ data: { subjectId: engSubject1.id, name: 'Tenses', order: 1 } });
+   910→    await db.lesson.create({ data: { chapterId: engCh1.id, title: 'Present Tenses - Simple, Continuous, Perfect', type: 'video', duration: 50, order: 1, isFree: true, isPublished: true, description: 'Master all present tenses with examples' } });
+   911→    await db.lesson.create({ data: { chapterId: engCh1.id, title: 'Past Tenses - Simple, Continuous, Perfect', type: 'video', duration: 50, order: 2, isFree: false, isPublished: true, description: 'Understanding and using past tenses correctly' } });
+   912→    await db.lesson.create({ data: { chapterId: engCh1.id, title: 'Future Tenses', type: 'video', duration: 45, order: 3, isFree: false, isPublished: true, description: 'Expressing future actions and predictions' } });
+   913→
+   914→    const engCh2 = await db.chapter.create({ data: { subjectId: engSubject1.id, name: 'Parts of Speech', order: 2 } });
+   915→    await db.lesson.create({ data: { chapterId: engCh2.id, title: 'Nouns, Pronouns, and Adjectives', type: 'video', duration: 45, order: 1, isFree: false, isPublished: true, description: 'Understanding word types and their functions' } });
+   916→    await db.lesson.create({ data: { chapterId: engCh2.id, title: 'Verbs and Adverbs', type: 'video', duration: 40, order: 2, isFree: false, isPublished: true, description: 'Action words and modifiers' } });
+   917→
+   918→    const engSubject2 = await db.subject.create({
+   919→      data: { courseId: course4.id, name: 'Communication Skills', description: 'Speaking, Writing, Presentation', order: 2 },
+   920→    });
+   921→    const engCh3 = await db.chapter.create({ data: { subjectId: engSubject2.id, name: 'Effective Speaking', order: 1 } });
+   922→    await db.lesson.create({ data: { chapterId: engCh3.id, title: 'Public Speaking Techniques', type: 'video', duration: 55, order: 1, isFree: false, isPublished: true, description: 'Overcoming fear and delivering confident speeches' } });
+   923→    await db.lesson.create({ data: { chapterId: engCh3.id, title: 'Group Discussion Skills', type: 'video', duration: 45, order: 2, isFree: false, isPublished: true, description: 'Strategies for effective group discussions' } });
+   924→
+   925→    // Course 5: IIT-JEE Mathematics
+   926→    const course5 = await db.course.create({
+   927→      data: {
+   928→        title: 'IIT-JEE Mathematics - Advanced Problem Solving',
+   929→        description: 'Comprehensive mathematics preparation for IIT-JEE Advanced and Main. Covers all topics with advanced problem-solving techniques, previous year questions, and mock tests.',
+   930→        thumbnail: 'https://images.unsplash.com/photo-1509228468518-180dd4864904?w=800',
+   931→        category: 'Mathematics',
+   932→        level: 'advanced',
+   933→        language: 'en',
+   934→        price: 5999,
+   935→        currency: 'INR',
+   936→        isFree: false,
+   937→        isPublished: true,
+   938→        isFeatured: true,
+   939→        teacherId: teacherProfile1.id,
+   940→        totalLessons: 35,
+   941→        totalDuration: 2800,
+   942→        totalEnrolled: 950,
+   943→        rating: 4.9,
+   944→        totalReviews: 210,
+   945→      },
+   946→    });
+   947→
+   948→    const jeeSubject1 = await db.subject.create({
+   949→      data: { courseId: course5.id, name: 'Calculus', description: 'Limits, Derivatives, Integrals', order: 1 },
+   950→    });
+   951→    const jeeCh1 = await db.chapter.create({ data: { subjectId: jeeSubject1.id, name: 'Limits and Continuity', order: 1 } });
+   952→    await db.lesson.create({ data: { chapterId: jeeCh1.id, title: 'Concept of Limits', type: 'video', duration: 60, order: 1, isFree: true, isPublished: true, description: 'Intuitive and formal definition of limits' } });
+   953→    await db.lesson.create({ data: { chapterId: jeeCh1.id, title: 'L\'Hôpital\'s Rule and Indeterminate Forms', type: 'video', duration: 55, order: 2, isFree: false, isPublished: true, description: 'Solving limits using L\'Hôpital\'s rule' } });
+   954→    await db.lesson.create({ data: { chapterId: jeeCh1.id, title: 'Continuity and Differentiability', type: 'video', duration: 50, order: 3, isFree: false, isPublished: true, description: 'Understanding continuity and its relationship with differentiability' } });
+   955→
+   956→    const jeeSubject2 = await db.subject.create({
+   957→      data: { courseId: course5.id, name: 'Coordinate Geometry', description: 'Straight Lines, Circles, Parabola', order: 2 },
+   958→    });
+   959→    const jeeCh2 = await db.chapter.create({ data: { subjectId: jeeSubject2.id, name: 'Straight Lines', order: 1 } });
+   960→    await db.lesson.create({ data: { chapterId: jeeCh2.id, title: 'Equation of a Line', type: 'video', duration: 50, order: 1, isFree: false, isPublished: true, description: 'Various forms of line equations and their transformations' } });
+   961→    await db.lesson.create({ data: { chapterId: jeeCh2.id, title: 'Distance and Section Formula', type: 'video', duration: 45, order: 2, isFree: false, isPublished: true, description: 'Distance between points and section formula applications' } });
+   962→
+   963→    // Course 6: Free Introduction to Coding
+   964→    const course6 = await db.course.create({
+   965→      data: {
+   966→        title: 'Free Introduction to Coding for Kids',
+   967→        description: 'A fun and interactive introduction to coding for children aged 8-14. Learn basic programming concepts through Scratch and simple Python projects. No prior experience needed!',
+   968→        thumbnail: 'https://images.unsplash.com/photo-1485546246426-74dc88dec4d9?w=800',
+   969→        category: 'Programming',
+   970→        level: 'beginner',
+   971→        language: 'en',
+   972→        price: 0,
+   973→        currency: 'INR',
+   974→        isFree: true,
+   975→        isPublished: true,
+   976→        isFeatured: false,
+   977→        teacherId: teacherProfile2.id,
+   978→        totalLessons: 12,
+   979→        totalDuration: 480,
+   980→        totalEnrolled: 4200,
+   981→        rating: 4.6,
+   982→        totalReviews: 890,
+   983→      },
+   984→    });
+   985→
+   986→    const freeSubject1 = await db.subject.create({
+   987→      data: { courseId: course6.id, name: 'Scratch Programming', description: 'Visual programming with Scratch', order: 1 },
+   988→    });
+   989→    const freeCh1 = await db.chapter.create({ data: { subjectId: freeSubject1.id, name: 'Getting Started with Scratch', order: 1 } });
+   990→    await db.lesson.create({ data: { chapterId: freeCh1.id, title: 'What is Coding?', type: 'video', duration: 15, order: 1, isFree: true, isPublished: true, description: 'Introduction to the world of coding' } });
+   991→    await db.lesson.create({ data: { chapterId: freeCh1.id, title: 'Your First Scratch Project', type: 'video', duration: 25, order: 2, isFree: true, isPublished: true, description: 'Create an animated story in Scratch' } });
+   992→    await db.lesson.create({ data: { chapterId: freeCh1.id, title: 'Loops and Conditions in Scratch', type: 'video', duration: 30, order: 3, isFree: true, isPublished: true, description: 'Making your sprites repeat actions and make decisions' } });
+   993→
+   994→    const freeSubject2 = await db.subject.create({
+   995→      data: { courseId: course6.id, name: 'Simple Python Projects', description: 'Fun Python projects for beginners', order: 2 },
+   996→    });
+   997→    const freeCh2 = await db.chapter.create({ data: { subjectId: freeSubject2.id, name: 'Python Basics for Kids', order: 1 } });
+   998→    await db.lesson.create({ data: { chapterId: freeCh2.id, title: 'Print and Variables', type: 'video', duration: 20, order: 1, isFree: true, isPublished: true, description: 'Making the computer talk and remember things' } });
+   999→    await db.lesson.create({ data: { chapterId: freeCh2.id, title: 'Build a Calculator', type: 'video', duration: 30, order: 2, isFree: true, isPublished: true, description: 'Create a simple calculator program' } });
+  1000→    await db.lesson.create({ data: { chapterId: freeCh2.id, title: 'Create a Number Guessing Game', type: 'video', duration: 35, order: 3, isFree: true, isPublished: true, description: 'Build an interactive game using Python' } });
+  1001→
+  1002→    // Course 7: Statistics for Competitive Exams
+  1003→    const course7 = await db.course.create({
+  1004→      data: {
+  1005→        title: 'Statistics & Probability for Competitive Exams',
+  1006→        description: 'Master statistics and probability concepts for competitive exams like CAT, GRE, GMAT, and banking exams. Includes shortcut techniques and extensive practice problems.',
+  1007→        thumbnail: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800',
+  1008→        category: 'Mathematics',
+  1009→        level: 'intermediate',
+  1010→        language: 'en',
+  1011→        price: 1499,
+  1012→        currency: 'INR',
+  1013→        isFree: false,
+  1014→        isPublished: true,
+  1015→        isFeatured: false,
+  1016→        teacherId: teacherProfile1.id,
+  1017→        totalLessons: 18,
+  1018→        totalDuration: 1080,
+  1019→        totalEnrolled: 620,
+  1020→        rating: 4.6,
+  1021→        totalReviews: 85,
+  1022→      },
+  1023→    });
+  1024→
+  1025→    const statSubject1 = await db.subject.create({
+  1026→      data: { courseId: course7.id, name: 'Descriptive Statistics', description: 'Mean, Median, Mode, Standard Deviation', order: 1 },
+  1027→    });
+  1028→    const statCh1 = await db.chapter.create({ data: { subjectId: statSubject1.id, name: 'Measures of Central Tendency', order: 1 } });
+  1029→    await db.lesson.create({ data: { chapterId: statCh1.id, title: 'Mean, Median, Mode - Concepts', type: 'video', duration: 45, order: 1, isFree: true, isPublished: true, description: 'Understanding and calculating central tendency measures' } });
+  1030→    await db.lesson.create({ data: { chapterId: statCh1.id, title: 'Shortcut Techniques for Competitive Exams', type: 'video', duration: 50, order: 2, isFree: false, isPublished: true, description: 'Quick methods to solve statistics problems' } });
+  1031→
+  1032→    const statSubject2 = await db.subject.create({
+  1033→      data: { courseId: course7.id, name: 'Probability', description: 'Classical, Conditional, Bayes Theorem', order: 2 },
+  1034→    });
+  1035→    const statCh2 = await db.chapter.create({ data: { subjectId: statSubject2.id, name: 'Probability Fundamentals', order: 1 } });
+  1036→    await db.lesson.create({ data: { chapterId: statCh2.id, title: 'Classical Probability', type: 'video', duration: 40, order: 1, isFree: false, isPublished: true, description: 'Basic probability concepts and formulas' } });
+  1037→    await db.lesson.create({ data: { chapterId: statCh2.id, title: 'Conditional Probability & Bayes Theorem', type: 'video', duration: 55, order: 2, isFree: false, isPublished: true, description: 'Advanced probability concepts for competitive exams' } });
+  1038→
+  1039→    counts.courses = 7;
+  1040→
+  1041→    // Count all subjects, chapters, lessons
+  1042→    counts.subjects = await db.subject.count();
+  1043→    counts.chapters = await db.chapter.count();
+  1044→    counts.lessons = await db.lesson.count();
+  1045→
+  1046→    // ==========================================
+  1047→    // CREATE ENROLLMENTS
+  1048→    // ==========================================
+  1049→
+  1050→    const enrollment1 = await db.enrollment.create({ data: { studentId: student1.id, courseId: course1.id, progress: 65, status: 'active' } });
+  1051→    await db.enrollment.create({ data: { studentId: student1.id, courseId: course2.id, progress: 30, status: 'active' } });
+  1052→    const enrollment2 = await db.enrollment.create({ data: { studentId: student2.id, courseId: course2.id, progress: 85, status: 'active' } });
+  1053→    await db.enrollment.create({ data: { studentId: student2.id, courseId: course3.id, progress: 45, status: 'active' } });
+  1054→    const enrollment3 = await db.enrollment.create({ data: { studentId: student3.id, courseId: course1.id, progress: 100, status: 'completed', completedAt: new Date('2025-01-15') } });
+  1055→    await db.enrollment.create({ data: { studentId: student3.id, courseId: course4.id, progress: 55, status: 'active' } });
+  1056→    const enrollment4 = await db.enrollment.create({ data: { studentId: student4.id, courseId: course6.id, progress: 100, status: 'completed', completedAt: new Date('2025-02-10') } });
+  1057→    await db.enrollment.create({ data: { studentId: student4.id, courseId: course4.id, progress: 20, status: 'active' } });
+  1058→    await db.enrollment.create({ data: { studentId: student1.id, courseId: course5.id, progress: 15, status: 'active' } });
+  1059→    await db.enrollment.create({ data: { studentId: student2.id, courseId: course7.id, progress: 40, status: 'active' } });
+  1060→    counts.enrollments = 10;
+  1061→
+  1062→    // ==========================================
+  1063→    // CREATE CERTIFICATES
+  1064→    // ==========================================
+  1065→
+  1066→    await db.certificate.create({
+  1067→      data: {
+  1068→        studentId: student3.id,
+  1069→        courseId: course1.id,
+  1070→        enrollmentId: enrollment3.id,
+  1071→        certificateNumber: 'TUC-2025-00001',
+  1072→        issuedAt: new Date('2025-01-20'),
+  1073→        certificateUrl: '/certificates/TUC-2025-00001.pdf',
+  1074→      },
+  1075→    });
+  1076→    await db.certificate.create({
+  1077→      data: {
+  1078→        studentId: student4.id,
+  1079→        courseId: course6.id,
+  1080→        enrollmentId: enrollment4.id,
+  1081→        certificateNumber: 'TUC-2025-00002',
+  1082→        issuedAt: new Date('2025-02-15'),
+  1083→        certificateUrl: '/certificates/TUC-2025-00002.pdf',
+  1084→      },
+  1085→    });
+  1086→    counts.certificates = 2;
+  1087→
+  1088→    // ==========================================
+  1089→    // CREATE ASSIGNMENTS
+  1090→    // ==========================================
+  1091→
+  1092→    const assignment1 = await db.assignment.create({
+  1093→      data: {
+  1094→        courseId: course1.id,
+  1095→        title: 'Polynomials Practice Set',
+  1096→        description: 'Solve 20 problems on polynomials including finding zeros, division algorithm, and word problems.',
+  1097→        dueDate: new Date('2025-03-15'),
+  1098→        type: 'assignment',
+  1099→        maxMarks: 100,
+  1100→      },
+  1101→    });
+  1102→    const assignment2 = await db.assignment.create({
+  1103→      data: {
+  1104→        courseId: course1.id,
+  1105→        title: 'Mid-Term Mathematics Exam',
+  1106→        description: 'Comprehensive mid-term examination covering Algebra, Geometry, and Trigonometry.',
+  1107→        dueDate: new Date('2025-04-01'),
+  1108→        type: 'exam',
+  1109→        maxMarks: 200,
+  1110→      },
+  1111→    });
+  1112→    const assignment3 = await db.assignment.create({
+  1113→      data: {
+  1114→        courseId: course2.id,
+  1115→        title: 'Python Basics Quiz',
+  1116→        description: 'Test your understanding of Python variables, data types, and control flow.',
+  1117→        dueDate: new Date('2025-03-20'),
+  1118→        type: 'quiz',
+  1119→        maxMarks: 50,
+  1120→      },
+  1121→    });
+  1122→    const assignment4 = await db.assignment.create({
+  1123→      data: {
+  1124→        courseId: course2.id,
+  1125→        title: 'Build a Student Management System',
+  1126→        description: 'Create a Python program using OOP concepts to manage student records with CRUD operations.',
+  1127→        dueDate: new Date('2025-04-10'),
+  1128→        type: 'assignment',
+  1129→        maxMarks: 150,
+  1130→      },
+  1131→    });
+  1132→    const assignment5 = await db.assignment.create({
+  1133→      data: {
+  1134→        courseId: course3.id,
+  1135→        title: 'Data Analysis Project',
+  1136→        description: 'Analyze a real-world dataset using NumPy and Pandas. Create visualizations and write insights.',
+  1137→        dueDate: new Date('2025-04-15'),
+  1138→        type: 'assignment',
+  1139→        maxMarks: 200,
+  1140→      },
+  1141→    });
+  1142→    const assignment6 = await db.assignment.create({
+  1143→      data: {
+  1144→        courseId: course4.id,
+  1145→        title: 'Grammar Assessment',
+  1146→        description: 'Test covering all tenses, parts of speech, and sentence correction exercises.',
+  1147→        dueDate: new Date('2025-03-25'),
+  1148→        type: 'quiz',
+  1149→        maxMarks: 100,
+  1150→      },
+  1151→    });
+  1152→
+  1153→    // Assignment submissions
+  1154→    await db.assignmentSubmission.create({
+  1155→      data: {
+  1156→        assignmentId: assignment1.id,
+  1157→        studentId: student1.id,
+  1158→        content: 'Completed all polynomial problems. Please review.',
+  1159→        marks: 85,
+  1160→        feedback: 'Great work! Review question 15 for the correct approach.',
+  1161→        status: 'graded',
+  1162→        gradedAt: new Date('2025-03-10'),
+  1163→      },
+  1164→    });
+  1165→    await db.assignmentSubmission.create({
+  1166→      data: {
+  1167→        assignmentId: assignment3.id,
+  1168→        studentId: student2.id,
+  1169→        content: 'Quiz completed',
+  1170→        marks: 42,
+  1171→        feedback: 'Good understanding of basics. Review list comprehensions.',
+  1172→        status: 'graded',
+  1173→        gradedAt: new Date('2025-03-18'),
+  1174→      },
+  1175→    });
+  1176→    await db.assignmentSubmission.create({
+  1177→      data: {
+  1178→        assignmentId: assignment1.id,
+  1179→        studentId: student3.id,
+  1180→        content: 'Submitted solutions for polynomial practice set.',
+  1181→        status: 'submitted',
+  1182→      },
+  1183→    });
+  1184→    counts.assignments = 6;
+  1185→
+  1186→    // ==========================================
+  1187→    // CREATE ATTENDANCE
+  1188→    // ==========================================
+  1189→
+  1190→    const today = new Date();
+  1191→    const dates = [
+  1192→      new Date(today.getTime() - 6 * 86400000),
+  1193→      new Date(today.getTime() - 5 * 86400000),
+  1194→      new Date(today.getTime() - 4 * 86400000),
+  1195→      new Date(today.getTime() - 3 * 86400000),
+  1196→      new Date(today.getTime() - 2 * 86400000),
+  1197→      new Date(today.getTime() - 1 * 86400000),
+  1198→    ];
+  1199→
+  1200→    for (const date of dates) {
+  1201→      await db.attendance.create({ data: { studentId: student1.id, courseId: course1.id, date, status: 'present', markedBy: teacher1.id } });
+  1202→      await db.attendance.create({ data: { studentId: student2.id, courseId: course2.id, date, status: 'present', markedBy: teacher2.id } });
+  1203→      await db.attendance.create({ data: { studentId: student3.id, courseId: course1.id, date, status: date.getDate() % 3 === 0 ? 'absent' : 'present', markedBy: teacher1.id } });
+  1204→      await db.attendance.create({ data: { studentId: student4.id, courseId: course4.id, date, status: date.getDate() % 5 === 0 ? 'late' : 'present', markedBy: teacher3.id } });
+  1205→    }
+  1206→    counts.attendance = 24;
+  1207→
+  1208→    // ==========================================
+  1209→    // CREATE MESSAGES
+  1210→    // ==========================================
+  1211→
+  1212→    await db.message.create({ data: { senderId: student1.id, receiverId: teacher1.id, content: 'Hello Dr. Singh, I have a doubt about the polynomial division algorithm. Can you explain it again?', type: 'text' } });
+  1213→    await db.message.create({ data: { senderId: teacher1.id, receiverId: student1.id, content: 'Sure Aarav! The division algorithm states that for any polynomials p(x) and g(x), there exist polynomials q(x) and r(x) such that p(x) = g(x)·q(x) + r(x), where degree of r(x) < degree of g(x). Let me know if you need more help!', type: 'text' } });
+  1214→    await db.message.create({ data: { senderId: student1.id, receiverId: teacher1.id, content: 'Thank you so much! That makes it clear now. I\'ll practice more problems.', type: 'text' } });
+  1215→    await db.message.create({ data: { senderId: student2.id, receiverId: teacher2.id, content: 'Hi Prof. Nair, when will the next Python project be assigned?', type: 'text' } });
+  1216→    await db.message.create({ data: { senderId: teacher2.id, receiverId: student2.id, content: 'The next project will be assigned next week. It will be on building a web scraper. Start reviewing the requests and BeautifulSoup libraries.', type: 'text' } });
+  1217→    await db.message.create({ data: { senderId: parent1.id, receiverId: teacher1.id, content: 'Hello Dr. Singh, I wanted to discuss Aarav\'s progress in mathematics. When would be a good time to talk?', type: 'text' } });
+  1218→    await db.message.create({ data: { senderId: teacher1.id, receiverId: parent1.id, content: 'Hello Mr. Sharma! Aarav is doing very well. He scored 85% on the last assignment. We can discuss tomorrow at 4 PM if that works for you.', type: 'text' } });
+  1219→    await db.message.create({ data: { senderId: parent1.id, receiverId: teacher1.id, content: 'That sounds great! I\'ll join at 4 PM tomorrow. Thank you for the update.', type: 'text' } });
+  1220→    await db.message.create({ data: { senderId: student3.id, receiverId: teacher3.id, content: 'Can you share more resources for improving English vocabulary?', type: 'text' } });
+  1221→    await db.message.create({ data: { senderId: teacher3.id, receiverId: student3.id, content: 'I\'ll upload a vocabulary list and some reading comprehension exercises in the course resources section. Check tomorrow!', type: 'text' } });
+  1222→    await db.message.create({ data: { senderId: student4.id, receiverId: teacher2.id, content: 'I love the free coding course! Will there be an advanced version?', type: 'text' } });
+  1223→    await db.message.create({ data: { senderId: teacher2.id, receiverId: student4.id, content: 'Thank you Sneha! Yes, we\'re planning an advanced Python course that will be released next month. Stay tuned!', type: 'text' } });
+  1224→    counts.messages = 12;
+  1225→
+  1226→    // ==========================================
+  1227→    // CREATE NOTIFICATIONS
+  1228→    // ==========================================
+  1229→
+  1230→    await db.notification.create({ data: { userId: student1.id, title: 'New Assignment Posted', message: 'A new assignment "Polynomials Practice Set" has been posted in Complete Mathematics for Class 10.', type: 'info', category: 'assignment', link: '/courses/math-10', isRead: false } });
+  1231→    await db.notification.create({ data: { userId: student1.id, title: 'Assignment Graded', message: 'Your submission for "Polynomials Practice Set" has been graded. You scored 85/100.', type: 'success', category: 'assignment', link: '/courses/math-10/assignments', isRead: true } });
+  1232→    await db.notification.create({ data: { userId: student1.id, title: 'Course Update', message: 'New lesson "Heights and Distances" has been added to Complete Mathematics for Class 10.', type: 'info', category: 'class', isRead: false } });
+  1233→    await db.notification.create({ data: { userId: student2.id, title: 'Enrollment Confirmed', message: 'Your enrollment in "Data Science with Python - Complete Bootcamp" has been confirmed.', type: 'success', category: 'class', isRead: true } });
+  1234→    await db.notification.create({ data: { userId: student2.id, title: 'Payment Received', message: 'Your payment of ₹3,499 for "Data Science with Python" has been received.', type: 'success', category: 'payment', isRead: true } });
+  1235→    await db.notification.create({ data: { userId: student2.id, title: 'Quiz Reminder', message: 'Python Basics Quiz is due tomorrow. Don\'t forget to submit!', type: 'warning', category: 'exam', isRead: false } });
+  1236→    await db.notification.create({ data: { userId: student3.id, title: 'Course Completed!', message: 'Congratulations! You have completed "Complete Mathematics for Class 10".', type: 'success', category: 'class', isRead: true } });
+  1237→    await db.notification.create({ data: { userId: student3.id, title: 'New Message', message: 'Anil Deshmukh sent you a message about vocabulary resources.', type: 'info', category: 'message', isRead: false } });
+  1238→    await db.notification.create({ data: { userId: student4.id, title: 'Welcome to TeachUs Connect!', message: 'Start exploring courses and find the perfect one for you.', type: 'info', category: 'general', isRead: false } });
+  1239→    await db.notification.create({ data: { userId: teacher1.id, title: 'New Enrollment', message: 'A new student has enrolled in your "IIT-JEE Mathematics" course.', type: 'info', category: 'class', isRead: false } });
+  1240→    await db.notification.create({ data: { userId: teacher1.id, title: 'Parent Message', message: 'Suresh Sharma wants to discuss their child\'s progress.', type: 'info', category: 'message', isRead: false } });
+  1241→    await db.notification.create({ data: { userId: teacher2.id, title: 'Payout Processed', message: 'Your payout of ₹50,000 has been processed and will be credited within 3-5 business days.', type: 'success', category: 'payment', isRead: true } });
+  1242→    await db.notification.create({ data: { userId: parent1.id, title: 'Fee Reminder', message: 'The tuition fee for next quarter is due on March 31, 2025.', type: 'warning', category: 'payment', isRead: false } });
+  1243→    await db.notification.create({ data: { userId: parent2.id, title: 'Progress Report Available', message: 'Priya\'s monthly progress report is now available for viewing.', type: 'info', category: 'class', isRead: false } });
+  1244→    await db.notification.create({ data: { userId: instituteUser.id, title: 'New Teacher Application', message: 'A new teacher has applied to join your institute. Review their profile.', type: 'info', category: 'general', isRead: false } });
+  1245→    counts.notifications = 15;
+  1246→
+  1247→    // ==========================================
+  1248→    // CREATE FEES
+  1249→    // ==========================================
+  1250→
+  1251→    await db.fee.create({ data: { instituteId: institute.id, studentId: student1.id, amount: 15000, currency: 'INR', type: 'tuition', status: 'paid', dueDate: new Date('2025-01-31'), paidDate: new Date('2025-01-28'), transactionId: 'TXN_FEE_001' } });
+  1252→    await db.fee.create({ data: { instituteId: institute.id, studentId: student1.id, amount: 15000, currency: 'INR', type: 'tuition', status: 'pending', dueDate: new Date('2025-04-30') } });
+  1253→    await db.fee.create({ data: { instituteId: institute.id, studentId: student2.id, amount: 15000, currency: 'INR', type: 'tuition', status: 'paid', dueDate: new Date('2025-01-31'), paidDate: new Date('2025-01-25'), transactionId: 'TXN_FEE_002' } });
+  1254→    await db.fee.create({ data: { instituteId: institute.id, studentId: student2.id, amount: 5000, currency: 'INR', type: 'exam', status: 'pending', dueDate: new Date('2025-03-15') } });
+  1255→    await db.fee.create({ data: { instituteId: institute.id, studentId: student3.id, amount: 15000, currency: 'INR', type: 'tuition', status: 'overdue', dueDate: new Date('2025-02-28') } });
+  1256→    await db.fee.create({ data: { instituteId: institute.id, studentId: student3.id, amount: 2000, currency: 'INR', type: 'lab', status: 'pending', dueDate: new Date('2025-03-31') } });
+  1257→    counts.fees = 6;
+  1258→
+  1259→    // ==========================================
+  1260→    // CREATE PAYMENTS
+  1261→    // ==========================================
+  1262→
+  1263→    await db.payment.create({ data: { studentId: student1.id, courseId: course1.id, amount: 2999, currency: 'INR', paymentMethod: 'stripe', transactionId: 'PAY_001', status: 'completed', metadata: JSON.stringify({ courseName: course1.title }) } });
+  1264→    await db.payment.create({ data: { studentId: student1.id, courseId: course2.id, amount: 1999, currency: 'INR', paymentMethod: 'stripe', transactionId: 'PAY_002', status: 'completed', metadata: JSON.stringify({ courseName: course2.title }) } });
+  1265→    await db.payment.create({ data: { studentId: student1.id, courseId: course5.id, amount: 5999, currency: 'INR', paymentMethod: 'stripe', transactionId: 'PAY_003', status: 'completed', metadata: JSON.stringify({ courseName: course5.title }) } });
+  1266→    await db.payment.create({ data: { studentId: student2.id, courseId: course2.id, amount: 1999, currency: 'INR', paymentMethod: 'paypal', transactionId: 'PAY_004', status: 'completed', metadata: JSON.stringify({ courseName: course2.title }) } });
+  1267→    await db.payment.create({ data: { studentId: student2.id, courseId: course3.id, amount: 3499, currency: 'INR', paymentMethod: 'stripe', transactionId: 'PAY_005', status: 'completed', metadata: JSON.stringify({ courseName: course3.title }) } });
+  1268→    await db.payment.create({ data: { studentId: student2.id, courseId: course7.id, amount: 1499, currency: 'INR', paymentMethod: 'stripe', transactionId: 'PAY_006', status: 'completed', metadata: JSON.stringify({ courseName: course7.title }) } });
+  1269→    await db.payment.create({ data: { studentId: student3.id, courseId: course1.id, amount: 2999, currency: 'INR', paymentMethod: 'stripe', transactionId: 'PAY_007', status: 'completed', metadata: JSON.stringify({ courseName: course1.title }) } });
+  1270→    await db.payment.create({ data: { studentId: student3.id, courseId: course4.id, amount: 999, currency: 'INR', paymentMethod: 'paypal', transactionId: 'PAY_008', status: 'completed', metadata: JSON.stringify({ courseName: course4.title }) } });
+  1271→    await db.payment.create({ data: { studentId: student4.id, courseId: course4.id, amount: 999, currency: 'INR', paymentMethod: 'stripe', transactionId: 'PAY_009', status: 'pending', metadata: JSON.stringify({ courseName: course4.title }) } });
+  1272→    counts.payments = 9;
+  1273→
+  1274→    // ==========================================
+  1275→    // CREATE PAYOUTS
+  1276→    // ==========================================
+  1277→
+  1278→    await db.payout.create({ data: { teacherId: teacherProfile1.id, amount: 50000, currency: 'INR', status: 'completed', transactionId: 'PAYOUT_001' } });
+  1279→    await db.payout.create({ data: { teacherId: teacherProfile1.id, amount: 35000, currency: 'INR', status: 'pending' } });
+  1280→    await db.payout.create({ data: { teacherId: teacherProfile2.id, amount: 80000, currency: 'INR', status: 'completed', transactionId: 'PAYOUT_002' } });
+  1281→    await db.payout.create({ data: { teacherId: teacherProfile2.id, amount: 50000, currency: 'INR', status: 'pending' } });
+  1282→    await db.payout.create({ data: { teacherId: teacherProfile3.id, amount: 15000, currency: 'INR', status: 'completed', transactionId: 'PAYOUT_003' } });
+  1283→    counts.payouts = 5;
+  1284→
+  1285→    // ==========================================
+  1286→    // CREATE INTEGRATION SETTINGS
+  1287→    // ==========================================
+  1288→
+  1289→    const integrationSettings = [
+  1290→      { key: 'AGORA_APP_ID', value: 'agora_demo_app_id_12345', category: 'agora', description: 'Agora App ID for live video classes' },
+  1291→      { key: 'AGORA_APP_CERTIFICATE', value: 'agora_demo_certificate_67890', category: 'agora', description: 'Agora App Certificate for token generation' },
+  1292→      { key: 'MSG247_API_KEY', value: 'msg247_demo_api_key_abcde', category: 'msg247', description: 'MSG247 API Key for SMS notifications' },
+  1293→      { key: 'MSG247_SENDER_ID', value: 'TEACHUS', category: 'msg247', description: 'MSG247 Sender ID for SMS' },
+  1294→      { key: 'SANDBOX_CLIENT_ID', value: 'sandbox_demo_client_id', category: 'sandbox', description: 'Sandbox Payment Gateway Client ID' },
+  1295→      { key: 'SANDBOX_CLIENT_SECRET', value: 'sandbox_demo_client_secret', category: 'sandbox', description: 'Sandbox Payment Gateway Client Secret' },
+  1296→      { key: 'FIREBASE_API_KEY', value: 'firebase_demo_api_key_xyz', category: 'firebase', description: 'Firebase API Key for push notifications' },
+  1297→      { key: 'FIREBASE_PROJECT_ID', value: 'teachus-connect-demo', category: 'firebase', description: 'Firebase Project ID' },
+  1298→      { key: 'STRIPE_PUBLIC_KEY', value: 'pk_demo_stripe_public_key', category: 'stripe', description: 'Stripe Publishable Key for payments' },
+  1299→      { key: 'STRIPE_SECRET_KEY', value: 'sk_demo_stripe_secret_key', category: 'stripe', description: 'Stripe Secret Key for payment processing' },
+  1300→      { key: 'PAYPAL_CLIENT_ID', value: 'paypal_demo_client_id', category: 'paypal', description: 'PayPal Client ID for international payments' },
+  1301→      { key: 'PAYPAL_CLIENT_SECRET', value: 'paypal_demo_client_secret', category: 'paypal', description: 'PayPal Client Secret' },
+  1302→    ];
+  1303→
+  1304→    for (const setting of integrationSettings) {
+  1305→      await db.integrationSetting.create({ data: setting });
+  1306→    }
+  1307→    counts.integrationSettings = integrationSettings.length;
+  1308→
+  1309→    // ==========================================
+  1310→    // CREATE COURSE REVIEWS
+  1311→    // ==========================================
+  1312→
+  1313→    await db.courseReview.create({ data: { courseId: course1.id, studentId: student1.id, rating: 5, comment: 'Excellent course! Dr. Singh explains complex topics in a very simple way. Highly recommended for Class 10 students.' } });
+  1314→    await db.courseReview.create({ data: { courseId: course1.id, studentId: student3.id, rating: 4, comment: 'Very helpful course. The practice problems are great for board exam preparation.' } });
+  1315→    await db.courseReview.create({ data: { courseId: course2.id, studentId: student1.id, rating: 5, comment: 'Best Python course I\'ve ever taken! Prof. Nair makes programming fun and easy to learn.' } });
+  1316→    await db.courseReview.create({ data: { courseId: course2.id, studentId: student2.id, rating: 5, comment: 'From zero Python knowledge to building projects - this course delivered exactly what it promised!' } });
+  1317→    await db.courseReview.create({ data: { courseId: course3.id, studentId: student2.id, rating: 4, comment: 'Great content on data science. The hands-on projects really helped solidify the concepts.' } });
+  1318→    await db.courseReview.create({ data: { courseId: course4.id, studentId: student3.id, rating: 4, comment: 'Good course for improving grammar. The exercises are practical and useful.' } });
+  1319→    await db.courseReview.create({ data: { courseId: course5.id, studentId: student1.id, rating: 5, comment: 'Outstanding JEE preparation material. The advanced problem-solving techniques are invaluable.' } });
+  1320→    await db.courseReview.create({ data: { courseId: course6.id, studentId: student4.id, rating: 5, comment: 'So much fun learning to code! The Scratch projects were my favorite part.' } });
+  1321→
+  1322→    return NextResponse.json({
+  1323→      message: 'Database seeded successfully!',
+  1324→      data: counts,
+  1325→      demoAccounts: {
+  1326→        admin: { email: 'admin@teachus.com', password: 'admin123' },
+  1327→        student: { email: 'student@teachus.com', password: 'student123' },
+  1328→        teacher: { email: 'teacher@teachus.com', password: 'teacher123' },
+  1329→        parent: { email: 'parent@teachus.com', password: 'parent123' },
+  1330→        institute: { email: 'institute@teachus.com', password: 'institute123' },
+  1331→      },
+  1332→    });
+  1333→  } catch (error) {
+  1334→    console.error('Seed error:', error);
+  1335→    return NextResponse.json(
+  1336→      { error: 'Failed to seed database', details: error instanceof Error ? error.message : 'Unknown error' },
+  1337→      { status: 500 }
+  1338→    );
+  1339→  }
+  1340→}
+  1341→
