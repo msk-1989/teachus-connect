@@ -1,0 +1,1153 @@
+     1→'use client'
+     2→
+     3→import { useState } from 'react'
+     4→import { useAppStore } from '@/store/useAppStore'
+     5→import { useToast } from '@/hooks/use-toast'
+     6→
+     7→import {
+     8→  Users, BookOpen, DollarSign, BarChart3, TrendingUp,
+     9→  Shield, Eye, Search, CheckCircle, XCircle, AlertTriangle,
+    10→  Download, Activity, Server, ArrowLeft, Mail,
+    11→  CreditCard, GraduationCap, Star, Plus, Pencil, Clock, Award,
+    12→  FileText, Building, ToggleLeft, Crown, Percent, Receipt,
+    13→  Wrench, Plug, RefreshCw, Send, Ban, UserCheck, Save,
+    14→  Sparkles, Video, Languages, Moon, ShieldCheck,
+    15→} from 'lucide-react'
+    16→
+    17→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+    18→import { Button } from '@/components/ui/button'
+    19→import { Badge } from '@/components/ui/badge'
+    20→import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+    21→import { Input } from '@/components/ui/input'
+    22→import { Label } from '@/components/ui/label'
+    23→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    24→import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+    25→import { Switch } from '@/components/ui/switch'
+    26→import { Separator } from '@/components/ui/separator'
+    27→import { Alert, AlertDescription } from '@/components/ui/alert'
+    28→import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+    29→import { Textarea } from '@/components/ui/textarea'
+    30→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+    31→
+    32→// ─── Mock Data ────────────────────────────────────────────────────────────────
+    33→
+    34→const platformStats = { totalUsers: 12450, totalStudents: 8900, totalTeachers: 2100, totalInstitutes: 450, totalCourses: 1850, totalRevenue: 2450000, activeUsers: 8200, pendingVerifications: 23 }
+    35→
+    36→const userRoleData = [
+    37→  { name: 'Students', value: 8900, color: '#10b981' },
+    38→  { name: 'Teachers', value: 2100, color: '#14b8a6' },
+    39→  { name: 'Parents', value: 1200, color: '#f59e0b' },
+    40→  { name: 'Institutes', value: 250, color: '#8b5cf6' },
+    41→]
+    42→
+    43→const enrollmentTrend = [
+    44→  { month: 'Jul', users: 9200 }, { month: 'Aug', users: 9800 }, { month: 'Sep', users: 10200 },
+    45→  { month: 'Oct', users: 10800 }, { month: 'Nov', users: 11500 }, { month: 'Dec', users: 12450 },
+    46→]
+    47→
+    48→const revenueTrend = [
+    49→  { month: 'Jul', revenue: 180000 }, { month: 'Aug', revenue: 195000 }, { month: 'Sep', revenue: 210000 },
+    50→  { month: 'Oct', revenue: 225000 }, { month: 'Nov', revenue: 235000 }, { month: 'Dec', revenue: 245000 },
+    51→]
+    52→
+    53→const initialUsers = [
+    54→  { id: 'u1', name: 'Aarav Sharma', email: 'aarav.sharma@email.com', role: 'student', status: 'active', verified: true, joined: '2025-01-15', phone: '+91-98765-43210' },
+    55→  { id: 'u2', name: 'Dr. Meera Joshi', email: 'meera.joshi@email.com', role: 'teacher', status: 'active', verified: true, joined: '2024-12-10', phone: '+91-87654-32109' },
+    56→  { id: 'u3', name: 'Rajesh Kumar', email: 'rajesh.k@email.com', role: 'parent', status: 'active', verified: true, joined: '2025-02-01', phone: '+91-76543-21098' },
+    57→  { id: 'u4', name: 'ABC Academy', email: 'info@abcacademy.in', role: 'institute', status: 'active', verified: false, joined: '2025-03-01', phone: '+91-65432-10987' },
+    58→  { id: 'u5', name: 'Priya Patel', email: 'priya.patel@email.com', role: 'teacher', status: 'suspended', verified: false, joined: '2025-01-20', phone: '+91-54321-09876' },
+    59→  { id: 'u6', name: 'XYZ School', email: 'admin@xyzschool.in', role: 'institute', status: 'active', verified: true, joined: '2024-11-05', phone: '+91-43210-98765' },
+    60→  { id: 'u7', name: 'Neha Gupta', email: 'neha.gupta@email.com', role: 'student', status: 'active', verified: true, joined: '2025-02-14', phone: '+91-32109-87654' },
+    61→  { id: 'u8', name: 'Prof. Suresh Rao', email: 'suresh.rao@email.com', role: 'teacher', status: 'active', verified: false, joined: '2025-03-05', phone: '+91-21098-76543' },
+    62→  { id: 'u9', name: 'Vikram Singh', email: 'vikram.s@email.com', role: 'parent', status: 'active', verified: true, joined: '2025-01-08', phone: '+91-10987-65432' },
+    63→  { id: 'u10', name: 'Delhi Public School', email: 'admin@dpsdelhi.in', role: 'institute', status: 'suspended', verified: false, joined: '2024-10-20', phone: '+91-09876-54321' },
+    64→]
+    65→
+    66→const initialVerificationItems = [
+    67→  { id: 'v1', name: 'Dr. Meera Joshi', type: 'teacher', submittedAt: '2025-03-08', status: 'pending', documents: ['Aadhaar Card', 'PAN Card', 'M.Ed Degree Certificate', 'Experience Letter'] },
+    68→  { id: 'v2', name: 'ABC Academy', type: 'institute', submittedAt: '2025-03-07', status: 'pending', documents: ['Registration Certificate', 'GST Document', 'Address Proof'] },
+    69→  { id: 'v3', name: 'Prof. Suresh Rao', type: 'teacher', submittedAt: '2025-03-06', status: 'pending', documents: ['Aadhaar Card', 'PAN Card', 'PhD Certificate'] },
+    70→  { id: 'v4', name: 'Pune Institute of Technology', type: 'institute', submittedAt: '2025-03-05', status: 'pending', documents: ['Incorporation Certificate', 'Tax Document', 'Board Resolution'] },
+    71→  { id: 'v5', name: 'Mrs. Kavita Nair', type: 'teacher', submittedAt: '2025-03-04', status: 'pending', documents: ['Aadhaar Card', 'B.Ed Certificate', 'Address Proof'] },
+    72→]
+    73→
+    74→const verificationHistory = [
+    75→  { id: 'vh1', name: 'Dr. Rajeev Singh', type: 'teacher', decidedAt: '2025-03-03', decision: 'approved', by: 'Admin' },
+    76→  { id: 'vh2', name: 'LearnWell Academy', type: 'institute', decidedAt: '2025-03-02', decision: 'rejected', by: 'Admin', reason: 'Incomplete documentation' },
+    77→  { id: 'vh3', name: 'Prof. Anita Das', type: 'teacher', decidedAt: '2025-03-01', decision: 'approved', by: 'Admin' },
+    78→]
+    79→
+    80→const initialCourses = [
+    81→  { id: 'c1', title: 'Advanced Mathematics for JEE', teacher: 'Dr. Meera Joshi', students: 352, rating: 4.8, status: 'published', featured: true, category: 'Mathematics', reports: 0 },
+    82→  { id: 'c2', title: 'English Literature & Grammar', teacher: 'Prof. Amit Verma', students: 128, rating: 4.5, status: 'published', featured: false, category: 'English', reports: 1 },
+    83→  { id: 'c3', title: 'Organic Chemistry Mastery', teacher: 'Mrs. Kavita Nair', students: 0, rating: 0, status: 'pending', featured: false, category: 'Chemistry', reports: 0 },
+    84→  { id: 'c4', title: 'Modern Physics for NEET', teacher: 'Dr. Rajeev Singh', students: 215, rating: 4.3, status: 'published', featured: true, category: 'Physics', reports: 0 },
+    85→  { id: 'c5', title: 'World History: Ancient to Modern', teacher: 'Prof. Anita Das', students: 89, rating: 4.1, status: 'rejected', featured: false, category: 'History', reports: 3 },
+    86→  { id: 'c6', title: 'Computer Science 101', teacher: 'Prof. Suresh Rao', students: 445, rating: 4.7, status: 'published', featured: false, category: 'Computer Science', reports: 0 },
+    87→  { id: 'c7', title: 'Biology Fundamentals', teacher: 'Dr. Meera Joshi', students: 0, rating: 0, status: 'pending', featured: false, category: 'Biology', reports: 0 },
+    88→  { id: 'c8', title: 'Hindi Sahitya (Literature)', teacher: 'Prof. Amit Verma', students: 67, rating: 4.4, status: 'published', featured: false, category: 'Hindi', reports: 2 },
+    89→]
+    90→
+    91→const courseCategories = ['Mathematics', 'Science', 'English', 'Hindi', 'History', 'Computer Science', 'Physics', 'Chemistry', 'Biology']
+    92→
+    93→const initialIntegrations = [
+    94→  { key: 'razorpay', name: 'Razorpay', category: 'Payment Gateway', enabled: true, description: 'Indian payment gateway for UPI, cards & wallets', fields: [{ label: 'Key ID', value: 'rzp_live_xxxxx' }, { label: 'Key Secret', value: '••••••••' }] },
+    95→  { key: 'stripe', name: 'Stripe', category: 'Payment Gateway', enabled: false, description: 'International payment processing', fields: [{ label: 'Publishable Key', value: '' }, { label: 'Secret Key', value: '' }] },
+    96→  { key: 'openai', name: 'OpenAI', category: 'AI Service', enabled: true, description: 'AI-powered content generation & chat', fields: [{ label: 'API Key', value: 'sk-••••••••' }, { label: 'Model', value: 'gpt-4' }] },
+    97→  { key: 'googleai', name: 'Google AI', category: 'AI Service', enabled: false, description: 'Gemini AI for recommendations', fields: [{ label: 'API Key', value: '' }] },
+    98→  { key: 'msg247', name: 'MSG247', category: 'SMS Provider', enabled: true, description: 'Bulk SMS notifications for India', fields: [{ label: 'API Key', value: 'msg247_xxxxx' }, { label: 'Sender ID', value: 'TEACHUS' }] },
+    99→  { key: 'sendgrid', name: 'SendGrid', category: 'Email Provider', enabled: true, description: 'Transactional & marketing emails', fields: [{ label: 'API Key', value: 'SG.••••••••' }] },
+   100→]
+   101→
+   102→const initialPlans = [
+   103→  { id: 'p1', name: 'Free', price: 0, period: 'forever', activeSubs: 350, features: ['Up to 50 students', 'Up to 5 teachers', '2 courses', 'Basic analytics', 'Email support'], color: 'border-gray-300' },
+   104→  { id: 'p2', name: 'Pro', price: 2999, period: 'month', activeSubs: 180, features: ['Up to 500 students', 'Up to 25 teachers', 'Unlimited courses', 'Advanced analytics', 'Priority support', 'Custom branding', 'AI recommendations'], color: 'border-emerald-400' },
+   105→  { id: 'p3', name: 'Enterprise', price: 9999, period: 'month', activeSubs: 25, features: ['Unlimited students', 'Unlimited teachers', 'Unlimited courses', 'Full analytics suite', '24/7 dedicated support', 'Custom domain', 'White-label', 'API access', 'SLA guarantee'], color: 'border-teal-400' },
+   106→]
+   107→
+   108→const mockTransactions = [
+   109→  { id: 't1', user: 'Aarav Sharma', type: 'Course Purchase', amount: 12000, status: 'completed', date: '2025-03-10', method: 'Razorpay' },
+   110→  { id: 't2', user: 'ABC Academy', type: 'Subscription', amount: 2999, status: 'completed', date: '2025-03-09', method: 'Razorpay' },
+   111→  { id: 't3', user: 'Priya Patel', type: 'Course Purchase', amount: 5000, status: 'completed', date: '2025-03-08', method: 'UPI' },
+   112→  { id: 't4', user: 'XYZ School', type: 'Payout', amount: -32000, status: 'processing', date: '2025-03-08', method: 'Bank Transfer' },
+   113→  { id: 't5', user: 'Neha Gupta', type: 'Course Purchase', amount: 8500, status: 'completed', date: '2025-03-07', method: 'Razorpay' },
+   114→  { id: 't6', user: 'Rajesh Kumar', type: 'Refund', amount: -12000, status: 'pending', date: '2025-03-07', method: 'Razorpay' },
+   115→  { id: 't7', user: 'Delhi Public School', type: 'Subscription', amount: 9999, status: 'completed', date: '2025-03-06', method: 'Bank Transfer' },
+   116→  { id: 't8', user: 'Prof. Suresh Rao', type: 'Course Purchase', amount: 15000, status: 'failed', date: '2025-03-05', method: 'Card' },
+   117→  { id: 't9', user: 'ABC Academy', type: 'Payout', amount: -45000, status: 'pending', date: '2025-03-05', method: 'Bank Transfer' },
+   118→  { id: 't10', user: 'Vikram Singh', type: 'Course Purchase', amount: 6500, status: 'completed', date: '2025-03-04', method: 'UPI' },
+   119→]
+   120→
+   121→const mockPayouts = [
+   122→  { id: 'po1', institute: 'ABC Academy', amount: 45000, status: 'pending', requestedAt: '2025-03-10' },
+   123→  { id: 'po2', institute: 'XYZ School', amount: 32000, status: 'processing', requestedAt: '2025-03-08' },
+   124→  { id: 'po3', institute: 'LearnWell Academy', amount: 28000, status: 'completed', requestedAt: '2025-03-05' },
+   125→  { id: 'po4', institute: 'Pune Institute', amount: 18500, status: 'pending', requestedAt: '2025-03-04' },
+   126→]
+   127→
+   128→const initialFeatureFlags = [
+   129→  { key: 'ai_recommendations', name: 'AI-Powered Recommendations', description: 'Smart course and content suggestions', enabled: true, icon: Sparkles },
+   130→  { key: 'video_calling', name: 'Live Video Classes', description: 'Real-time video calling via Agora', enabled: true, icon: Video },
+   131→  { key: 'parent_dashboard', name: 'Parent Dashboard', description: 'Progress tracking for parents', enabled: true, icon: Users },
+   132→  { key: 'multi_language', name: 'Multi-Language Support', description: 'Hindi, Tamil, Telugu & more', enabled: false, icon: Languages },
+   133→  { key: 'dark_mode', name: 'Dark Mode', description: 'System-wide dark theme support', enabled: false, icon: Moon },
+   134→]
+   135→
+   136→const auditLogs = [
+   137→  { id: 'al1', action: 'User suspended: priya.patel@email.com', by: 'Admin', time: '2h ago', type: 'user' },
+   138→  { id: 'al2', action: 'Course approved: Organic Chemistry Mastery', by: 'Admin', time: '4h ago', type: 'course' },
+   139→  { id: 'al3', action: 'Payout processed: ₹32,000 to XYZ School', by: 'System', time: '5h ago', type: 'finance' },
+   140→  { id: 'al4', action: 'Maintenance mode disabled', by: 'Admin', time: '1d ago', type: 'system' },
+   141→  { id: 'al5', action: 'Feature flag toggled: Multi-Language Support', by: 'Admin', time: '1d ago', type: 'system' },
+   142→  { id: 'al6', action: 'Integration updated: Razorpay API key changed', by: 'Admin', time: '2d ago', type: 'integration' },
+   143→  { id: 'al7', action: 'New plan created: Enterprise ₹9,999/mo', by: 'Admin', time: '3d ago', type: 'saas' },
+   144→  { id: 'al8', action: 'Bulk email sent: 2,450 users notified', by: 'Admin', time: '4d ago', type: 'communication' },
+   145→]
+   146→
+   147→const statusColor: Record<string, string> = {
+   148→  active: 'bg-emerald-100 text-emerald-700', suspended: 'bg-red-100 text-red-700',
+   149→  pending: 'bg-amber-100 text-amber-700', published: 'bg-emerald-100 text-emerald-700',
+   150→  rejected: 'bg-red-100 text-red-700', completed: 'bg-emerald-100 text-emerald-700',
+   151→  processing: 'bg-teal-100 text-teal-700', approved: 'bg-emerald-100 text-emerald-700',
+   152→  failed: 'bg-red-100 text-red-700',
+   153→}
+   154→
+   155→const roleColor: Record<string, string> = {
+   156→  student: 'bg-emerald-100 text-emerald-700', teacher: 'bg-teal-100 text-teal-700',
+   157→  parent: 'bg-amber-100 text-amber-700', institute: 'bg-purple-100 text-purple-700',
+   158→}
+   159→
+   160→function fmtDate(d: string) {
+   161→  return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+   162→}
+   163→function fmtINR(n: number) { return '₹' + Math.abs(n).toLocaleString('en-IN') }
+   164→
+   165→// ─── Admin Portal ─────────────────────────────────────────────────────────────
+   166→
+   167→export function AdminPortal() {
+   168→  const { currentTab, currentScreen, screenParams, setCurrentScreen } = useAppStore()
+   169→  const nav = (screen: string, params?: Record<string, any>) => setCurrentScreen(screen, params)
+   170→  const { toast } = useToast()
+   171→
+   172→  // State
+   173→  const [userSearch, setUserSearch] = useState('')
+   174→  const [roleFilter, setRoleFilter] = useState('all')
+   175→  const [users, setUsers] = useState(initialUsers)
+   176→  const [verificationItems, setVerificationItems] = useState(initialVerificationItems)
+   177→  const [verifTab, setVerifTab] = useState('pending')
+   178→  const [courses, setCourses] = useState(initialCourses)
+   179→  const [integrationStates, setIntegrationStates] = useState<Record<string, boolean>>(
+   180→    Object.fromEntries(initialIntegrations.map(i => [i.key, i.enabled]))
+   181→  )
+   182→  const [plans, setPlans] = useState(initialPlans)
+   183→  const [featureFlags, setFeatureFlags] = useState(initialFeatureFlags)
+   184→  const [maintenanceMode, setMaintenanceMode] = useState(false)
+   185→
+   186→  // Dialogs
+   187→  const [verifDialog, setVerifDialog] = useState<{ open: boolean; type: 'approve' | 'reject'; itemId: string; reason: string }>({ open: false, type: 'approve', itemId: '', reason: '' })
+   188→  const [notifyDialog, setNotifyDialog] = useState<{ open: boolean; userId: string; message: string }>({ open: false, userId: '', message: '' })
+   189→  const [roleDialog, setRoleDialog] = useState<{ open: boolean; userId: string; newRole: string }>({ open: false, userId: '', newRole: '' })
+   190→  const [planDialog, setPlanDialog] = useState<{ open: boolean; plan: any }>({ open: false, plan: null })
+   191→  const [courseActionDialog, setCourseActionDialog] = useState<{ open: boolean; type: 'approve' | 'reject'; courseId: string; reason: string }>({ open: false, type: 'approve', courseId: '', reason: '' })
+   192→
+   193→  // ─── Tab: Dashboard ─────────────────────────────────────────────────────────
+   194→  if (currentTab === 'dashboard') {
+   195→    return (
+   196→      <div className="space-y-6">
+   197→        <div>
+   198→          <h2 className="text-2xl font-bold">Platform Dashboard</h2>
+   199→          <p className="text-muted-foreground mt-1">Overview of TeachUs Connect platform</p>
+   200→        </div>
+   201→
+   202→        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   203→          {[
+   204→            { label: 'Total Users', value: platformStats.totalUsers.toLocaleString('en-IN'), icon: <Users className="h-5 w-5" />, color: 'text-emerald-600 bg-emerald-50', change: '+8.2%' },
+   205→            { label: 'Revenue', value: '₹24.5L', icon: <DollarSign className="h-5 w-5" />, color: 'text-amber-600 bg-amber-50', change: '+12.5%' },
+   206→            { label: 'Courses', value: platformStats.totalCourses.toLocaleString('en-IN'), icon: <BookOpen className="h-5 w-5" />, color: 'text-teal-600 bg-teal-50', change: '+15' },
+   207→            { label: 'Institutes', value: platformStats.totalInstitutes.toLocaleString('en-IN'), icon: <Building className="h-5 w-5" />, color: 'text-purple-600 bg-purple-50', change: '+8' },
+   208→          ].map(s => (
+   209→            <Card key={s.label}>
+   210→              <CardContent className="p-4">
+   211→                <div className="flex items-center gap-3 mb-1">
+   212→                  <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${s.color}`}>{s.icon}</div>
+   213→                  <p className="text-2xl font-bold">{s.value}</p>
+   214→                </div>
+   215→                <p className="text-xs text-muted-foreground">{s.label}</p>
+   216→                <p className="text-xs text-emerald-600 font-medium">{s.change}</p>
+   217→              </CardContent>
+   218→            </Card>
+   219→          ))}
+   220→        </div>
+   221→
+   222→        <div className="grid lg:grid-cols-2 gap-4">
+   223→          <Card>
+   224→            <CardHeader><CardTitle className="text-base">User Distribution</CardTitle></CardHeader>
+   225→            <CardContent className="space-y-3">
+   226→              {userRoleData.map(role => {
+   227→                const total = userRoleData.reduce((s, r) => s + r.value, 0)
+   228→                const pct = Math.round((role.value / total) * 100)
+   229→                return (
+   230→                  <div key={role.name} className="space-y-1">
+   231→                    <div className="flex items-center justify-between text-sm">
+   232→                      <div className="flex items-center gap-2">
+   233→                        <div className="h-3 w-3 rounded-sm" style={{ backgroundColor: role.color }} />
+   234→                        <span className="font-medium">{role.name}</span>
+   235→                      </div>
+   236→                      <div className="flex items-center gap-2">
+   237→                        <span className="text-muted-foreground">{role.value.toLocaleString('en-IN')}</span>
+   238→                        <Badge variant="secondary" className="text-xs">{pct}%</Badge>
+   239→                      </div>
+   240→                    </div>
+   241→                    <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+   242→                      <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: role.color }} />
+   243→                    </div>
+   244→                  </div>
+   245→                )
+   246→              })}
+   247→            </CardContent>
+   248→          </Card>
+   249→
+   250→          <Card>
+   251→            <CardHeader><CardTitle className="text-base">Enrollment Trend</CardTitle></CardHeader>
+   252→            <CardContent>
+   253→              <div className="flex items-end gap-3 h-48">
+   254→                {enrollmentTrend.map(d => {
+   255→                  const maxU = Math.max(...enrollmentTrend.map(e => e.users))
+   256→                  return (
+   257→                    <div key={d.month} className="flex-1 flex flex-col items-center gap-1">
+   258→                      <span className="text-xs font-medium text-emerald-700">{(d.users / 1000).toFixed(1)}k</span>
+   259→                      <div className="w-full bg-gray-100 rounded-t-md relative" style={{ height: `${(d.users / maxU) * 100}%` }}>
+   260→                        <div className="absolute inset-0 bg-emerald-500 rounded-t-md" />
+   261→                      </div>
+   262→                      <span className="text-xs text-muted-foreground">{d.month}</span>
+   263→                    </div>
+   264→                  )
+   265→                })}
+   266→              </div>
+   267→            </CardContent>
+   268→          </Card>
+   269→        </div>
+   270→
+   271→        <Card>
+   272→          <CardHeader><CardTitle className="text-base">Revenue Trend (₹)</CardTitle></CardHeader>
+   273→          <CardContent>
+   274→            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+   275→              {revenueTrend.map((d, i) => (
+   276→                <div key={d.month} className="p-3 rounded-lg bg-muted/50 text-center">
+   277→                  <p className="text-xs text-muted-foreground">{d.month}</p>
+   278→                  <p className="text-lg font-bold text-teal-700">₹{(d.revenue / 1000).toFixed(0)}K</p>
+   279→                  {i > 0 && <div className="flex items-center justify-center gap-1 mt-1">
+   280→                    <TrendingUp className="h-3 w-3 text-emerald-500" />
+   281→                    <span className="text-xs text-emerald-600">+{Math.round(((d.revenue - revenueTrend[i - 1].revenue) / revenueTrend[i - 1].revenue) * 100)}%</span>
+   282→                  </div>}
+   283→                </div>
+   284→              ))}
+   285→            </div>
+   286→          </CardContent>
+   287→        </Card>
+   288→
+   289→        <div className="grid md:grid-cols-2 gap-4">
+   290→          <Card>
+   291→            <CardHeader><CardTitle className="text-base">Pending Actions</CardTitle></CardHeader>
+   292→            <CardContent className="space-y-3">
+   293→              {[
+   294→                { label: 'Verifications Pending', value: verificationItems.filter(v => v.status === 'pending').length, action: 'Review', tab: 'verification', icon: ShieldCheck, color: 'text-amber-600' },
+   295→                { label: 'Courses Awaiting Approval', value: courses.filter(c => c.status === 'pending').length, action: 'Review', tab: 'courses', icon: BookOpen, color: 'text-teal-600' },
+   296→                { label: 'Payouts to Process', value: mockPayouts.filter(p => p.status === 'pending').length, action: 'Process', tab: 'finance', icon: CreditCard, color: 'text-emerald-600' },
+   297→                { label: 'Reported Courses', value: courses.filter(c => c.reports > 0).length, action: 'Review', tab: 'courses', icon: AlertTriangle, color: 'text-red-600' },
+   298→              ].map(a => (
+   299→                <div key={a.label} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+   300→                  <div className="flex items-center gap-3">
+   301→                    <a.icon className={`h-5 w-5 ${a.color}`} />
+   302→                    <div><p className="text-sm font-medium">{a.label}</p><p className="text-xs text-muted-foreground">{a.value} item{a.value !== 1 ? 's' : ''}</p></div>
+   303→                  </div>
+   304→                  <Button size="sm" variant="outline" onClick={() => useAppStore.getState().setCurrentTab(a.tab)}>{a.action}</Button>
+   305→                </div>
+   306→              ))}
+   307→            </CardContent>
+   308→          </Card>
+   309→          <Card>
+   310→            <CardHeader><CardTitle className="text-base">System Health</CardTitle></CardHeader>
+   311→            <CardContent className="space-y-3">
+   312→              {[
+   313→                { label: 'API Response Time', value: '45ms', ok: true },
+   314→                { label: 'Uptime', value: '99.98%', ok: true },
+   315→                { label: 'Active Connections', value: '1,240', ok: true },
+   316→                { label: 'Error Rate', value: '0.02%', ok: true },
+   317→                { label: 'Database Size', value: '2.4 GB', ok: true },
+   318→                { label: 'CDN Cache Hit', value: '94.5%', ok: true },
+   319→              ].map(h => (
+   320→                <div key={h.label} className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+   321→                  <span className="text-sm">{h.label}</span>
+   322→                  <div className="flex items-center gap-2"><span className="text-sm font-medium">{h.value}</span><div className={`h-2 w-2 rounded-full ${h.ok ? 'bg-emerald-500' : 'bg-red-500'}`} /></div>
+   323→                </div>
+   324→              ))}
+   325→            </CardContent>
+   326→          </Card>
+   327→        </div>
+   328→      </div>
+   329→    )
+   330→  }
+   331→
+   332→  // ─── Tab: Users ─────────────────────────────────────────────────────────────
+   333→  if (currentTab === 'users') {
+   334→    if (currentScreen === 'detail') {
+   335→      const user = users.find(u => u.id === screenParams?.userId) || users[0]
+   336→      return (
+   337→        <div className="space-y-6">
+   338→          <div className="flex items-center gap-3">
+   339→            <Button variant="ghost" size="icon" onClick={() => nav('')}><ArrowLeft className="h-4 w-4" /></Button>
+   340→            <h2 className="text-2xl font-bold">User Details</h2>
+   341→          </div>
+   342→          <Card>
+   343→            <CardContent className="p-6">
+   344→              <div className="flex items-start gap-4 mb-4">
+   345→                <Avatar className="h-16 w-16"><AvatarFallback className={`${roleColor[user.role]?.split(' ')[0] || 'bg-gray-100'} ${(roleColor[user.role]?.split(' ')[1] || 'text-gray-700')} text-2xl`}>{user.name.charAt(0)}</AvatarFallback></Avatar>
+   346→                <div className="flex-1">
+   347→                  <p className="text-xl font-bold">{user.name}</p>
+   348→                  <p className="text-sm text-muted-foreground">{user.email}</p>
+   349→                  <p className="text-sm text-muted-foreground">{user.phone}</p>
+   350→                  <div className="flex flex-wrap items-center gap-2 mt-2">
+   351→                    <Badge className={`${roleColor[user.role] || ''} capitalize`}>{user.role}</Badge>
+   352→                    <Badge className={`${statusColor[user.status] || ''} capitalize`}>{user.status}</Badge>
+   353→                    {user.verified && <Badge className="bg-emerald-100 text-emerald-700"><CheckCircle className="h-3 w-3 mr-1" />Verified</Badge>}
+   354→                  </div>
+   355→                </div>
+   356→              </div>
+   357→              <Separator className="my-4" />
+   358→              <div className="grid md:grid-cols-2 gap-3 text-sm">
+   359→                <div className="flex justify-between p-2 bg-muted/50 rounded"><span className="text-muted-foreground">User ID</span><span className="font-mono text-xs">{user.id}</span></div>
+   360→                <div className="flex justify-between p-2 bg-muted/50 rounded"><span className="text-muted-foreground">Joined</span><span>{fmtDate(user.joined)}</span></div>
+   361→                <div className="flex justify-between p-2 bg-muted/50 rounded"><span className="text-muted-foreground">Email</span><span>{user.email}</span></div>
+   362→                <div className="flex justify-between p-2 bg-muted/50 rounded"><span className="text-muted-foreground">Phone</span><span>{user.phone}</span></div>
+   363→              </div>
+   364→              <Separator className="my-4" />
+   365→              <div className="flex flex-wrap gap-3">
+   366→                {user.status === 'active' ? (
+   367→                  <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => {
+   368→                    setUsers(prev => prev.map(u => u.id === user.id ? { ...u, status: 'suspended' } : u))
+   369→                    toast({ title: 'User Suspended', description: `${user.name} has been suspended.`, variant: 'destructive' })
+   370→                  }}><Ban className="h-4 w-4 mr-2" />Suspend</Button>
+   371→                ) : (
+   372→                  <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => {
+   373→                    setUsers(prev => prev.map(u => u.id === user.id ? { ...u, status: 'active' } : u))
+   374→                    toast({ title: 'User Activated', description: `${user.name} has been activated.` })
+   375→                  }}><UserCheck className="h-4 w-4 mr-2" />Activate</Button>
+   376→                )}
+   377→                <Button variant="outline" onClick={() => setRoleDialog({ open: true, userId: user.id, newRole: user.role })}><Pencil className="h-4 w-4 mr-2" />Edit Role</Button>
+   378→                <Button variant="outline" onClick={() => setNotifyDialog({ open: true, userId: user.id, message: '' })}><Send className="h-4 w-4 mr-2" />Send Notification</Button>
+   379→              </div>
+   380→            </CardContent>
+   381→          </Card>
+   382→
+   383→          <Dialog open={roleDialog.open} onOpenChange={o => setRoleDialog(p => ({ ...p, open: o }))}>
+   384→            <DialogContent>
+   385→              <DialogHeader><DialogTitle>Change User Role</DialogTitle></DialogHeader>
+   386→              <div className="space-y-4 py-2">
+   387→                <p className="text-sm text-muted-foreground">Change role for <strong>{user.name}</strong></p>
+   388→                <Select value={roleDialog.newRole} onValueChange={v => setRoleDialog(p => ({ ...p, newRole: v }))}>
+   389→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   390→                  <SelectContent>
+   391→                    <SelectItem value="student">Student</SelectItem><SelectItem value="teacher">Teacher</SelectItem>
+   392→                    <SelectItem value="parent">Parent</SelectItem><SelectItem value="institute">Institute</SelectItem>
+   393→                  </SelectContent>
+   394→                </Select>
+   395→              </div>
+   396→              <DialogFooter>
+   397→                <Button variant="outline" onClick={() => setRoleDialog(p => ({ ...p, open: false }))}>Cancel</Button>
+   398→                <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => {
+   399→                  setUsers(prev => prev.map(u => u.id === roleDialog.userId ? { ...u, role: roleDialog.newRole } : u))
+   400→                  setRoleDialog(p => ({ ...p, open: false }))
+   401→                  toast({ title: 'Role Updated', description: `${user.name}'s role changed to ${roleDialog.newRole}.` })
+   402→                }}>Update Role</Button>
+   403→              </DialogFooter>
+   404→            </DialogContent>
+   405→          </Dialog>
+   406→
+   407→          <Dialog open={notifyDialog.open} onOpenChange={o => setNotifyDialog(p => ({ ...p, open: o }))}>
+   408→            <DialogContent>
+   409→              <DialogHeader><DialogTitle>Send Notification</DialogTitle></DialogHeader>
+   410→              <div className="space-y-4 py-2">
+   411→                <p className="text-sm text-muted-foreground">Send notification to <strong>{user.name}</strong></p>
+   412→                <Textarea placeholder="Type your message..." value={notifyDialog.message} onChange={e => setNotifyDialog(p => ({ ...p, message: e.target.value }))} />
+   413→              </div>
+   414→              <DialogFooter>
+   415→                <Button variant="outline" onClick={() => setNotifyDialog(p => ({ ...p, open: false }))}>Cancel</Button>
+   416→                <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => {
+   417→                  setNotifyDialog(p => ({ ...p, open: false }))
+   418→                  toast({ title: 'Notification Sent', description: `Message sent to ${user.name}.` })
+   419→                }}><Send className="h-4 w-4 mr-2" />Send</Button>
+   420→              </DialogFooter>
+   421→            </DialogContent>
+   422→          </Dialog>
+   423→        </div>
+   424→      )
+   425→    }
+   426→
+   427→    const filteredUsers = users.filter(u => {
+   428→      const ms = u.name.toLowerCase().includes(userSearch.toLowerCase()) || u.email.toLowerCase().includes(userSearch.toLowerCase())
+   429→      const mr = roleFilter === 'all' || u.role === roleFilter
+   430→      return ms && mr
+   431→    })
+   432→
+   433→    return (
+   434→      <div className="space-y-6">
+   435→        <div className="flex items-center justify-between">
+   436→          <h2 className="text-2xl font-bold">Users</h2>
+   437→          <Badge variant="secondary">{users.length} total</Badge>
+   438→        </div>
+   439→        <div className="flex flex-col sm:flex-row gap-3">
+   440→          <div className="relative flex-1">
+   441→            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+   442→            <Input placeholder="Search by name or email..." className="pl-8" value={userSearch} onChange={e => setUserSearch(e.target.value)} />
+   443→          </div>
+   444→          <Select value={roleFilter} onValueChange={setRoleFilter}>
+   445→            <SelectTrigger className="w-40"><SelectValue placeholder="Filter by role" /></SelectTrigger>
+   446→            <SelectContent>
+   447→              <SelectItem value="all">All Roles</SelectItem><SelectItem value="student">Student</SelectItem>
+   448→              <SelectItem value="teacher">Teacher</SelectItem><SelectItem value="parent">Parent</SelectItem>
+   449→              <SelectItem value="institute">Institute</SelectItem>
+   450→            </SelectContent>
+   451→          </Select>
+   452→        </div>
+   453→        <Card>
+   454→          <CardContent className="p-0">
+   455→            <div className="overflow-x-auto">
+   456→              <Table>
+   457→                <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Role</TableHead><TableHead>Status</TableHead><TableHead>Verified</TableHead><TableHead>Joined</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+   458→                <TableBody>
+   459→                  {filteredUsers.map(u => (
+   460→                    <TableRow key={u.id}>
+   461→                      <TableCell><div className="flex items-center gap-2"><Avatar className="h-7 w-7"><AvatarFallback className="text-xs">{u.name.charAt(0)}</AvatarFallback></Avatar><span className="font-medium whitespace-nowrap">{u.name}</span></div></TableCell>
+   462→                      <TableCell className="text-muted-foreground text-sm">{u.email}</TableCell>
+   463→                      <TableCell><Badge className={`${roleColor[u.role] || ''} capitalize text-xs`}>{u.role}</Badge></TableCell>
+   464→                      <TableCell><Badge className={`${statusColor[u.status] || ''} capitalize text-xs`}>{u.status}</Badge></TableCell>
+   465→                      <TableCell>{u.verified ? <CheckCircle className="h-4 w-4 text-emerald-500" /> : <XCircle className="h-4 w-4 text-red-400" />}</TableCell>
+   466→                      <TableCell className="text-muted-foreground text-sm">{fmtDate(u.joined)}</TableCell>
+   467→                      <TableCell><Button size="sm" variant="ghost" onClick={() => nav('detail', { userId: u.id })}><Eye className="h-4 w-4" /></Button></TableCell>
+   468→                    </TableRow>
+   469→                  ))}
+   470→                </TableBody>
+   471→              </Table>
+   472→            </div>
+   473→          </CardContent>
+   474→        </Card>
+   475→      </div>
+   476→    )
+   477→  }
+   478→
+   479→  // ─── Tab: Verification ──────────────────────────────────────────────────────
+   480→  if (currentTab === 'verification') {
+   481→    if (currentScreen === 'review') {
+   482→      const item = verificationItems.find(v => v.id === screenParams?.verificationId) || verificationItems[0]
+   483→      return (
+   484→        <div className="space-y-6">
+   485→          <div className="flex items-center gap-3">
+   486→            <Button variant="ghost" size="icon" onClick={() => nav('')}><ArrowLeft className="h-4 w-4" /></Button>
+   487→            <h2 className="text-2xl font-bold">Review: {item.name}</h2>
+   488→          </div>
+   489→          <Card>
+   490→            <CardContent className="p-6 space-y-4">
+   491→              <div className="flex items-center gap-3 mb-2">
+   492→                <Badge className={`${item.type === 'teacher' ? 'bg-teal-100 text-teal-700' : 'bg-purple-100 text-purple-700'} capitalize`}>{item.type}</Badge>
+   493→                <span className="text-sm text-muted-foreground">Submitted {fmtDate(item.submittedAt)}</span>
+   494→              </div>
+   495→              <div className="space-y-2">
+   496→                <p className="text-sm font-medium">Documents ({item.documents.length}):</p>
+   497→                {item.documents.map((doc, i) => (
+   498→                  <div key={i} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+   499→                    <div className="flex items-center gap-2"><FileText className="h-4 w-4 text-muted-foreground" /><span className="text-sm">{doc}</span></div>
+   500→                    <div className="flex gap-2">
+   501→                      <Button size="sm" variant="outline" onClick={() => toast({ title: 'Document Preview', description: `Previewing ${doc}...` })}><Eye className="h-4 w-4 mr-1" />View</Button>
+   502→                      <Button size="sm" variant="outline" onClick={() => toast({ title: 'Downloaded', description: `${doc} downloaded.` })}><Download className="h-4 w-4" /></Button>
+   503→                    </div>
+   504→                  </div>
+   505→                ))}
+   506→              </div>
+   507→              <div className="flex gap-3">
+   508→                <Button className="flex-1 bg-emerald-600 hover:bg-emerald-700" onClick={() => setVerifDialog({ open: true, type: 'approve', itemId: item.id, reason: '' })}><CheckCircle className="h-4 w-4 mr-2" />Approve</Button>
+   509→                <Button variant="outline" className="flex-1 text-red-600 border-red-200 hover:bg-red-50" onClick={() => setVerifDialog({ open: true, type: 'reject', itemId: item.id, reason: '' })}><XCircle className="h-4 w-4 mr-2" />Reject</Button>
+   510→              </div>
+   511→            </CardContent>
+   512→          </Card>
+   513→
+   514→          <Dialog open={verifDialog.open} onOpenChange={o => setVerifDialog(p => ({ ...p, open: o }))}>
+   515→            <DialogContent>
+   516→              <DialogHeader><DialogTitle>{verifDialog.type === 'approve' ? 'Approve Verification' : 'Reject Verification'}</DialogTitle></DialogHeader>
+   517→              <div className="space-y-4 py-2">
+   518→                <p className="text-sm text-muted-foreground">{verifDialog.type === 'approve' ? 'Confirm approval of this verification request.' : 'Please provide a reason for rejection.'}</p>
+   519→                <Textarea placeholder={verifDialog.type === 'approve' ? 'Optional notes...' : 'Reason for rejection (required)...'} value={verifDialog.reason} onChange={e => setVerifDialog(p => ({ ...p, reason: e.target.value }))} />
+   520→              </div>
+   521→              <DialogFooter>
+   522→                <Button variant="outline" onClick={() => setVerifDialog(p => ({ ...p, open: false }))}>Cancel</Button>
+   523→                <Button className={verifDialog.type === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'} onClick={() => {
+   524→                  if (verifDialog.type === 'reject' && !verifDialog.reason.trim()) {
+   525→                    toast({ title: 'Reason Required', description: 'Please provide a reason for rejection.', variant: 'destructive' })
+   526→                    return
+   527→                  }
+   528→                  setVerificationItems(prev => prev.filter(v => v.id !== verifDialog.itemId))
+   529→                  setVerifDialog(p => ({ ...p, open: false }))
+   530→                  toast({ title: verifDialog.type === 'approve' ? 'Approved' : 'Rejected', description: `Verification ${verifDialog.type === 'approve' ? 'approved' : 'rejected'} successfully.` })
+   531→                }}>{verifDialog.type === 'approve' ? 'Confirm Approval' : 'Confirm Rejection'}</Button>
+   532→              </DialogFooter>
+   533→            </DialogContent>
+   534→          </Dialog>
+   535→        </div>
+   536→      )
+   537→    }
+   538→
+   539→    const pendingItems = verificationItems.filter(v => v.status === 'pending')
+   540→    return (
+   541→      <div className="space-y-6">
+   542→        <h2 className="text-2xl font-bold">Verification</h2>
+   543→        <Tabs value={verifTab} onValueChange={setVerifTab}>
+   544→          <TabsList><TabsTrigger value="pending">Pending ({pendingItems.length})</TabsTrigger><TabsTrigger value="history">History</TabsTrigger></TabsList>
+   545→          <TabsContent value="pending" className="mt-4 space-y-3">
+   546→            {pendingItems.length === 0 ? (
+   547→              <Card><CardContent className="p-8 text-center"><CheckCircle className="h-10 w-10 mx-auto text-emerald-500 mb-3" /><p className="text-muted-foreground">No pending verifications</p></CardContent></Card>
+   548→            ) : pendingItems.map(v => (
+   549→              <Card key={v.id} className="hover:shadow-md transition-shadow">
+   550→                <CardContent className="p-4 flex items-center justify-between flex-wrap gap-3">
+   551→                  <div className="flex items-center gap-3">
+   552→                    <Avatar className="h-10 w-10"><AvatarFallback className={v.type === 'teacher' ? 'bg-teal-100 text-teal-700' : 'bg-purple-100 text-purple-700'}>{v.name.charAt(0)}</AvatarFallback></Avatar>
+   553→                    <div>
+   554→                      <p className="font-semibold">{v.name}</p>
+   555→                      <p className="text-sm text-muted-foreground">{fmtDate(v.submittedAt)} · {v.documents.length} documents</p>
+   556→                    </div>
+   557→                  </div>
+   558→                  <div className="flex gap-2">
+   559→                    <Button size="sm" variant="outline" className="text-emerald-600 border-emerald-200 hover:bg-emerald-50" onClick={() => { setVerificationItems(prev => prev.filter(x => x.id !== v.id)); toast({ title: 'Approved', description: `${v.name} verified.` }) }}><CheckCircle className="h-4 w-4 mr-1" />Approve</Button>
+   560→                    <Button size="sm" variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => setVerifDialog({ open: true, type: 'reject', itemId: v.id, reason: '' })}><XCircle className="h-4 w-4 mr-1" />Reject</Button>
+   561→                    <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => nav('review', { verificationId: v.id })}>Review</Button>
+   562→                  </div>
+   563→                </CardContent>
+   564→              </Card>
+   565→            ))}
+   566→          </TabsContent>
+   567→          <TabsContent value="history" className="mt-4 space-y-3">
+   568→            {verificationHistory.map(v => (
+   569→              <Card key={v.id}>
+   570→                <CardContent className="p-4 flex items-center justify-between">
+   571→                  <div className="flex items-center gap-3">
+   572→                    <div className={`h-8 w-8 rounded-full flex items-center justify-center ${v.decision === 'approved' ? 'bg-emerald-100' : 'bg-red-100'}`}>
+   573→                      {v.decision === 'approved' ? <CheckCircle className="h-4 w-4 text-emerald-600" /> : <XCircle className="h-4 w-4 text-red-600" />}
+   574→                    </div>
+   575→                    <div>
+   576→                      <p className="font-medium">{v.name}</p>
+   577→                      <p className="text-xs text-muted-foreground">{v.type} · {fmtDate(v.decidedAt)} · by {v.by}{v.reason ? ` · Reason: ${v.reason}` : ''}</p>
+   578→                    </div>
+   579→                  </div>
+   580→                  <Badge className={v.decision === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}>{v.decision}</Badge>
+   581→                </CardContent>
+   582→              </Card>
+   583→            ))}
+   584→          </TabsContent>
+   585→        </Tabs>
+   586→
+   587→        <Dialog open={verifDialog.open} onOpenChange={o => setVerifDialog(p => ({ ...p, open: o }))}>
+   588→          <DialogContent>
+   589→            <DialogHeader><DialogTitle>Reject Verification</DialogTitle></DialogHeader>
+   590→            <div className="space-y-4 py-2">
+   591→              <p className="text-sm text-muted-foreground">Please provide a reason for rejection.</p>
+   592→              <Textarea placeholder="Reason for rejection (required)..." value={verifDialog.reason} onChange={e => setVerifDialog(p => ({ ...p, reason: e.target.value }))} />
+   593→            </div>
+   594→            <DialogFooter>
+   595→              <Button variant="outline" onClick={() => setVerifDialog(p => ({ ...p, open: false }))}>Cancel</Button>
+   596→              <Button className="bg-red-600 hover:bg-red-700" onClick={() => {
+   597→                if (!verifDialog.reason.trim()) { toast({ title: 'Reason Required', variant: 'destructive' }); return }
+   598→                setVerificationItems(prev => prev.filter(v => v.id !== verifDialog.itemId))
+   599→                setVerifDialog(p => ({ ...p, open: false }))
+   600→                toast({ title: 'Rejected', description: 'Verification rejected.' })
+   601→              }}>Confirm Rejection</Button>
+   602→            </DialogFooter>
+   603→          </DialogContent>
+   604→        </Dialog>
+   605→      </div>
+   606→    )
+   607→  }
+   608→
+   609→  // ─── Tab: Courses ───────────────────────────────────────────────────────────
+   610→  if (currentTab === 'courses') {
+   611→    return (
+   612→      <div className="space-y-6">
+   613→        <div className="flex items-center justify-between">
+   614→          <h2 className="text-2xl font-bold">Course Management</h2>
+   615→          <Badge variant="secondary">{courses.length} courses</Badge>
+   616→        </div>
+   617→
+   618→        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+   619→          {[
+   620→            { label: 'Published', value: courses.filter(c => c.status === 'published').length, color: 'text-emerald-600' },
+   621→            { label: 'Pending', value: courses.filter(c => c.status === 'pending').length, color: 'text-amber-600' },
+   622→            { label: 'Rejected', value: courses.filter(c => c.status === 'rejected').length, color: 'text-red-600' },
+   623→            { label: 'Featured', value: courses.filter(c => c.featured).length, color: 'text-teal-600' },
+   624→          ].map(s => (
+   625→            <Card key={s.label}><CardContent className="p-4 text-center"><p className={`text-2xl font-bold ${s.color}`}>{s.value}</p><p className="text-xs text-muted-foreground">{s.label}</p></CardContent></Card>
+   626→          ))}
+   627→        </div>
+   628→
+   629→        <Card>
+   630→          <CardContent className="p-0">
+   631→            <div className="overflow-x-auto">
+   632→              <Table>
+   633→                <TableHeader><TableRow><TableHead>Course</TableHead><TableHead>Teacher</TableHead><TableHead>Category</TableHead><TableHead>Students</TableHead><TableHead>Rating</TableHead><TableHead>Status</TableHead><TableHead>Featured</TableHead><TableHead>Reports</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
+   634→                <TableBody>
+   635→                  {courses.map(c => (
+   636→                    <TableRow key={c.id}>
+   637→                      <TableCell className="font-medium max-w-[200px] truncate">{c.title}</TableCell>
+   638→                      <TableCell className="text-sm">{c.teacher}</TableCell>
+   639→                      <TableCell><Badge variant="outline" className="text-xs">{c.category}</Badge></TableCell>
+   640→                      <TableCell>{c.students}</TableCell>
+   641→                      <TableCell>{c.rating > 0 ? <div className="flex items-center gap-1"><Star className="h-3.5 w-3.5 text-amber-500 fill-amber-400" />{c.rating}</div> : '-'}</TableCell>
+   642→                      <TableCell><Badge className={`${statusColor[c.status] || ''} capitalize text-xs`}>{c.status}</Badge></TableCell>
+   643→                      <TableCell>
+   644→                        <Button size="sm" variant="ghost" onClick={() => {
+   645→                          setCourses(prev => prev.map(x => x.id === c.id ? { ...x, featured: !x.featured } : x))
+   646→                          toast({ title: c.featured ? 'Unfeatured' : 'Featured', description: `${c.title} ${c.featured ? 'removed from' : 'added to'} featured.` })
+   647→                        }}>
+   648→                          <Star className={`h-4 w-4 ${c.featured ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`} />
+   649→                        </Button>
+   650→                      </TableCell>
+   651→                      <TableCell>{c.reports > 0 ? <Badge className="bg-red-100 text-red-700">{c.reports}</Badge> : <span className="text-xs text-muted-foreground">0</span>}</TableCell>
+   652→                      <TableCell>
+   653→                        <div className="flex gap-1">
+   654→                          {c.status === 'pending' && (
+   655→                            <>
+   656→                              <Button size="sm" variant="ghost" className="text-emerald-600" onClick={() => setCourseActionDialog({ open: true, type: 'approve', courseId: c.id, reason: '' })}><CheckCircle className="h-4 w-4" /></Button>
+   657→                              <Button size="sm" variant="ghost" className="text-red-600" onClick={() => setCourseActionDialog({ open: true, type: 'reject', courseId: c.id, reason: '' })}><XCircle className="h-4 w-4" /></Button>
+   658→                            </>
+   659→                          )}
+   660→                          {c.reports > 0 && <Button size="sm" variant="ghost" className="text-amber-600" onClick={() => toast({ title: 'Reports', description: `${c.reports} reports for "${c.title}"` })}><AlertTriangle className="h-4 w-4" /></Button>}
+   661→                        </div>
+   662→                      </TableCell>
+   663→                    </TableRow>
+   664→                  ))}
+   665→                </TableBody>
+   666→              </Table>
+   667→            </div>
+   668→          </CardContent>
+   669→        </Card>
+   670→
+   671→        <Card>
+   672→          <CardHeader><CardTitle className="text-base">Course Categories</CardTitle></CardHeader>
+   673→          <CardContent>
+   674→            <div className="flex flex-wrap gap-2">
+   675→              {courseCategories.map(cat => {
+   676→                const count = courses.filter(c => c.category === cat).length
+   677→                return <Badge key={cat} variant="outline" className="text-sm py-1 px-3">{cat} ({count})</Badge>
+   678→              })}
+   679→            </div>
+   680→          </CardContent>
+   681→        </Card>
+   682→
+   683→        <Dialog open={courseActionDialog.open} onOpenChange={o => setCourseActionDialog(p => ({ ...p, open: o }))}>
+   684→          <DialogContent>
+   685→            <DialogHeader><DialogTitle>{courseActionDialog.type === 'approve' ? 'Approve Course' : 'Reject Course'}</DialogTitle></DialogHeader>
+   686→            <div className="space-y-4 py-2">
+   687→              <p className="text-sm text-muted-foreground">{courseActionDialog.type === 'approve' ? 'Confirm approval of this course.' : 'Please provide a reason for rejection.'}</p>
+   688→              {courseActionDialog.type === 'reject' && <Textarea placeholder="Reason for rejection..." value={courseActionDialog.reason} onChange={e => setCourseActionDialog(p => ({ ...p, reason: e.target.value }))} />}
+   689→            </div>
+   690→            <DialogFooter>
+   691→              <Button variant="outline" onClick={() => setCourseActionDialog(p => ({ ...p, open: false }))}>Cancel</Button>
+   692→              <Button className={courseActionDialog.type === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'} onClick={() => {
+   693→                if (courseActionDialog.type === 'reject' && !courseActionDialog.reason.trim()) { toast({ title: 'Reason Required', variant: 'destructive' }); return }
+   694→                setCourses(prev => prev.map(c => c.id === courseActionDialog.courseId ? { ...c, status: courseActionDialog.type === 'approve' ? 'published' : 'rejected' } : c))
+   695→                setCourseActionDialog(p => ({ ...p, open: false }))
+   696→                toast({ title: courseActionDialog.type === 'approve' ? 'Course Approved' : 'Course Rejected' })
+   697→              }}>Confirm</Button>
+   698→            </DialogFooter>
+   699→          </DialogContent>
+   700→        </Dialog>
+   701→      </div>
+   702→    )
+   703→  }
+   704→
+   705→  // ─── Tab: Integrations ──────────────────────────────────────────────────────
+   706→  if (currentTab === 'integrations') {
+   707→    const categories = [...new Set(initialIntegrations.map(i => i.category))]
+   708→    return (
+   709→      <div className="space-y-6">
+   710→        <h2 className="text-2xl font-bold">Integrations</h2>
+   711→        {categories.map(cat => (
+   712→          <div key={cat}>
+   713→            <h3 className="text-sm font-semibold text-muted-foreground mb-3 flex items-center gap-2">
+   714→              <Plug className="h-4 w-4" />{cat}
+   715→            </h3>
+   716→            <div className="grid md:grid-cols-2 gap-4">
+   717→              {initialIntegrations.filter(i => i.category === cat).map(integ => (
+   718→                <Card key={integ.key}>
+   719→                  <CardContent className="p-4">
+   720→                    <div className="flex items-center justify-between mb-2">
+   721→                      <div>
+   722→                        <p className="font-semibold text-sm">{integ.name}</p>
+   723→                        <p className="text-xs text-muted-foreground">{integ.description}</p>
+   724→                      </div>
+   725→                      <Switch checked={integrationStates[integ.key]} onCheckedChange={v => {
+   726→                        setIntegrationStates(p => ({ ...p, [integ.key]: v }))
+   727→                        toast({ title: `${integ.name} ${v ? 'Enabled' : 'Disabled'}` })
+   728→                      }} />
+   729→                    </div>
+   730→                    {integrationStates[integ.key] && (
+   731→                      <div className="mt-3 pt-3 border-t space-y-2">
+   732→                        {integ.fields.map(f => (
+   733→                          <div key={f.label} className="space-y-1">
+   734→                            <Label className="text-xs">{f.label}</Label>
+   735→                            <Input placeholder={f.label} defaultValue={f.value} className="h-8 text-xs" />
+   736→                          </div>
+   737→                        ))}
+   738→                        <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 mt-2" onClick={() => toast({ title: 'Saved', description: `${integ.name} configuration saved.` })}>Save Configuration</Button>
+   739→                      </div>
+   740→                    )}
+   741→                  </CardContent>
+   742→                </Card>
+   743→              ))}
+   744→            </div>
+   745→          </div>
+   746→        ))}
+   747→      </div>
+   748→    )
+   749→  }
+   750→
+   751→  // ─── Tab: SaaS ──────────────────────────────────────────────────────────────
+   752→  if (currentTab === 'saas') {
+   753→    return (
+   754→      <div className="space-y-6">
+   755→        <div className="flex items-center justify-between">
+   756→          <h2 className="text-2xl font-bold">SaaS Management</h2>
+   757→          <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setPlanDialog({ open: true, plan: { id: '', name: '', price: 0, period: 'month', activeSubs: 0, features: [], color: 'border-gray-300' } })}><Plus className="h-4 w-4 mr-1" />Add Plan</Button>
+   758→        </div>
+   759→
+   760→        <div className="grid md:grid-cols-3 gap-4">
+   761→          {plans.map(plan => (
+   762→            <Card key={plan.id} className={`${plan.color} border-2`}>
+   763→              <CardHeader className="pb-2">
+   764→                <div className="flex items-center justify-between">
+   765→                  <CardTitle className="text-lg">{plan.name}</CardTitle>
+   766→                  {plan.name === 'Pro' && <Badge className="bg-emerald-100 text-emerald-700">Popular</Badge>}
+   767→                  {plan.name === 'Enterprise' && <Crown className="h-5 w-5 text-amber-500" />}
+   768→                </div>
+   769→                <div className="mt-2">
+   770→                  <span className="text-3xl font-bold">{plan.price === 0 ? 'Free' : `₹${plan.price.toLocaleString('en-IN')}`}</span>
+   771→                  {plan.price > 0 && <span className="text-sm text-muted-foreground">/{plan.period}</span>}
+   772→                </div>
+   773→              </CardHeader>
+   774→              <CardContent className="space-y-3">
+   775→                <p className="text-sm text-muted-foreground">{plan.activeSubs} active subscribers</p>
+   776→                <Separator />
+   777→                <div className="space-y-2">
+   778→                  {plan.features.map((f: string, i: number) => (
+   779→                    <div key={i} className="flex items-center gap-2 text-sm">
+   780→                      <CheckCircle className="h-4 w-4 text-emerald-500 flex-shrink-0" />
+   781→                      <span>{f}</span>
+   782→                    </div>
+   783→                  ))}
+   784→                </div>
+   785→                <Button variant="outline" className="w-full mt-3" onClick={() => setPlanDialog({ open: true, plan })}><Pencil className="h-4 w-4 mr-2" />Edit Plan</Button>
+   786→              </CardContent>
+   787→            </Card>
+   788→          ))}
+   789→        </div>
+   790→
+   791→        <div className="grid md:grid-cols-2 gap-4">
+   792→          <Card>
+   793→            <CardHeader><CardTitle className="text-base"><Percent className="h-4 w-4 inline mr-2" />Commission Settings</CardTitle></CardHeader>
+   794→            <CardContent className="space-y-3">
+   795→              <div className="space-y-2"><Label>Platform Commission (%)</Label><Input type="number" defaultValue="15" /></div>
+   796→              <div className="space-y-2"><Label>Teacher Revenue Share (%)</Label><Input type="number" defaultValue="70" /></div>
+   797→              <div className="space-y-2"><Label>Institute Revenue Share (%)</Label><Input type="number" defaultValue="60" /></div>
+   798→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => toast({ title: 'Commission Settings Saved' })}>Save Commission</Button>
+   799→            </CardContent>
+   800→          </Card>
+   801→          <Card>
+   802→            <CardHeader><CardTitle className="text-base"><Receipt className="h-4 w-4 inline mr-2" />Tax Settings</CardTitle></CardHeader>
+   803→            <CardContent className="space-y-3">
+   804→              <div className="space-y-2"><Label>GST Rate (%)</Label><Input type="number" defaultValue="18" /></div>
+   805→              <div className="space-y-2"><Label>GST Number</Label><Input placeholder="e.g. 27AABCU9603R1ZM" /></div>
+   806→              <div className="flex items-center justify-between"><Label>Tax Inclusive Pricing</Label><Switch defaultChecked /></div>
+   807→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => toast({ title: 'Tax Settings Saved' })}>Save Tax Settings</Button>
+   808→            </CardContent>
+   809→          </Card>
+   810→        </div>
+   811→
+   812→        <Card>
+   813→          <CardHeader><CardTitle className="text-base">Tenant Overview</CardTitle></CardHeader>
+   814→          <CardContent className="p-0">
+   815→            <Table>
+   816→              <TableHeader><TableRow><TableHead>Institute</TableHead><TableHead>Plan</TableHead><TableHead>Students</TableHead><TableHead>Teachers</TableHead><TableHead>Courses</TableHead><TableHead>Revenue</TableHead></TableRow></TableHeader>
+   817→              <TableBody>
+   818→                {[
+   819→                  { name: 'ABC Academy', plan: 'Pro', students: 180, teachers: 12, courses: 8, revenue: 45000 },
+   820→                  { name: 'XYZ School', plan: 'Enterprise', students: 520, teachers: 35, courses: 22, revenue: 125000 },
+   821→                  { name: 'Delhi Public School', plan: 'Pro', students: 350, teachers: 22, courses: 15, revenue: 82000 },
+   822→                  { name: 'Pune Institute', plan: 'Free', students: 32, teachers: 3, courses: 1, revenue: 5000 },
+   823→                ].map(t => (
+   824→                  <TableRow key={t.name}>
+   825→                    <TableCell className="font-medium">{t.name}</TableCell>
+   826→                    <TableCell><Badge className={t.plan === 'Enterprise' ? 'bg-teal-100 text-teal-700' : t.plan === 'Pro' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-700'}>{t.plan}</Badge></TableCell>
+   827→                    <TableCell>{t.students}</TableCell><TableCell>{t.teachers}</TableCell><TableCell>{t.courses}</TableCell>
+   828→                    <TableCell className="text-emerald-600 font-medium">{fmtINR(t.revenue)}</TableCell>
+   829→                  </TableRow>
+   830→                ))}
+   831→              </TableBody>
+   832→            </Table>
+   833→          </CardContent>
+   834→        </Card>
+   835→
+   836→        <Dialog open={planDialog.open} onOpenChange={o => setPlanDialog(p => ({ ...p, open: o }))}>
+   837→          <DialogContent>
+   838→            <DialogHeader><DialogTitle>{planDialog.plan?.id ? 'Edit Plan' : 'Create Plan'}</DialogTitle></DialogHeader>
+   839→            <div className="space-y-4 py-2">
+   840→              <div className="space-y-2"><Label>Plan Name</Label><Input defaultValue={planDialog.plan?.name || ''} /></div>
+   841→              <div className="grid grid-cols-2 gap-3">
+   842→                <div className="space-y-2"><Label>Price (₹)</Label><Input type="number" defaultValue={planDialog.plan?.price || 0} /></div>
+   843→                <div className="space-y-2"><Label>Billing Period</Label>
+   844→                  <Select defaultValue={planDialog.plan?.period || 'month'}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="month">Monthly</SelectItem><SelectItem value="year">Yearly</SelectItem></SelectContent></Select>
+   845→                </div>
+   846→              </div>
+   847→              <div className="space-y-2"><Label>Features (one per line)</Label><Textarea rows={5} defaultValue={planDialog.plan?.features?.join('\n') || ''} /></div>
+   848→            </div>
+   849→            <DialogFooter>
+   850→              <Button variant="outline" onClick={() => setPlanDialog(p => ({ ...p, open: false }))}>Cancel</Button>
+   851→              <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { setPlanDialog(p => ({ ...p, open: false })); toast({ title: planDialog.plan?.id ? 'Plan Updated' : 'Plan Created' }) }}>{planDialog.plan?.id ? 'Update' : 'Create'}</Button>
+   852→            </DialogFooter>
+   853→          </DialogContent>
+   854→        </Dialog>
+   855→      </div>
+   856→    )
+   857→  }
+   858→
+   859→  // ─── Tab: Finance ───────────────────────────────────────────────────────────
+   860→  if (currentTab === 'finance') {
+   861→    return (
+   862→      <div className="space-y-6">
+   863→        <h2 className="text-2xl font-bold">Finance</h2>
+   864→
+   865→        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   866→          {[
+   867→            { label: 'Total Revenue', value: '₹24.5L', icon: <DollarSign className="h-5 w-5" />, color: 'text-emerald-600 bg-emerald-50' },
+   868→            { label: 'Pending Payouts', value: '₹63.5K', icon: <CreditCard className="h-5 w-5" />, color: 'text-amber-600 bg-amber-50' },
+   869→            { label: 'Refund Requests', value: '1', icon: <RefreshCw className="h-5 w-5" />, color: 'text-red-600 bg-red-50' },
+   870→            { label: 'Commission Earned', value: '₹3.7L', icon: <Percent className="h-5 w-5" />, color: 'text-teal-600 bg-teal-50' },
+   871→          ].map(s => (
+   872→            <Card key={s.label}>
+   873→              <CardContent className="p-4 flex items-center gap-3">
+   874→                <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${s.color}`}>{s.icon}</div>
+   875→                <div><p className="text-2xl font-bold">{s.value}</p><p className="text-xs text-muted-foreground">{s.label}</p></div>
+   876→              </CardContent>
+   877→            </Card>
+   878→          ))}
+   879→        </div>
+   880→
+   881→        <Card>
+   882→          <CardHeader><CardTitle className="text-base">Payout Management</CardTitle></CardHeader>
+   883→          <CardContent className="p-0">
+   884→            <Table>
+   885→              <TableHeader><TableRow><TableHead>Institute</TableHead><TableHead>Amount</TableHead><TableHead>Requested</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+   886→              <TableBody>
+   887→                {mockPayouts.map(p => (
+   888→                  <TableRow key={p.id}>
+   889→                    <TableCell className="font-medium">{p.institute}</TableCell>
+   890→                    <TableCell className="font-medium">{fmtINR(p.amount)}</TableCell>
+   891→                    <TableCell className="text-sm">{fmtDate(p.requestedAt)}</TableCell>
+   892→                    <TableCell><Badge className={`${statusColor[p.status] || ''} capitalize text-xs`}>{p.status}</Badge></TableCell>
+   893→                    <TableCell>
+   894→                      {p.status === 'pending' && <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => toast({ title: 'Payout Processing', description: `${fmtINR(p.amount)} payout initiated for ${p.institute}.` })}>Process</Button>}
+   895→                      {p.status === 'processing' && <Button size="sm" variant="outline" onClick={() => toast({ title: 'Payout Completed', description: `Payout to ${p.institute} completed.` })}>Complete</Button>}
+   896→                      {p.status === 'completed' && <span className="text-xs text-muted-foreground">Done</span>}
+   897→                    </TableCell>
+   898→                  </TableRow>
+   899→                ))}
+   900→              </TableBody>
+   901→            </Table>
+   902→          </CardContent>
+   903→        </Card>
+   904→
+   905→        <Card>
+   906→          <CardHeader><CardTitle className="text-base">Transaction History</CardTitle></CardHeader>
+   907→          <CardContent className="p-0">
+   908→            <div className="overflow-x-auto">
+   909→              <Table>
+   910→                <TableHeader><TableRow><TableHead>User/Institute</TableHead><TableHead>Type</TableHead><TableHead>Amount</TableHead><TableHead>Method</TableHead><TableHead>Status</TableHead><TableHead>Date</TableHead></TableRow></TableHeader>
+   911→                <TableBody>
+   912→                  {mockTransactions.map(t => (
+   913→                    <TableRow key={t.id}>
+   914→                      <TableCell className="font-medium">{t.user}</TableCell>
+   915→                      <TableCell className="text-sm">{t.type}</TableCell>
+   916→                      <TableCell className={t.amount < 0 ? 'text-red-600 font-medium' : 'text-emerald-600 font-medium'}>{t.amount < 0 ? '-' : ''}{fmtINR(t.amount)}</TableCell>
+   917→                      <TableCell className="text-sm text-muted-foreground">{t.method}</TableCell>
+   918→                      <TableCell><Badge className={`${statusColor[t.status] || ''} capitalize text-xs`}>{t.status}</Badge></TableCell>
+   919→                      <TableCell className="text-sm text-muted-foreground">{fmtDate(t.date)}</TableCell>
+   920→                    </TableRow>
+   921→                  ))}
+   922→                </TableBody>
+   923→              </Table>
+   924→            </div>
+   925→          </CardContent>
+   926→        </Card>
+   927→
+   928→        <Card>
+   929→          <CardHeader><CardTitle className="text-base">Commission Settings</CardTitle></CardHeader>
+   930→          <CardContent className="space-y-3">
+   931→            <div className="grid md:grid-cols-3 gap-4">
+   932→              <div className="space-y-2"><Label>Platform Commission (%)</Label><Input type="number" defaultValue="15" /></div>
+   933→              <div className="space-y-2"><Label>Teacher Share (%)</Label><Input type="number" defaultValue="70" /></div>
+   934→              <div className="space-y-2"><Label>Institute Share (%)</Label><Input type="number" defaultValue="60" /></div>
+   935→            </div>
+   936→            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => toast({ title: 'Commission Settings Saved' })}><Save className="h-4 w-4 mr-2" />Save Commission</Button>
+   937→          </CardContent>
+   938→        </Card>
+   939→      </div>
+   940→    )
+   941→  }
+   942→
+   943→  // ─── Tab: Reports ───────────────────────────────────────────────────────────
+   944→  if (currentTab === 'reports') {
+   945→    const coursePopularity = [
+   946→      { name: 'Mathematics', enrolled: 340 }, { name: 'Computer Science', enrolled: 445 },
+   947→      { name: 'Physics', enrolled: 215 }, { name: 'Chemistry', enrolled: 280 },
+   948→      { name: 'English', enrolled: 128 }, { name: 'Biology', enrolled: 195 },
+   949→    ]
+   950→    return (
+   951→      <div className="space-y-6">
+   952→        <div className="flex items-center justify-between">
+   953→          <h2 className="text-2xl font-bold">Reports & Analytics</h2>
+   954→          <Button variant="outline" onClick={() => toast({ title: 'Report Exported', description: 'CSV file downloaded.' })}><Download className="h-4 w-4 mr-2" />Export Report</Button>
+   955→        </div>
+   956→
+   957→        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   958→          {[
+   959→            { label: 'User Growth', value: '+8.2%', icon: <TrendingUp className="h-5 w-5" />, color: 'text-emerald-600 bg-emerald-50' },
+   960→            { label: 'Monthly Revenue', value: '₹4.2L', icon: <DollarSign className="h-5 w-5" />, color: 'text-amber-600 bg-amber-50' },
+   961→            { label: 'Avg Rating', value: '4.6', icon: <Award className="h-5 w-5" />, color: 'text-teal-600 bg-teal-50' },
+   962→            { label: 'Completion Rate', value: '72%', icon: <BarChart3 className="h-5 w-5" />, color: 'text-purple-600 bg-purple-50' },
+   963→          ].map(s => (
+   964→            <Card key={s.label}><CardContent className="p-4 flex items-center gap-3"><div className={`h-10 w-10 rounded-lg flex items-center justify-center ${s.color}`}>{s.icon}</div><div><p className="text-xl font-bold">{s.value}</p><p className="text-xs text-muted-foreground">{s.label}</p></div></CardContent></Card>
+   965→          ))}
+   966→        </div>
+   967→
+   968→        <div className="grid lg:grid-cols-2 gap-4">
+   969→          <Card>
+   970→            <CardHeader><CardTitle className="text-base">Course Popularity</CardTitle></CardHeader>
+   971→            <CardContent className="space-y-3">
+   972→              {coursePopularity.map(c => {
+   973→                const maxE = Math.max(...coursePopularity.map(e => e.enrolled))
+   974→                return (
+   975→                  <div key={c.name} className="space-y-1">
+   976→                    <div className="flex items-center justify-between text-sm"><span className="font-medium">{c.name}</span><span className="text-muted-foreground">{c.enrolled} enrolled</span></div>
+   977→                    <div className="h-3 w-full bg-gray-100 rounded-full overflow-hidden"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${Math.round((c.enrolled / maxE) * 100)}%` }} /></div>
+   978→                  </div>
+   979→                )
+   980→              })}
+   981→            </CardContent>
+   982→          </Card>
+   983→          <Card>
+   984→            <CardHeader><CardTitle className="text-base">Teacher Performance</CardTitle></CardHeader>
+   985→            <CardContent className="space-y-3">
+   986→              {[
+   987→                { name: 'Dr. Meera Joshi', rating: 4.8, students: 45, courses: 3 },
+   988→                { name: 'Prof. Suresh Rao', rating: 4.5, students: 38, courses: 2 },
+   989→                { name: 'Mrs. Kavita Nair', rating: 4.7, students: 42, courses: 2 },
+   990→                { name: 'Dr. Rajeev Singh', rating: 4.3, students: 35, courses: 1 },
+   991→              ].map(t => (
+   992→                <div key={t.name} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+   993→                  <div><p className="text-sm font-medium">{t.name}</p><p className="text-xs text-muted-foreground">{t.students} students · {t.courses} courses</p></div>
+   994→                  <div className="flex items-center gap-1"><Star className="h-4 w-4 text-amber-500 fill-amber-400" /><span className="font-medium">{t.rating}</span></div>
+   995→                </div>
+   996→              ))}
+   997→            </CardContent>
+   998→          </Card>
+   999→        </div>
+  1000→
+  1001→        <Card>
+  1002→          <CardHeader><CardTitle className="text-base">Generate Reports</CardTitle></CardHeader>
+  1003→          <CardContent className="space-y-4">
+  1004→            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+  1005→              {[
+  1006→                { title: 'User Growth Report', desc: 'Monthly user registration trends', icon: <Users className="h-5 w-5 text-emerald-600" /> },
+  1007→                { title: 'Revenue Report', desc: 'Revenue breakdown by source', icon: <DollarSign className="h-5 w-5 text-amber-600" /> },
+  1008→                { title: 'Course Popularity', desc: 'Enrollment and completion stats', icon: <BookOpen className="h-5 w-5 text-teal-600" /> },
+  1009→                { title: 'Engagement Report', desc: 'User activity and session data', icon: <Activity className="h-5 w-5 text-purple-600" /> },
+  1010→                { title: 'Financial Summary', desc: 'P&L, commissions, payouts', icon: <Receipt className="h-5 w-5 text-red-600" /> },
+  1011→                { title: 'Teacher Analytics', desc: 'Performance and rating metrics', icon: <GraduationCap className="h-5 w-5 text-blue-600" /> },
+  1012→              ].map(r => (
+  1013→                <div key={r.title} className="p-4 border rounded-lg hover:shadow-md transition-shadow cursor-pointer" onClick={() => toast({ title: 'Report Generated', description: `${r.title} is being prepared for download.` })}>
+  1014→                  <div className="flex items-center gap-3 mb-2">{r.icon}<p className="font-medium text-sm">{r.title}</p></div>
+  1015→                  <p className="text-xs text-muted-foreground">{r.desc}</p>
+  1016→                </div>
+  1017→              ))}
+  1018→            </div>
+  1019→          </CardContent>
+  1020→        </Card>
+  1021→
+  1022→        <Card>
+  1023→          <CardHeader><CardTitle className="text-base">Scheduled Reports</CardTitle></CardHeader>
+  1024→          <CardContent className="space-y-3">
+  1025→            {[
+  1026→              { name: 'Weekly User Summary', frequency: 'Every Monday', format: 'CSV', enabled: true },
+  1027→              { name: 'Monthly Revenue Report', frequency: '1st of each month', format: 'PDF', enabled: true },
+  1028→              { name: 'Daily Engagement Stats', frequency: 'Every day at 9 AM', format: 'CSV', enabled: false },
+  1029→            ].map(sr => (
+  1030→              <div key={sr.name} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+  1031→                <div><p className="text-sm font-medium">{sr.name}</p><p className="text-xs text-muted-foreground">{sr.frequency} · {sr.format}</p></div>
+  1032→                <Switch defaultChecked={sr.enabled} onCheckedChange={() => toast({ title: `Report ${sr.enabled ? 'Disabled' : 'Enabled'}` })} />
+  1033→              </div>
+  1034→            ))}
+  1035→          </CardContent>
+  1036→        </Card>
+  1037→      </div>
+  1038→    )
+  1039→  }
+  1040→
+  1041→  // ─── Tab: Settings ──────────────────────────────────────────────────────────
+  1042→  if (currentTab === 'settings') {
+  1043→    return (
+  1044→      <div className="space-y-6">
+  1045→        <h2 className="text-2xl font-bold">Platform Settings</h2>
+  1046→
+  1047→        <Card>
+  1048→          <CardHeader><CardTitle className="text-base">General Settings</CardTitle></CardHeader>
+  1049→          <CardContent className="space-y-4">
+  1050→            <div className="grid md:grid-cols-2 gap-4">
+  1051→              <div className="space-y-2"><Label>Platform Name</Label><Input defaultValue="TeachUs Connect" /></div>
+  1052→              <div className="space-y-2"><Label>Support Email</Label><Input defaultValue="support@teachus.com" /></div>
+  1053→              <div className="space-y-2"><Label>Default Currency</Label>
+  1054→                <Select defaultValue="INR"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="INR">INR (₹)</SelectItem><SelectItem value="USD">USD ($)</SelectItem></SelectContent></Select>
+  1055→              </div>
+  1056→              <div className="space-y-2"><Label>Default Language</Label>
+  1057→                <Select defaultValue="en"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="en">English</SelectItem><SelectItem value="hi">Hindi</SelectItem></SelectContent></Select>
+  1058→              </div>
+  1059→            </div>
+  1060→            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => toast({ title: 'Settings Saved', description: 'Platform settings updated.' })}>Save Settings</Button>
+  1061→          </CardContent>
+  1062→        </Card>
+  1063→
+  1064→        <Card>
+  1065→          <CardHeader><CardTitle className="text-base"><Wrench className="h-4 w-4 inline mr-2" />Maintenance Mode</CardTitle></CardHeader>
+  1066→          <CardContent>
+  1067→            <div className="flex items-center justify-between">
+  1068→              <div><p className="text-sm font-medium">Enable Maintenance Mode</p><p className="text-xs text-muted-foreground">Temporarily disable access for all users except admins</p></div>
+  1069→              <Switch checked={maintenanceMode} onCheckedChange={v => { setMaintenanceMode(v); toast({ title: v ? 'Maintenance Mode Enabled' : 'Maintenance Mode Disabled', variant: v ? 'destructive' : 'default' }) }} />
+  1070→            </div>
+  1071→            {maintenanceMode && (
+  1072→              <Alert className="mt-3 border-amber-200 bg-amber-50"><AlertTriangle className="h-4 w-4 text-amber-600" /><AlertDescription className="text-amber-800">Maintenance mode is active. Only admins can access the platform.</AlertDescription></Alert>
+  1073→            )}
+  1074→          </CardContent>
+  1075→        </Card>
+  1076→
+  1077→        <Card>
+  1078→          <CardHeader><CardTitle className="text-base"><ToggleLeft className="h-4 w-4 inline mr-2" />Feature Flags</CardTitle></CardHeader>
+  1079→          <CardContent className="space-y-4">
+  1080→            {featureFlags.map(flag => {
+  1081→              const Icon = flag.icon
+  1082→              return (
+  1083→                <div key={flag.key} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+  1084→                  <div className="flex items-center gap-3">
+  1085→                    <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${flag.enabled ? 'bg-emerald-100 text-emerald-600' : 'bg-gray-100 text-gray-400'}`}><Icon className="h-4 w-4" /></div>
+  1086→                    <div><p className="text-sm font-medium">{flag.name}</p><p className="text-xs text-muted-foreground">{flag.description}</p></div>
+  1087→                  </div>
+  1088→                  <Switch checked={flag.enabled} onCheckedChange={v => {
+  1089→                    setFeatureFlags(prev => prev.map(f => f.key === flag.key ? { ...f, enabled: v } : f))
+  1090→                    toast({ title: `${flag.name} ${v ? 'Enabled' : 'Disabled'}` })
+  1091→                  }} />
+  1092→                </div>
+  1093→              )
+  1094→            })}
+  1095→          </CardContent>
+  1096→        </Card>
+  1097→
+  1098→        <Card>
+  1099→          <CardHeader><CardTitle className="text-base"><Mail className="h-4 w-4 inline mr-2" />Email Templates</CardTitle></CardHeader>
+  1100→          <CardContent className="space-y-3">
+  1101→            {['Welcome Email', 'Verification Approved', 'Fee Payment Confirmation', 'Fee Reminder', 'Password Reset', 'Course Enrollment'].map(t => (
+  1102→              <div key={t} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+  1103→                <div className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" /><span className="text-sm font-medium">{t}</span></div>
+  1104→                <Button size="sm" variant="outline" onClick={() => toast({ title: `Editing: ${t}`, description: 'Template editor would open here.' })}><Pencil className="h-4 w-4 mr-1" />Edit</Button>
+  1105→              </div>
+  1106→            ))}
+  1107→          </CardContent>
+  1108→        </Card>
+  1109→
+  1110→        <Card>
+  1111→          <CardHeader><CardTitle className="text-base"><FileText className="h-4 w-4 inline mr-2" />Audit Log</CardTitle></CardHeader>
+  1112→          <CardContent className="space-y-2">
+  1113→            {auditLogs.map(log => (
+  1114→              <div key={log.id} className="flex items-center justify-between p-2 bg-muted/50 rounded text-sm">
+  1115→                <div className="flex items-center gap-2"><Clock className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" /><span className="truncate">{log.action}</span></div>
+  1116→                <div className="flex items-center gap-3 text-xs text-muted-foreground flex-shrink-0"><span>by {log.by}</span><span>{log.time}</span></div>
+  1117→              </div>
+  1118→            ))}
+  1119→          </CardContent>
+  1120→        </Card>
+  1121→
+  1122→        <Card>
+  1123→          <CardHeader><CardTitle className="text-base"><Server className="h-4 w-4 inline mr-2" />System Health</CardTitle></CardHeader>
+  1124→          <CardContent>
+  1125→            <div className="grid sm:grid-cols-2 gap-3">
+  1126→              {[
+  1127→                { label: 'Server Status', value: 'Running', ok: true },
+  1128→                { label: 'Database', value: 'Connected', ok: true },
+  1129→                { label: 'Cache', value: 'Active', ok: true },
+  1130→                { label: 'Queue Workers', value: '3/3 Active', ok: true },
+  1131→                { label: 'Storage Used', value: '42%', ok: true },
+  1132→                { label: 'SSL Certificate', value: 'Valid (expires Dec 2026)', ok: true },
+  1133→              ].map(h => (
+  1134→                <div key={h.label} className="flex items-center justify-between p-2 bg-muted/50 rounded">
+  1135→                  <span className="text-sm">{h.label}</span>
+  1136→                  <div className="flex items-center gap-2"><span className="text-sm font-medium">{h.value}</span><div className={`h-2 w-2 rounded-full ${h.ok ? 'bg-emerald-500' : 'bg-red-500'}`} /></div>
+  1137→                </div>
+  1138→              ))}
+  1139→            </div>
+  1140→          </CardContent>
+  1141→        </Card>
+  1142→      </div>
+  1143→    )
+  1144→  }
+  1145→
+  1146→  // Fallback
+  1147→  return (
+  1148→    <div className="flex items-center justify-center min-h-[50vh]">
+  1149→      <div className="text-center"><Shield className="h-12 w-12 mx-auto text-muted-foreground mb-3" /><p className="text-muted-foreground">Select a tab to get started</p></div>
+  1150→    </div>
+  1151→  )
+  1152→}
+  1153→

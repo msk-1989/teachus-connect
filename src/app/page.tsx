@@ -17,7 +17,7 @@ const InstitutePortal = lazy(() => import('@/components/teachus/InstitutePortal'
 const AdminPortal = lazy(() => import('@/components/teachus/AdminPortal').then(m => ({ default: m.AdminPortal })))
 const OnboardingWizard = lazy(() => import('@/components/teachus/OnboardingWizard').then(m => ({ default: m.OnboardingWizard })))
 
-const commonViews = ['otp', 'forgot-password', 'reset-password', 'terms', 'privacy', 'refund-policy', 'community-guidelines', 'about', 'error']
+const commonViews = ['otp', 'phone-verification', 'forgot-password', 'reset-password', 'terms', 'privacy', 'refund-policy', 'community-guidelines', 'about', 'error']
 
 function LoadingFallback() {
   return (

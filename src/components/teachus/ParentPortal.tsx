@@ -255,7 +255,7 @@ export function ParentPortal() {
   const [linkInviteCode, setLinkInviteCode] = useState('')
   const [linkLoading, setLinkLoading] = useState(false)
   const [consentStates, setConsentStates] = useState<Record<string, boolean>>({ cs1: true, cs2: false, cs3: true, cs4: true })
-  const [notifPrefs, setNotifPrefs] = useState({ email: true, sms: false, push: true, fee: true, attendance: true, academic: true })
+  const [notifPrefs, setNotifPrefs] = useState({ email: true, sms: false, push: true, fee: true, attendance: true, academic: true, social: true, system: true })
   const [safetySettings, setSafetySettings] = useState(mockSafetySettings)
   const [absenceChildId, setAbsenceChildId] = useState('c1')
   const [absenceDate, setAbsenceDate] = useState('')
@@ -1389,19 +1389,18 @@ export function ParentPortal() {
           <Card>
             <CardHeader><CardTitle className="text-base"><BellRing className="h-4 w-4 inline mr-2" />Notification Preferences</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              {[
-                { key: 'email', label: 'Email Notifications' },
-                { key: 'sms', label: 'SMS Notifications' },
-                { key: 'push', label: 'Push Notifications' },
-                { key: 'fee', label: 'Fee Reminders' },
-                { key: 'attendance', label: 'Attendance Alerts' },
-                { key: 'academic', label: 'Academic Updates' },
-              ].map(item => (
-                <div key={item.key} className="flex items-center justify-between">
-                  <span className="text-sm">{item.label}</span>
-                  <Switch checked={notifPrefs[item.key as keyof typeof notifPrefs]} onCheckedChange={v => { setNotifPrefs(p => ({ ...p, [item.key]: v })); toast({ title: `${item.label} ${v ? 'enabled' : 'disabled'}` }) }} />
-                </div>
-              ))}
+              <div className="flex items-center justify-between"><div><p className="text-sm font-medium">Push Notifications</p><p className="text-xs text-muted-foreground">Master toggle for all push notifications</p></div><Switch checked={notifPrefs.push} onCheckedChange={v => { setNotifPrefs(p => ({ ...p, push: v, academic: v, fee: v, attendance: v, social: v, system: v })); toast({ title: `Push notifications ${v ? 'enabled' : 'disabled'}` }) }} /></div>
+              <Separator />
+              <div className="pl-4 space-y-3">
+                <div className="flex items-center justify-between"><div className="flex items-center gap-2"><div className="h-2 w-2 rounded-full bg-emerald-500" /><div><p className="text-sm">Academic Updates</p><p className="text-xs text-muted-foreground">Assignments, grades, results</p></div></div><Switch checked={notifPrefs.academic} onCheckedChange={v => { setNotifPrefs(p => ({ ...p, academic: v })); toast({ title: `Academic updates ${v ? 'enabled' : 'disabled'}` }) }} disabled={!notifPrefs.push} /></div>
+                <div className="flex items-center justify-between"><div className="flex items-center gap-2"><div className="h-2 w-2 rounded-full bg-amber-500" /><div><p className="text-sm">Payment Alerts</p><p className="text-xs text-muted-foreground">Fee reminders, payment confirmations</p></div></div><Switch checked={notifPrefs.fee} onCheckedChange={v => { setNotifPrefs(p => ({ ...p, fee: v })); toast({ title: `Payment alerts ${v ? 'enabled' : 'disabled'}` }) }} disabled={!notifPrefs.push} /></div>
+                <div className="flex items-center justify-between"><div className="flex items-center gap-2"><div className="h-2 w-2 rounded-full bg-cyan-500" /><div><p className="text-sm">Class Reminders</p><p className="text-xs text-muted-foreground">Live class starting, schedule changes</p></div></div><Switch checked={notifPrefs.attendance} onCheckedChange={v => { setNotifPrefs(p => ({ ...p, attendance: v })); toast({ title: `Class reminders ${v ? 'enabled' : 'disabled'}` }) }} disabled={!notifPrefs.push} /></div>
+                <div className="flex items-center justify-between"><div className="flex items-center gap-2"><div className="h-2 w-2 rounded-full bg-purple-500" /><div><p className="text-sm">Social</p><p className="text-xs text-muted-foreground">Messages, follows, mentions</p></div></div><Switch checked={notifPrefs.social} onCheckedChange={v => { setNotifPrefs(p => ({ ...p, social: v })); toast({ title: `Social notifications ${v ? 'enabled' : 'disabled'}` }) }} disabled={!notifPrefs.push} /></div>
+                <div className="flex items-center justify-between"><div className="flex items-center gap-2"><div className="h-2 w-2 rounded-full bg-gray-400" /><div><p className="text-sm">System</p><p className="text-xs text-muted-foreground">Maintenance, updates, security</p></div></div><Switch checked={notifPrefs.system} onCheckedChange={v => { setNotifPrefs(p => ({ ...p, system: v })); toast({ title: `System notifications ${v ? 'enabled' : 'disabled'}` }) }} disabled={!notifPrefs.push} /></div>
+              </div>
+              <Separator />
+              <div className="flex items-center justify-between"><div><p className="text-sm">Email Notifications</p><p className="text-xs text-muted-foreground">Receive updates via email</p></div><Switch checked={notifPrefs.email} onCheckedChange={v => { setNotifPrefs(p => ({ ...p, email: v })); toast({ title: `Email notifications ${v ? 'enabled' : 'disabled'}` }) }} /></div>
+              <div className="flex items-center justify-between"><div><p className="text-sm">SMS Notifications</p><p className="text-xs text-muted-foreground">Important alerts via SMS</p></div><Switch checked={notifPrefs.sms} onCheckedChange={v => { setNotifPrefs(p => ({ ...p, sms: v })); toast({ title: `SMS notifications ${v ? 'enabled' : 'disabled'}` }) }} /></div>
             </CardContent>
           </Card>
           <Card>

@@ -13,6 +13,7 @@ import { Separator } from '@/components/ui/separator'
 import { Checkbox } from '@/components/ui/checkbox'
 import { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator } from '@/components/ui/input-otp'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Switch } from '@/components/ui/switch'
 import {
   WifiOff,
   Server,
@@ -45,6 +46,9 @@ import {
   Handshake,
   Award,
   Building,
+  MessageSquare,
+  Bell,
+  MessageCircle,
 } from 'lucide-react'
 
 const fadeInUp = {
@@ -1130,6 +1134,318 @@ function ErrorScreen() {
   )
 }
 
+/* ───────────────────────────── PHONE VERIFICATION (Twilio) ───────────────────────────── */
+
+function PhoneVerificationScreen() {
+  const { navigate } = useAppStore()
+  const { toast } = useToast()
+  const [phoneStep, setPhoneStep] = useState<'input' | 'otp' | 'verified'>('input')
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const [countryCode, setCountryCode] = useState('+91')
+  const [otp, setOtp] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [verifying, setVerifying] = useState(false)
+  const [countdown, setCountdown] = useState(0)
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false)
+  const [smsPrefs, setSmsPrefs] = useState({
+    transactional: true,
+    promotional: false,
+    reminders: true,
+  })
+
+  useEffect(() => {
+    if (countdown <= 0) return
+    const timer = setTimeout(() => setCountdown(countdown - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [countdown])
+
+  const handleSendOtp = async () => {
+    if (!phoneNumber || phoneNumber.length < 10) {
+      toast({ title: 'Invalid Phone', description: 'Please enter a valid 10-digit phone number.', variant: 'destructive' })
+      return
+    }
+    setSending(true)
+    try {
+      const res = await fetch('/api/sms/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: `${countryCode}${phoneNumber}`, purpose: 'verification' }),
+      })
+      if (res.ok) {
+        setOtpSent(true)
+        setPhoneStep('otp')
+        setCountdown(30)
+        toast({ title: 'OTP Sent', description: `Verification code sent to ${countryCode} ${phoneNumber}` })
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Failed to send OTP. Please try again.', variant: 'destructive' })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const handleVerifyOtp = () => {
+    if (otp.length !== 6) {
+      toast({ title: 'Invalid OTP', description: 'Please enter a 6-digit code.', variant: 'destructive' })
+      return
+    }
+    setVerifying(true)
+    // Mock: any 6-digit code works
+    setTimeout(() => {
+      setVerifying(false)
+      setPhoneStep('verified')
+      toast({ title: 'Phone Verified!', description: 'Your phone number has been verified successfully.' })
+    }, 1500)
+  }
+
+  const handleResendOtp = async () => {
+    if (countdown > 0) return
+    try {
+      await fetch('/api/sms/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: `${countryCode}${phoneNumber}`, purpose: 'resend' }),
+      })
+      setCountdown(30)
+      toast({ title: 'OTP Resent', description: 'A new verification code has been sent.' })
+    } catch {
+      toast({ title: 'Error', description: 'Failed to resend OTP.', variant: 'destructive' })
+    }
+  }
+
+  const countryCodes = [
+    { code: '+91', flag: '🇮🇳', name: 'India' },
+    { code: '+1', flag: '🇺🇸', name: 'USA' },
+    { code: '+44', flag: '🇬🇧', name: 'UK' },
+    { code: '+971', flag: '🇦🇪', name: 'UAE' },
+    { code: '+65', flag: '🇸🇬', name: 'Singapore' },
+    { code: '+61', flag: '🇦🇺', name: 'Australia' },
+  ]
+
+  return (
+    <div className="min-h-screen flex flex-col relative overflow-hidden">
+      <div className="absolute inset-0 bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-50 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-background" />
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-200/30 rounded-full blur-3xl" />
+      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-teal-200/30 rounded-full blur-3xl" />
+
+      <div className="relative z-10 p-4 sm:p-6">
+        <Button
+          variant="ghost"
+          onClick={() => navigate('login')}
+          className="mb-4"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to Login
+        </Button>
+
+        <div className="flex items-center justify-center min-h-[80vh]">
+          <motion.div
+            initial="hidden"
+            animate="visible"
+            variants={fadeInUp}
+            className="max-w-md w-full"
+          >
+            <div className="text-center mb-8">
+              <div className="h-16 w-16 rounded-full bg-emerald-100 dark:bg-emerald-900/50 flex items-center justify-center mx-auto mb-4">
+                {phoneStep === 'verified' ? (
+                  <CheckCircle className="h-8 w-8 text-emerald-600" />
+                ) : (
+                  <Phone className="h-8 w-8 text-emerald-600" />
+                )}
+              </div>
+              <h1 className="text-2xl font-bold">
+                {phoneStep === 'input' && 'Verify Your Phone'}
+                {phoneStep === 'otp' && 'Enter OTP'}
+                {phoneStep === 'verified' && 'Phone Verified!'}
+              </h1>
+              <p className="text-muted-foreground mt-2 text-sm">
+                {phoneStep === 'input' && 'We\'ll send you a verification code via SMS (powered by Twilio)'}
+                {phoneStep === 'otp' && `Enter the 6-digit code sent to ${countryCode} ${phoneNumber}`}
+                {phoneStep === 'verified' && 'Your phone number has been successfully verified'}
+              </p>
+            </div>
+
+            <Card className="border-emerald-200 dark:border-emerald-800">
+              <CardContent className="p-6">
+                {phoneStep === 'input' && (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>Phone Number</Label>
+                      <div className="flex gap-2">
+                        <select
+                          value={countryCode}
+                          onChange={e => setCountryCode(e.target.value)}
+                          className="h-9 rounded-md border border-input bg-transparent px-2 text-sm w-24"
+                        >
+                          {countryCodes.map(cc => (
+                            <option key={cc.code} value={cc.code}>
+                              {cc.flag} {cc.code}
+                            </option>
+                          ))}
+                        </select>
+                        <Input
+                          placeholder="Enter phone number"
+                          value={phoneNumber}
+                          onChange={e => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                          className="flex-1 font-mono"
+                          type="tel"
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {countryCode === '+91' ? '10-digit mobile number (India)' : 'Enter your phone number'}
+                      </p>
+                    </div>
+
+                    <Button
+                      className="w-full bg-emerald-600 hover:bg-emerald-700"
+                      onClick={handleSendOtp}
+                      disabled={sending || phoneNumber.length < 10}
+                    >
+                      {sending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <MessageSquare className="h-4 w-4 mr-2" />}
+                      Send OTP via SMS
+                    </Button>
+
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground justify-center">
+                      <Shield className="h-3 w-3" />
+                      <span>Powered by Twilio • Your number is secure</span>
+                    </div>
+                  </div>
+                )}
+
+                {phoneStep === 'otp' && (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="text-center block">Verification Code</Label>
+                      <div className="flex justify-center">
+                        <InputOTP value={otp} onChange={setOtp} maxLength={6}>
+                          <InputOTPGroup>
+                            <InputOTPSlot index={0} />
+                            <InputOTPSlot index={1} />
+                            <InputOTPSlot index={2} />
+                          </InputOTPGroup>
+                          <InputOTPSeparator />
+                          <InputOTPGroup>
+                            <InputOTPSlot index={3} />
+                            <InputOTPSlot index={4} />
+                            <InputOTPSlot index={5} />
+                          </InputOTPGroup>
+                        </InputOTP>
+                      </div>
+                    </div>
+
+                    <Button
+                      className="w-full bg-emerald-600 hover:bg-emerald-700"
+                      onClick={handleVerifyOtp}
+                      disabled={verifying || otp.length !== 6}
+                    >
+                      {verifying ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Shield className="h-4 w-4 mr-2" />}
+                      Verify OTP
+                    </Button>
+
+                    <div className="text-center">
+                      {countdown > 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                          Resend OTP in <span className="font-semibold text-emerald-600">{countdown}s</span>
+                        </p>
+                      ) : (
+                        <Button variant="link" className="text-emerald-600 text-xs p-0 h-auto" onClick={handleResendOtp}>
+                          <RefreshCw className="h-3 w-3 mr-1" />
+                          Resend OTP
+                        </Button>
+                      )}
+                    </div>
+
+                    <Button
+                      variant="ghost"
+                      className="w-full text-xs"
+                      onClick={() => setPhoneStep('input')}
+                    >
+                      <ArrowLeft className="h-3 w-3 mr-1" />
+                      Change Phone Number
+                    </Button>
+                  </div>
+                )}
+
+                {phoneStep === 'verified' && (
+                  <div className="space-y-5">
+                    <div className="text-center space-y-2">
+                      <div className="h-12 w-12 rounded-full bg-emerald-100 dark:bg-emerald-900/50 flex items-center justify-center mx-auto">
+                        <CheckCircle className="h-6 w-6 text-emerald-600" />
+                      </div>
+                      <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                        {countryCode} {phoneNumber}
+                      </p>
+                    </div>
+
+                    <Separator />
+
+                    {/* WhatsApp Opt-in */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <MessageCircle className="h-4 w-4 text-emerald-600" />
+                          <div>
+                            <p className="text-sm font-medium">WhatsApp Notifications</p>
+                            <p className="text-xs text-muted-foreground">Receive updates on WhatsApp</p>
+                          </div>
+                        </div>
+                        <Switch checked={whatsappOptIn} onCheckedChange={setWhatsappOptIn} />
+                      </div>
+
+                      {whatsappOptIn && (
+                        <Alert className="bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800">
+                          <AlertDescription className="text-xs text-emerald-700 dark:text-emerald-400">
+                            WhatsApp messages will be sent via Twilio WhatsApp Business API. Standard messaging rates may apply.
+                          </AlertDescription>
+                        </Alert>
+                      )}
+                    </div>
+
+                    <Separator />
+
+                    {/* SMS Preferences */}
+                    <div className="space-y-3">
+                      <p className="text-sm font-medium flex items-center gap-2">
+                        <Bell className="h-4 w-4 text-muted-foreground" />
+                        SMS Preferences
+                      </p>
+                      {[
+                        { key: 'transactional' as const, label: 'Transactional SMS', desc: 'Payment confirmations, enrollment receipts' },
+                        { key: 'promotional' as const, label: 'Promotional SMS', desc: 'New courses, offers, discounts' },
+                        { key: 'reminders' as const, label: 'Reminders', desc: 'Class schedules, assignment deadlines' },
+                      ].map(pref => (
+                        <div key={pref.key} className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm">{pref.label}</p>
+                            <p className="text-xs text-muted-foreground">{pref.desc}</p>
+                          </div>
+                          <Checkbox
+                            checked={smsPrefs[pref.key]}
+                            onCheckedChange={v => setSmsPrefs(p => ({ ...p, [pref.key]: !!v }))}
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    <Button
+                      className="w-full bg-emerald-600 hover:bg-emerald-700"
+                      onClick={() => navigate('login')}
+                    >
+                      Continue to Login
+                      <ChevronRight className="h-4 w-4 ml-1" />
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /* ───────────────────────────── MAIN EXPORT ───────────────────────────── */
 
 export function CommonScreens() {
@@ -1138,6 +1454,8 @@ export function CommonScreens() {
   switch (currentView) {
     case 'otp':
       return <OTPVerificationScreen />
+    case 'phone-verification':
+      return <PhoneVerificationScreen />
     case 'forgot-password':
       return <ForgotPasswordScreen />
     case 'reset-password':

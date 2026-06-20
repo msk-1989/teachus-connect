@@ -12,6 +12,7 @@ import {
   FileText, Building, ToggleLeft, Crown, Percent, Receipt,
   Wrench, Plug, RefreshCw, Send, Ban, UserCheck, Save,
   Sparkles, Video, Languages, Moon, ShieldCheck,
+  CloudUpload, DownloadCloud, UploadCloud,
 } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -93,10 +94,13 @@ const courseCategories = ['Mathematics', 'Science', 'English', 'Hindi', 'History
 const initialIntegrations = [
   { key: 'razorpay', name: 'Razorpay', category: 'Payment Gateway', enabled: true, description: 'Indian payment gateway for UPI, cards & wallets', fields: [{ label: 'Key ID', value: 'rzp_live_xxxxx' }, { label: 'Key Secret', value: '••••••••' }] },
   { key: 'stripe', name: 'Stripe', category: 'Payment Gateway', enabled: false, description: 'International payment processing', fields: [{ label: 'Publishable Key', value: '' }, { label: 'Secret Key', value: '' }] },
+  { key: 'google-classroom', name: 'Google Classroom', category: 'Education', enabled: true, description: 'Sync courses, assignments & grades with Google Classroom', fields: [{ label: 'Client ID', value: '••••••••.apps.googleusercontent.com' }, { label: 'Client Secret', value: '••••••••' }] },
   { key: 'openai', name: 'OpenAI', category: 'AI Service', enabled: true, description: 'AI-powered content generation & chat', fields: [{ label: 'API Key', value: 'sk-••••••••' }, { label: 'Model', value: 'gpt-4' }] },
   { key: 'googleai', name: 'Google AI', category: 'AI Service', enabled: false, description: 'Gemini AI for recommendations', fields: [{ label: 'API Key', value: '' }] },
-  { key: 'msg247', name: 'MSG247', category: 'SMS Provider', enabled: true, description: 'Bulk SMS notifications for India', fields: [{ label: 'API Key', value: 'msg247_xxxxx' }, { label: 'Sender ID', value: 'TEACHUS' }] },
+  { key: 'twilio', name: 'Twilio', category: 'SMS Provider', enabled: true, description: 'SMS & WhatsApp notifications via Twilio', fields: [{ label: 'Account SID', value: 'AC••••••••' }, { label: 'Auth Token', value: '••••••••' }, { label: 'Phone Number', value: '+1 234 567 8900' }] },
+  { key: 'msg247', name: 'MSG247', category: 'SMS Provider', enabled: false, description: 'Bulk SMS notifications for India', fields: [{ label: 'API Key', value: '' }, { label: 'Sender ID', value: '' }] },
   { key: 'sendgrid', name: 'SendGrid', category: 'Email Provider', enabled: true, description: 'Transactional & marketing emails', fields: [{ label: 'API Key', value: 'SG.••••••••' }] },
+  { key: 'aws-s3', name: 'AWS S3', category: 'Cloud Storage', enabled: true, description: 'Cloud file storage for course materials', fields: [{ label: 'Bucket', value: 'teachus-uploads' }, { label: 'Region', value: 'ap-south-1' }, { label: 'Access Key', value: 'AKIA••••••••' }] },
 ]
 
 const initialPlans = [
@@ -704,17 +708,96 @@ export function AdminPortal() {
 
   // ─── Tab: Integrations ──────────────────────────────────────────────────────
   if (currentTab === 'integrations') {
-    const categories = [...new Set(initialIntegrations.map(i => i.category))]
+    const categories = [...new Set(initialIntegrations.filter(i => i.key !== 'google-classroom').map(i => i.category))]
     return (
       <div className="space-y-6">
         <h2 className="text-2xl font-bold">Integrations</h2>
+
+        {/* Google Classroom - Featured Integration */}
+        <Card className="border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50/50 to-teal-50/50 dark:from-emerald-950/10 dark:to-teal-950/10">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <GraduationCap className="h-5 w-5 text-emerald-600" />
+              Google Classroom
+              <Badge className="bg-emerald-100 text-emerald-700 border-0 ml-1">Connected</Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">Sync courses, assignments, and grades bidirectionally with Google Classroom.</p>
+
+            {/* Sync Status */}
+            <div className="flex items-center gap-4 p-3 bg-white/60 dark:bg-background/60 rounded-lg border">
+              <div className="flex items-center gap-2">
+                <div className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-sm font-medium">Sync Active</span>
+              </div>
+              <span className="text-xs text-muted-foreground">Last synced: {new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+            </div>
+
+            {/* Google Classroom Actions */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <Button
+                className="bg-emerald-600 hover:bg-emerald-700 h-auto py-3 flex-col gap-1"
+                onClick={() => {
+                  toast({ title: 'Sync Started', description: 'Syncing courses with Google Classroom...' })
+                  setTimeout(() => toast({ title: 'Sync Complete', description: '12 courses synced successfully' }), 2000)
+                }}
+              >
+                <RefreshCw className="h-4 w-4" />
+                <span className="text-xs">Sync Now</span>
+              </Button>
+              <Button
+                variant="outline"
+                className="h-auto py-3 flex-col gap-1 hover:bg-emerald-50 hover:border-emerald-200"
+                onClick={() => toast({ title: 'Import Started', description: 'Importing 8 classes from Google Classroom...' })}
+              >
+                <DownloadCloud className="h-4 w-4" />
+                <span className="text-xs">Import Classes</span>
+              </Button>
+              <Button
+                variant="outline"
+                className="h-auto py-3 flex-col gap-1 hover:bg-emerald-50 hover:border-emerald-200"
+                onClick={() => toast({ title: 'Export Started', description: 'Exporting grades to Google Classroom...' })}
+              >
+                <UploadCloud className="h-4 w-4" />
+                <span className="text-xs">Export Grades</span>
+              </Button>
+              <Button
+                variant="outline"
+                className="h-auto py-3 flex-col gap-1 hover:bg-emerald-50 hover:border-emerald-200"
+                onClick={() => toast({ title: 'Settings', description: 'Google Classroom sync settings' })}
+              >
+                <Sparkles className="h-4 w-4" />
+                <span className="text-xs">Configure</span>
+              </Button>
+            </div>
+
+            {/* Sync Statistics */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="text-center p-2 rounded-lg bg-white/50 dark:bg-background/50">
+                <p className="text-lg font-bold text-emerald-700 dark:text-emerald-400">12</p>
+                <p className="text-xs text-muted-foreground">Courses Synced</p>
+              </div>
+              <div className="text-center p-2 rounded-lg bg-white/50 dark:bg-background/50">
+                <p className="text-lg font-bold text-emerald-700 dark:text-emerald-400">48</p>
+                <p className="text-xs text-muted-foreground">Assignments</p>
+              </div>
+              <div className="text-center p-2 rounded-lg bg-white/50 dark:bg-background/50">
+                <p className="text-lg font-bold text-emerald-700 dark:text-emerald-400">352</p>
+                <p className="text-xs text-muted-foreground">Grades Exported</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Other Integrations by Category */}
         {categories.map(cat => (
           <div key={cat}>
             <h3 className="text-sm font-semibold text-muted-foreground mb-3 flex items-center gap-2">
               <Plug className="h-4 w-4" />{cat}
             </h3>
             <div className="grid md:grid-cols-2 gap-4">
-              {initialIntegrations.filter(i => i.category === cat).map(integ => (
+              {initialIntegrations.filter(i => i.category === cat && i.key !== 'google-classroom').map(integ => (
                 <Card key={integ.key}>
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-2">

@@ -23,7 +23,8 @@ import {
   AlertCircle, Eye, Edit, Trash2, UserPlus, BookMarked, Layers, Bell,
   Shield, FileText, XCircle, AlertTriangle, Star, Loader2, ArrowLeft,
   ChevronRight, Building, Palette, Globe, Mail, Phone, HelpCircle,
-  Crown, Zap, Database, MapPin, Download, ArrowUpRight, Receipt
+  Crown, Zap, Database, MapPin, Download, ArrowUpRight, Receipt,
+  Cloud, CloudUpload, HardDrive, X, Check, Image as ImageIcon, Video as VideoIcon,
 } from 'lucide-react'
 import { useState, useMemo } from 'react'
 
@@ -124,6 +125,260 @@ function formatDate(d: string) {
   return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+// ═════════════════════════════════════════════════════════════════════════════
+// INSTITUTE STORAGE SCREEN (AWS S3)
+// ═════════════════════════════════════════════════════════════════════════════
+
+interface S3File {
+  id: string
+  name: string
+  size: number
+  type: string
+  uploadedBy: string
+  uploadedAt: string
+  url: string
+}
+
+const mockS3Files: S3File[] = [
+  { id: 'f1', name: 'math-ch1-intro.mp4', size: 156000000, type: 'video/mp4', uploadedBy: 'Dr. Meera Joshi', uploadedAt: '2025-03-01', url: 'https://teachus.s3.amazonaws.com/uploads/1709280000_math-ch1-intro.mp4' },
+  { id: 'f2', name: 'physics-notes.pdf', size: 2400000, type: 'application/pdf', uploadedBy: 'Dr. Rajeev Singh', uploadedAt: '2025-03-02', url: 'https://teachus.s3.amazonaws.com/uploads/1709366400_physics-notes.pdf' },
+  { id: 'f3', name: 'chemistry-lab.jpg', size: 3500000, type: 'image/jpeg', uploadedBy: 'Mrs. Kavita Nair', uploadedAt: '2025-03-03', url: 'https://teachus.s3.amazonaws.com/uploads/1709452800_chemistry-lab.jpg' },
+  { id: 'f4', name: 'english-grammar.pptx', size: 8900000, type: 'application/pptx', uploadedBy: 'Prof. Amit Verma', uploadedAt: '2025-03-04', url: 'https://teachus.s3.amazonaws.com/uploads/1709539200_english-grammar.pptx' },
+  { id: 'f5', name: 'cs-python-basics.mp4', size: 210000000, type: 'video/mp4', uploadedBy: 'Ms. Pooja Kapoor', uploadedAt: '2025-03-05', url: 'https://teachus.s3.amazonaws.com/uploads/1709625600_cs-python-basics.mp4' },
+  { id: 'f6', name: 'hindi-sahitya.pdf', size: 1800000, type: 'application/pdf', uploadedBy: 'Mr. Rajesh Sharma', uploadedAt: '2025-03-06', url: 'https://teachus.s3.amazonaws.com/uploads/1709712000_hindi-sahitya.pdf' },
+  { id: 'f7', name: 'biology-diagrams.png', size: 5600000, type: 'image/png', uploadedBy: 'Mrs. Kavita Nair', uploadedAt: '2025-03-07', url: 'https://teachus.s3.amazonaws.com/uploads/1709798400_biology-diagrams.png' },
+  { id: 'f8', name: 'history-timeline.pptx', size: 12000000, type: 'application/pptx', uploadedBy: 'Prof. Anita Das', uploadedAt: '2025-03-08', url: 'https://teachus.s3.amazonaws.com/uploads/1709884800_history-timeline.pptx' },
+]
+
+function InstituteStorageScreen({ onBack, toast }: { onBack: () => void; toast: (opts: any) => void }) {
+  const [files, setFiles] = useState<S3File[]>(mockS3Files)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [isDragOver, setIsDragOver] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({})
+
+  const totalStorage = 5 * 1024 * 1024 * 1024 // 5 GB
+  const usedStorage = files.reduce((acc, f) => acc + f.size, 0)
+  const usagePercent = (usedStorage / totalStorage) * 100
+
+  const filteredFiles = files.filter(f => f.name.toLowerCase().includes(searchQuery.toLowerCase()))
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
+  }
+
+  const formatStorageSize = (bytes: number) => {
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
+  }
+
+  const getFileIcon = (type: string) => {
+    if (type.startsWith('video')) return <VideoIcon className="h-4 w-4 text-red-500" />
+    if (type.includes('pdf')) return <FileText className="h-4 w-4 text-blue-500" />
+    if (type.startsWith('image')) return <ImageIcon className="h-4 w-4 text-emerald-500" />
+    if (type.includes('pptx') || type.includes('ppt')) return <BookOpen className="h-4 w-4 text-amber-500" />
+    return <FileText className="h-4 w-4 text-gray-500" />
+  }
+
+  const simulateUpload = (fileName: string, fileSize: number, fileType: string) => {
+    const fileId = `f_${Date.now()}`
+    const newFile: S3File = {
+      id: fileId,
+      name: fileName,
+      size: fileSize,
+      type: fileType,
+      uploadedBy: 'Admin',
+      uploadedAt: new Date().toISOString().split('T')[0],
+      url: `https://teachus.s3.amazonaws.com/uploads/${Date.now()}_${fileName}`,
+    }
+
+    // Simulate progress
+    let progress = 0
+    setUploadProgress(prev => ({ ...prev, [fileId]: 0 }))
+    const interval = setInterval(() => {
+      progress += Math.random() * 25 + 10
+      if (progress >= 100) {
+        clearInterval(interval)
+        setUploadProgress(prev => {
+          const next = { ...prev }
+          delete next[fileId]
+          return next
+        })
+        setFiles(prev => [...prev, newFile])
+        toast({ title: 'Upload Complete', description: `${fileName} uploaded to S3` })
+      } else {
+        setUploadProgress(prev => ({ ...prev, [fileId]: Math.min(progress, 99) }))
+      }
+    }, 400)
+  }
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileArr = e.target.files
+    if (!fileArr) return
+    Array.from(fileArr).forEach(file => simulateUpload(file.name, file.size, file.type))
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragOver(false)
+    const fileArr = e.dataTransfer.files
+    Array.from(fileArr).forEach(file => simulateUpload(file.name, file.size, file.type))
+  }
+
+  const handleDelete = (fileId: string) => {
+    setFiles(prev => prev.filter(f => f.id !== fileId))
+    toast({ title: 'File Deleted', description: 'File has been removed from S3' })
+  }
+
+  const uploadingFileIds = Object.keys(uploadProgress)
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="icon" onClick={onBack}><ArrowLeft className="h-4 w-4" /></Button>
+        <h2 className="text-2xl font-bold">Cloud Storage</h2>
+        <Badge variant="secondary" className="ml-2">AWS S3</Badge>
+      </div>
+
+      {/* AWS S3 Configuration */}
+      <Card>
+        <CardHeader><CardTitle className="text-base flex items-center gap-2"><Cloud className="h-4 w-4 text-emerald-600" />AWS S3 Configuration</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid md:grid-cols-2 gap-3">
+            <div className="space-y-1"><Label className="text-xs">Bucket Name</Label><Input defaultValue="teachus-uploads" className="h-8 text-sm" /></div>
+            <div className="space-y-1"><Label className="text-xs">Region</Label><Input defaultValue="ap-south-1 (Mumbai)" className="h-8 text-sm" /></div>
+            <div className="space-y-1"><Label className="text-xs">Access Key ID</Label><Input defaultValue="AKIA••••••••" className="h-8 text-sm font-mono" /></div>
+            <div className="space-y-1"><Label className="text-xs">Secret Access Key</Label><Input type="password" defaultValue="••••••••" className="h-8 text-sm font-mono" /></div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge className="bg-emerald-100 text-emerald-700 border-0"><CheckCircle className="h-3 w-3 mr-1" />Connected</Badge>
+            <span className="text-xs text-muted-foreground">Last verified: 2 hours ago</span>
+          </div>
+          <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => toast({ title: 'Configuration Saved', description: 'AWS S3 settings updated' })}>Save Configuration</Button>
+        </CardContent>
+      </Card>
+
+      {/* Storage Usage */}
+      <Card>
+        <CardHeader><CardTitle className="text-base flex items-center gap-2"><HardDrive className="h-4 w-4 text-emerald-600" />Storage Usage</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium">{formatStorageSize(usedStorage)} used</span>
+            <span className="text-muted-foreground">of {formatStorageSize(totalStorage)}</span>
+          </div>
+          <div className="relative h-4 bg-muted rounded-full overflow-hidden">
+            <div
+              className="absolute left-0 top-0 h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all"
+              style={{ width: `${Math.min(usagePercent, 100)}%` }}
+            />
+          </div>
+          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" />Used ({usagePercent.toFixed(1)}%)</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-muted" />Free ({(100 - usagePercent).toFixed(1)}%)</span>
+            <span>{files.length} files</span>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Upload Zone */}
+      <div
+        className={`border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer ${
+          isDragOver ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/20' : 'border-muted-foreground/25 hover:border-emerald-300'
+        }`}
+        onDragOver={e => { e.preventDefault(); setIsDragOver(true) }}
+        onDragLeave={() => setIsDragOver(false)}
+        onDrop={handleDrop}
+        onClick={() => document.getElementById('institute-file-upload')?.click()}
+      >
+        <input id="institute-file-upload" type="file" multiple className="hidden" onChange={handleFileSelect} />
+        <CloudUpload className="h-8 w-8 text-emerald-500 mx-auto mb-3" />
+        <p className="text-sm font-medium">Drag & drop files here to upload</p>
+        <p className="text-xs text-muted-foreground mt-1">or click to browse • Files will be stored on AWS S3</p>
+      </div>
+
+      {/* Upload Progress */}
+      {uploadingFileIds.length > 0 && (
+        <div className="space-y-2">
+          {uploadingFileIds.map(fid => (
+            <div key={fid} className="flex items-center gap-3 p-2 rounded-lg border bg-amber-50/50">
+              <CloudUpload className="h-4 w-4 text-amber-500 shrink-0" />
+              <div className="flex-1">
+                <p className="text-xs font-medium">Uploading...</p>
+                <Progress value={uploadProgress[fid]} className="h-1.5 mt-1" />
+              </div>
+              <span className="text-xs text-muted-foreground">{Math.round(uploadProgress[fid])}%</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* File Manager */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base">File Manager</CardTitle>
+            <div className="relative max-w-xs w-full">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                placeholder="Search files..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="h-8 text-sm pl-8"
+              />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>File</TableHead>
+                <TableHead>Size</TableHead>
+                <TableHead className="hidden md:table-cell">Uploaded By</TableHead>
+                <TableHead className="hidden md:table-cell">Date</TableHead>
+                <TableHead className="w-20">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredFiles.length === 0 ? (
+                <TableRow><TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">No files found</TableCell></TableRow>
+              ) : (
+                filteredFiles.map(file => (
+                  <TableRow key={file.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {getFileIcon(file.type)}
+                        <div>
+                          <p className="text-sm font-medium truncate max-w-[200px]">{file.name}</p>
+                          <p className="text-[10px] text-muted-foreground font-mono truncate max-w-[200px] hidden md:block">{file.url}</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm">{formatFileSize(file.size)}</TableCell>
+                    <TableCell className="text-sm hidden md:table-cell">{file.uploadedBy}</TableCell>
+                    <TableCell className="text-sm hidden md:table-cell">{file.uploadedAt}</TableCell>
+                    <TableCell>
+                      <div className="flex gap-1">
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => window.open(file.url, '_blank')}>
+                          <Download className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500" onClick={() => handleDelete(file.id)}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
 // ─── Institute Portal ─────────────────────────────────────────────────────────
 
 export function InstitutePortal() {
@@ -141,7 +396,7 @@ export function InstitutePortal() {
   const [createBatchOpen, setCreateBatchOpen] = useState(false)
   const [academicSubTab, setAcademicSubTab] = useState('courses')
   const [docUploaded, setDocUploaded] = useState<Record<string, boolean>>({})
-  const [notifPrefs, setNotifPrefs] = useState({ enrollment: true, fee: true, attendance: true, academic: true, email: true, sms: false })
+  const [notifPrefs, setNotifPrefs] = useState({ enrollment: true, fee: true, attendance: true, academic: true, email: true, sms: false, push: true, social: true, system: true })
   const [brandingColors, setBrandingColors] = useState({ primary: '#10b981', secondary: '#14b8a6' })
 
   // Form states
@@ -1141,19 +1396,33 @@ export function InstitutePortal() {
           </div>
           <Card>
             <CardContent className="space-y-1 p-6">
-              {[
-                { key: 'enrollment', label: 'New Enrollment Alerts', desc: 'Get notified when students enroll' },
-                { key: 'fee', label: 'Fee Collection Updates', desc: 'Track fee payments and reminders' },
-                { key: 'attendance', label: 'Attendance Alerts', desc: 'Low attendance notifications' },
-                { key: 'academic', label: 'Academic Updates', desc: 'Course and curriculum changes' },
-                { key: 'email', label: 'Email Notifications', desc: 'Receive updates via email' },
-                { key: 'sms', label: 'SMS Notifications', desc: 'Receive updates via SMS' },
-              ].map(item => (
-                <div key={item.key} className="flex items-center justify-between py-3 border-b last:border-0">
-                  <div><span className="text-sm font-medium">{item.label}</span><p className="text-xs text-muted-foreground">{item.desc}</p></div>
-                  <Switch checked={notifPrefs[item.key as keyof typeof notifPrefs]} onCheckedChange={v => setNotifPrefs(p => ({ ...p, [item.key]: v }))} />
-                </div>
-              ))}
+              <div className="flex items-center justify-between py-3 border-b">
+                <div><span className="text-sm font-medium">Push Notifications</span><p className="text-xs text-muted-foreground">Master toggle for all push notifications</p></div>
+                <Switch checked={notifPrefs.push} onCheckedChange={v => { setNotifPrefs(p => ({ ...p, push: v, enrollment: v, fee: v, attendance: v, academic: v, social: v, system: v })) }} />
+              </div>
+              <div className="pl-4 space-y-1">
+                {[
+                  { key: 'academic', label: 'Academic Updates', desc: 'Course and curriculum changes', color: 'bg-emerald-500' },
+                  { key: 'fee', label: 'Payment Alerts', desc: 'Fee collection updates and reminders', color: 'bg-amber-500' },
+                  { key: 'attendance', label: 'Class Reminders', desc: 'Low attendance and schedule changes', color: 'bg-cyan-500' },
+                  { key: 'enrollment', label: 'Enrollment Alerts', desc: 'New student enrollment notifications', color: 'bg-teal-500' },
+                  { key: 'social', label: 'Social', desc: 'Messages, follows, mentions', color: 'bg-purple-500' },
+                  { key: 'system', label: 'System', desc: 'Maintenance, updates, security', color: 'bg-gray-400' },
+                ].map(item => (
+                  <div key={item.key} className="flex items-center justify-between py-3 border-b last:border-0">
+                    <div className="flex items-center gap-2"><div className={`h-2 w-2 rounded-full ${item.color}`} /><div><span className="text-sm">{item.label}</span><p className="text-xs text-muted-foreground">{item.desc}</p></div></div>
+                    <Switch checked={notifPrefs[item.key as keyof typeof notifPrefs]} onCheckedChange={v => setNotifPrefs(p => ({ ...p, [item.key]: v }))} disabled={!notifPrefs.push} />
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between py-3 border-b">
+                <div><span className="text-sm">Email Notifications</span><p className="text-xs text-muted-foreground">Receive updates via email</p></div>
+                <Switch checked={notifPrefs.email} onCheckedChange={v => setNotifPrefs(p => ({ ...p, email: v }))} />
+              </div>
+              <div className="flex items-center justify-between py-3">
+                <div><span className="text-sm">SMS Notifications</span><p className="text-xs text-muted-foreground">Receive updates via SMS</p></div>
+                <Switch checked={notifPrefs.sms} onCheckedChange={v => setNotifPrefs(p => ({ ...p, sms: v }))} />
+              </div>
               <Button className="w-full bg-emerald-600 hover:bg-emerald-700 mt-4" onClick={() => toast({ title: 'Preferences Saved', description: 'Notification preferences updated' })}>Save Preferences</Button>
             </CardContent>
           </Card>
@@ -1186,6 +1455,10 @@ export function InstitutePortal() {
           ))}
         </div>
       )
+    }
+
+    if (currentScreen === 'storage') {
+      return <InstituteStorageScreen onBack={() => navigate('')} toast={toast} />
     }
 
     if (currentScreen === 'users') {
@@ -1246,11 +1519,12 @@ export function InstitutePortal() {
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           {[
             { label: 'Branding', icon: <Palette className="h-5 w-5" />, screen: 'branding' },
             { label: 'Notifications', icon: <Bell className="h-5 w-5" />, screen: 'notifications' },
             { label: 'Integrations', icon: <Globe className="h-5 w-5" />, screen: 'integrations' },
+            { label: 'Storage', icon: <Cloud className="h-5 w-5" />, screen: 'storage' },
             { label: 'Users', icon: <Users className="h-5 w-5" />, screen: 'users' },
           ].map(s => (
             <Button key={s.label} variant="outline" className="h-auto py-4 flex-col gap-2 hover:bg-emerald-50 hover:border-emerald-200 transition-colors" onClick={() => navigate(s.screen)}>

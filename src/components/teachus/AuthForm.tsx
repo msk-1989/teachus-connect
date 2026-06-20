@@ -850,7 +850,14 @@ export function AuthForm() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end">
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      className="text-sm text-emerald-600 hover:underline font-medium"
+                      onClick={() => navigate('phone-verification')}
+                    >
+                      Verify Phone
+                    </button>
                     <button
                       type="button"
                       className="text-sm text-emerald-600 hover:underline font-medium"
