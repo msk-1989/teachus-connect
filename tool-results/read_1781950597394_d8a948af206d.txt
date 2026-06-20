@@ -1,0 +1,594 @@
+     1→# TeachUs Connect - Work Log
+     2→
+     3→---
+     4→Task ID: 1
+     5→Agent: Main Orchestrator
+     6→Task: Explore existing project structure and setup
+     7→
+     8→Work Log:
+     9→- Explored project directory structure (Next.js 16 with App Router)
+    10→- Verified existing dependencies (React 19, Prisma, shadcn/ui, Zustand, TanStack Query, etc.)
+    11→- Read existing Prisma schema, layout, globals.css, Caddyfile
+    12→- Confirmed available shadcn/ui components
+    13→
+    14→Stage Summary:
+    15→- Project is a fresh Next.js 16 setup with all necessary dependencies
+    16→- 50+ shadcn/ui components available
+    17→- SQLite database configured at db/custom.db
+    18→- Single route constraint: only / route in src/app/page.tsx
+    19→
+    20→---
+    21→Task ID: 2
+    22→Agent: Main Orchestrator
+    23→Task: Design and implement Prisma database schema for all entities
+    24→
+    25→Work Log:
+    26→- Designed comprehensive schema for TeachUs Connect platform
+    27→- Created models: User, StudentProfile, TeacherProfile, ParentProfile, Institute, InstituteTeacher, InstituteStudent, Course, Subject, Chapter, Lesson, Enrollment, CourseReview, Assignment, AssignmentSubmission, QuizAttempt, Attendance, Batch, Fee, Payment, Payout, Message, Notification, DeviceToken, IntegrationSetting, AuditLog, LiveClass
+    28→- Pushed schema to SQLite database successfully
+    29→
+    30→Stage Summary:
+    31→- 28 database models covering all platform requirements
+    32→- Multi-tenant architecture via instituteId fields
+    33→- Role-based user system (student, teacher, parent, institute, admin)
+    34→- Complete course hierarchy: Course > Subject > Chapter > Lesson
+    35→- Payment and payout tracking
+    36→- Real-time messaging support
+    37→- Audit logging
+    38→
+    39→---
+    40→Task ID: 4
+    41→Agent: Chat Service Builder
+    42→Task: Create Socket.io based real-time chat mini-service
+    43→
+    44→Work Log:
+    45→- Created /home/z/my-project/mini-services/chat-service/ directory
+    46→- Created package.json with socket.io dependency and dev script (bun --hot index.ts)
+    47→- Created index.ts with full Socket.io server implementation on port 3003
+    48→- Implemented all required socket events:
+    49→  - Client→Server: authenticate, join-room, leave-room, send-message, typing, stop-typing, mark-read
+    50→  - Server→Client: receive-message, user-typing, user-stop-typing, user-online, user-offline, messages-read, room-joined, room-left
+    51→- In-memory state management: connected users map, user-sockets map (multi-device support), room-members map
+    52→- CORS enabled for all origins
+    53→- Graceful shutdown handling (SIGTERM, SIGINT)
+    54→- Installed dependencies with bun install (socket.io@4.8.3)
+    55→- Verified service starts correctly and Socket.io polling endpoint responds
+    56→
+    57→Stage Summary:
+    58→- Chat mini-service fully implemented in /home/z/my-project/mini-services/chat-service/
+    59→- Runs on port 3003 with Socket.io
+    60→- Supports room-based messaging, typing indicators, online status, read receipts
+    61→- Multi-device support (user can have multiple socket connections)
+    62→- Start with: cd mini-services/chat-service && bun run dev
+    63→- Frontend connection: io('/?XTransformPort=3003')
+    64→
+    65→---
+    66→Task ID: 3
+    67→Agent: Backend API Builder
+    68→Task: Build all API routes for TeachUs Connect platform
+    69→
+    70→Work Log:
+    71→- Read existing Prisma schema (28 models) and database configuration
+    72→- Created 17 API route files covering all platform endpoints
+    73→- All routes use Next.js 16 App Router with proper TypeScript typing
+    74→- Dynamic route params use Promise<{ id: string }> pattern (Next.js 16 style)
+    75→
+    76→API Routes Created:
+    77→1. /api/auth/route.ts - POST (login), GET (session)
+    78→2. /api/auth/register/route.ts - POST (register with role-specific profiles)
+    79→3. /api/courses/route.ts - GET (list with filtering), POST (create)
+    80→4. /api/courses/[id]/route.ts - GET, PUT, DELETE
+    81→5. /api/teachers/route.ts - GET (verified teachers with profiles)
+    82→6. /api/institutes/route.ts - GET (verified institutes), POST (create)
+    83→7. /api/students/route.ts - GET (students with filtering by instituteId)
+    84→8. /api/enrollments/route.ts - GET, POST (enroll with duplicate check)
+    85→9. /api/assignments/route.ts - GET, POST
+    86→10. /api/attendance/route.ts - GET, POST (upsert for marking)
+    87→11. /api/messages/route.ts - GET (conversation/inbox), POST (with notification)
+    88→12. /api/notifications/route.ts - GET (with unread count), PUT (mark read/mark all)
+    89→13. /api/payments/route.ts - GET, POST
+    90→14. /api/payouts/route.ts - GET, POST
+    91→15. /api/fees/route.ts - GET, POST
+    92→16. /api/admin/route.ts - GET (stats/users/integrations), PUT (update settings)
+    93→17. /api/seed/route.ts - POST (comprehensive demo data seeding)
+    94→
+    95→Seed Data Created:
+    96→- 11 users (1 admin, 4 students, 3 teachers, 2 parents, 1 institute)
+    97→- 4 student profiles, 3 teacher profiles, 2 parent profiles, 1 institute
+    98→- 7 courses with full hierarchy (17 subjects, 23 chapters, 58 lessons)
+    99→- 10 enrollments, 6 assignments, 24 attendance records
+   100→- 12 messages, 15 notifications, 9 payments, 5 payouts, 6 fees
+   101→- 8 course reviews, 12 integration settings
+   102→- Demo accounts: admin/student/teacher/parent/institute @teachus.com
+   103→
+   104→Testing:
+   105→- All API routes tested and verified working
+   106→- Lint passes with no errors
+   107→- Seed route creates rich realistic data successfully
+   108→
+   109→Stage Summary:
+   110→- Complete RESTful API backend for TeachUs Connect platform
+   111→- 17 API route files with full CRUD operations
+   112→- Rich demo data with 7 courses across multiple categories
+   113→- All endpoints return proper pagination, error handling, and status codes
+   114→
+   115→---
+   116→Task ID: 5b
+   117→Agent: Frontend Builder - AppShell + Chat
+   118→Task: Create AppShell (shared portal layout) and ChatPanel (real-time chat) components
+   119→
+   120→Work Log:
+   121→- Read project context: worklog, store, API routes, package.json, UI components
+   122→- Installed socket.io-client@4.8.3 dependency
+   123→- Created /home/z/my-project/src/components/teachus/AppShell.tsx
+   124→- Created /home/z/my-project/src/components/teachus/ChatPanel.tsx
+   125→
+   126→AppShell.tsx Features:
+   127→- Top header bar with: TeachUs logo + portal name, search bar (Search icon), notification bell with unread badge, user avatar dropdown (name, role badge, profile, settings, logout)
+   128→- Left sidebar with role-based navigation for all 5 roles (student, teacher, parent, institute, admin)
+   129→- Active state highlighting (bg-emerald-50 text-emerald-700)
+   130→- Collapsible sidebar on mobile using Sheet component
+   131→- Nav items call store.setCurrentTab() on click
+   132→- Main content area with ScrollArea, max-width, and proper padding
+   133→- Desktop: persistent sidebar (md:w-64), mobile: Sheet slide-out sidebar
+   134→- Role-colored badges (emerald, teal, amber, purple, rose)
+   135→- Integrated with Zustand store (currentUser, currentTab, notifications, logout)
+   136→
+   137→ChatPanel.tsx Features:
+   138→- Socket.io connection on mount via io('/?XTransformPort=3003')
+   139→- Emits 'authenticate' with userId on connect
+   140→- Contacts list with: avatar, name, last message preview, time, unread badge, online indicator
+   141→- Chat messages area: sent (right-aligned, emerald-600 bg) vs received (left-aligned, slate-100 bg)
+   142→- Message input with send, attachment (Paperclip), and voice (Mic) buttons
+   143→- Auto-scroll to bottom on new messages
+   144→- Typing indicator (3 bouncing dots) from 'user-typing'/'user-stop-typing' events
+   145→- Online/offline status updates from 'user-online'/'user-offline' events
+   146→- Join room on contact selection (sorted IDs joined with '-')
+   147→- Send message via both Socket.io emit AND POST to /api/messages API
+   148→- Mobile responsive: contacts list OR chat area toggle (back button to return)
+   149→- Search filter for contacts
+   150→- Empty state when no conversation selected
+   151→- Graceful socket connection error handling with reconnection
+   152→- Supports optional userId prop for filtering contacts
+   153→- Message types: text (default), image preview, PDF link rendering
+   154→- Mark-read on contact selection
+   155→
+   156→Lint Results:
+   157→- AppShell.tsx: 0 errors, 0 warnings
+   158→- ChatPanel.tsx: 0 errors, 0 warnings
+   159→
+   160→Stage Summary:
+   161→- Two production-ready components for the TeachUs Connect portal
+   162→- AppShell provides the shared authenticated layout shell used by all 5 portal views
+   163→- ChatPanel provides full real-time chat with Socket.io integration
+   164→- Both components follow all design rules (emerald/teal/slate colors, responsive, shadcn/ui)
+   165→
+   166→---
+   167→Task ID: 5
+   168→Agent: Frontend Builder - Landing + Auth
+   169→Task: Create Landing Page and Auth Form components
+   170→
+   171→Work Log:
+   172→- Read existing project structure, Zustand store, and page.tsx router
+   173→- Created /home/z/my-project/src/components/teachus/LandingPage.tsx - Full landing page with:
+   174→  - Sticky header with logo (GraduationCap icon), nav links, login/register buttons, mobile Sheet menu
+   175→  - Hero section with gradient background (emerald/teal), heading, CTAs, stats (50K+ Students, 5K+ Teachers, 1K+ Institutes, 10K+ Courses)
+   176→  - Features section with 6 cards (Live Classes, AI Learning, Global Marketplace, Institute Mgmt, Parent Dashboard, Payments)
+   177→  - Course Categories section with 6 category cards (Programming, Math, Science, Languages, Business, Arts)
+   178→  - How It Works section with 3 numbered steps and connecting line
+   179→  - Pricing section with 3 tiers (Free, Pro $9.99/mo, Enterprise Custom) and "Most Popular" badge
+   180→  - Testimonials section with 3 testimonial cards (student, teacher, parent)
+   181→  - CTA section with emerald gradient
+   182→  - Footer with logo, description, quick links, support links, contact info, social icons, copyright
+   183→  - Framer Motion animations (fadeInUp, staggerContainer)
+   184→  - Fully responsive mobile-first design
+   185→  - Emerald/teal color scheme (NO blue/indigo)
+   186→- Created /home/z/my-project/src/components/teachus/AuthForm.tsx - Auth form with:
+   187→  - Toggle between Login and Register modes
+   188→  - Login form: email/phone + password with show/hide toggle
+   189→  - Register form: name, email, phone, password, confirm password, role selector (Student/Teacher/Parent/Institute with icons)
+   190→  - Quick Demo Login section with buttons for Admin, Student, Teacher, Parent, Institute
+   191→  - Back to Home link
+   192→  - Loading states with Loader2 spinner
+   193→  - Error handling with toast notifications
+   194→  - Gradient background matching landing page theme
+   195→- Created stub components for page.tsx imports: AppShell, StudentPortal, TeacherPortal, ParentPortal, InstitutePortal, AdminPortal
+   196→- Lint check passes for both new components (0 errors)
+   197→- App compiles and serves successfully (GET / 200)
+   198→
+   199→Stage Summary:
+   200→- Stunning professional landing page with 8 sections, animations, and responsive design
+   201→- Full auth form with login/register toggle, role selection, and demo account quick login
+   202→- Emerald/teal color scheme throughout
+   203→- All interactions connected to Zustand store (setCurrentView, login, register)
+   204→- 6 stub portal components created so app compiles successfully
+   205→
+   206→---
+   207→Task ID: 7
+   208→Agent: Frontend Builder - Student Portal
+   209→Task: Create comprehensive StudentPortal component with 6 tabs
+   210→
+   211→Work Log:
+   212→- Read project context: worklog, Zustand store, API routes, Prisma schema, existing components
+   213→- Read all shadcn/ui component APIs (progress, skeleton, tabs, etc.)
+   214→- Created /home/z/my-project/src/components/teachus/StudentPortal.tsx (~650 lines)
+   215→
+   216→Tabs Implemented:
+   217→
+   218→1. Dashboard (default):
+   219→   - Welcome message with student name (dynamic from store)
+   220→   - 4 stat cards with gradient backgrounds: Enrolled Courses, Completed Lessons, Upcoming Classes, Pending Assignments
+   221→   - Upcoming Classes list (4 items) with course name, teacher, time, countdown, "Join" button
+   222→   - Recent Activity feed (enrollments, assignments, live class, achievement)
+   223→   - 3 Quick Action buttons: Browse Courses, Join Live Class, View Assignments (navigate to other tabs)
+   224→   - Loading skeletons while data fetches
+   225→
+   226→2. My Courses:
+   227→   - Grid of enrolled courses (1/2/3 columns responsive) with:
+   228→     - Gradient thumbnail placeholder, course title, teacher name
+   229→     - Progress bar with percentage
+   230→     - "Continue Learning" button
+   231→     - Completed badge overlay
+   232→   - Empty state with friendly message and "Browse Courses" CTA
+   233→   - Course detail view on click: shows course info, progress, and content tree
+   234→   - Content tree uses Accordion: Subjects > Chapters > Lessons with type icons (video/quiz/text)
+   235→   - "Browse More Courses" section with featured courses from API, with enroll button
+   236→
+   237→3. Live Classes:
+   238→   - Upcoming classes list with: title, course name, teacher, date/time badges, countdown badge (Live Now / Starts in X)
+   239→   - "Join Class" button opens Dialog with class details (title, description, course, teacher, date/time)
+   240→   - Past Recordings section with "Watch Recording" button
+   241→   - 4 mock upcoming classes and 3 mock past recordings with realistic data
+   242→
+   243→4. Assignments:
+   244→   - Filter buttons: All, Pending, Submitted, Graded (with counts)
+   245→   - Table with columns: Title, Type, Due Date, Status, Marks
+   246→   - Status badges: Graded (emerald), Submitted (teal), Pending (amber)
+   247→   - Overdue indicator with red alert
+   248→   - Click row to open Dialog with assignment details (description, type, max marks, due date, submission info, marks, feedback)
+   249→   - "Submit Assignment" button for pending assignments
+   250→
+   251→5. Messages:
+   252→   - Embeds ChatPanel component at full height
+   253→   - import { ChatPanel } from '@/components/teachus/ChatPanel'
+   254→
+   255→6. Profile:
+   256→   - Avatar display with name and role
+   257→   - Personal Information form: Name, Email, Phone, Grade, School, Address (2-column responsive grid)
+   258→   - Change Password section: current, new, confirm (with validation)
+   259→   - Notification Preferences: 5 toggles (Email, Class Reminders, Assignment Alerts, Messages, Weekly Report)
+   260→   - Account Settings: Status (Active badge), Verification status, Member Since
+   261→
+   262→Data Fetching:
+   263→- Uses useEffect + fetch() for 3 API endpoints on mount
+   264→- /api/enrollments?studentId={userId} - enrolled courses with teacher and course data
+   265→- /api/assignments?studentId={userId} - assignments with submissions
+   266→- /api/courses?isFeatured=true&limit=3 - featured courses for browsing
+   267→- Loading states with Skeleton components
+   268→- Empty state handling with friendly messages and icons
+   269→
+   270→UI Components Used:
+   271→- Card, CardContent, CardHeader, CardTitle, CardDescription
+   272→- Button, Badge, Progress, Table, Tabs, Input, Label, Select, Dialog, Avatar, Separator, Skeleton, Switch, Accordion
+   273→
+   274→Icons Used:
+   275→- BookOpen, Video, FileText, MessageSquare, Clock, TrendingUp, Play, Calendar, Users, Star, ChevronRight, Loader2, GraduationCap, Award, CheckCircle, AlertCircle, Send, MonitorPlay, Eye
+   276→
+   277→Lint: Passes with 0 errors
+   278→Color Scheme: Emerald/teal primary throughout
+   279→
+   280→Stage Summary:
+   281→- Comprehensive StudentPortal component with 6 fully functional tabs
+   282→- Dashboard with stats, upcoming classes, activity feed, and quick actions
+   283→- My Courses with grid view, progress tracking, and course content tree
+   284→- Live Classes with mock data, join dialog, and past recordings
+   285→- Assignments with table, filters, status badges, and detail dialog
+   286→- Messages tab embedding real-time ChatPanel
+   287→- Profile with form, password change, notification preferences, and account settings
+   288→- All tabs responsive, with loading skeletons and empty state handling
+   289→- Emerald/teal color scheme, no indigo/blue
+   290→
+   291→---
+   292→Task ID: 11
+   293→Agent: Frontend Builder - Admin Portal
+   294→Task: Create comprehensive Super Admin Portal component
+   295→
+   296→Work Log:
+   297→- Read worklog, Zustand store, admin API route, courses API route, package.json
+   298→- Analyzed existing API endpoints and data structures
+   299→- Created /home/z/my-project/src/components/teachus/AdminPortal.tsx (71KB, ~900 lines)
+   300→
+   301→AdminPortal.tsx Features - 6 Complete Tabs:
+   302→
+   303→1. Dashboard Tab:
+   304→   - 4 stat cards: Total Users, Total Courses, Total Enrollments, Total Revenue (with icons, emerald/teal/amber colors)
+   305→   - Users by Role pie chart (recharts PieChart with inner radius donut style)
+   306→   - Enrollment Trend line chart (recharts LineChart, emerald stroke)
+   307→   - Revenue Trend area chart (recharts AreaChart, teal fill)
+   308→   - Recent Enrollments table (student, course, price, date)
+   309→   - Platform Health indicators (API Server, Database, CDN, SSL Certificate with status badges)
+   310→   - Courses by Category display with color-coded badges
+   311→   - Fetches from: GET /api/admin
+   312→
+   313→2. Users Tab:
+   314→   - User management table: Name (with avatar), Email, Role (color-coded badges), Status, Verified, Created Date, Actions
+   315→   - Search by name/email input with Search icon
+   316→   - Filter by role (Select: All/Student/Teacher/Institute/Parent/Admin)
+   317→   - Filter by status (Select: All/Active/Inactive)
+   318→   - Actions: View (dialog with full user details), Activate/Deactivate toggle, Delete
+   319→   - User detail dialog with avatar, role badge, phone, country, status, verification, join date
+   320→   - Pagination with page indicator and prev/next buttons
+   321→   - Fetches from: GET /api/admin?action=users
+   322→
+   323→3. Courses Tab:
+   324→   - Course management table: Title, Teacher, Category, Price/Free badge, Enrolled, Rating, Status (Live/Featured/Draft), Actions
+   325→   - Search input and status filter (All/Published/Draft/Featured)
+   326→   - Actions: Feature/Unfeature, Publish/Unpublish, Delete
+   327→   - Refresh button
+   328→   - Pagination
+   329→   - Fetches from: GET /api/courses
+   330→
+   331→4. Integrations Tab:
+   332→   - 6 integration categories in 2-column grid: Agora, MSG247, Sandbox, Firebase, Stripe, PayPal
+   333→   - Each card with category icon, description, and editable key-value fields
+   334→   - Sensitive values (passwords, secrets, keys) shown as password inputs with show/hide toggle (Eye/EyeOff icons)
+   335→   - Lock icon indicator for sensitive fields
+   336→   - Save button per category with loading spinner (Loader2)
+   337→   - Success feedback with CheckCircle icon
+   338→   - Fields: Agora (App ID, Certificate), MSG247 (API Key, Sender ID), Sandbox (API Key, Secret Key), Firebase (Project ID, Service Account), Stripe (Public Key, Secret Key), PayPal (Client ID, Secret)
+   339→   - Fetches from: GET /api/admin?action=integrations
+   340→   - Saves via: PUT /api/admin (upserts each field)
+   341→
+   342→5. Reports Tab:
+   343→   - User Growth line chart (recharts LineChart, emerald stroke)
+   344→   - Revenue by Month bar chart (recharts BarChart, teal fill, rounded corners)
+   345→   - Course Popularity horizontal bar chart (recharts BarChart with vertical layout, emerald fill)
+   346→   - Teacher Performance table (avatar, courses, students, rating with star, revenue)
+   347→   - Student Engagement metrics (4 cards: Completion Rate, Session Duration, Active Users, Assignments Submitted)
+   348→   - Date range filter (1/3/6 months, 1 year)
+   349→   - Export button (mock)
+   350→   - Uses stats from /api/admin for real data integration
+   351→
+   352→6. Settings Tab:
+   353→   - Platform Settings form: Default Currency (INR/USD/EUR/GBP), Default Language (English/Hindi/Spanish/French)
+   354→   - Maintenance Mode toggle with Switch component and warning Alert
+   355→   - Save button with loading state and success/error feedback
+   356→   - Email Templates section: 5 templates (Welcome, Enrollment, Payment, Reset, Certificate) with inline editing
+   357→   - Audit Log viewer: table with Action, Entity, Details, Date columns; max-h-96 with overflow scroll; empty state
+   358→   - Saves via: PUT /api/admin
+   359→   - Fetches audit logs from: GET /api/admin?action=audit
+   360→
+   361→Design & Technical Details:
+   362→- Emerald/teal primary color scheme throughout (NO blue/indigo)
+   363→- Skeleton loading states for all async operations (StatSkeleton, TableSkeleton, ChartSkeleton)
+   364→- Error handling with Alert components
+   365→- Responsive design: mobile-first with sm/md/lg breakpoints
+   366→- All recharts charts wrapped in ResponsiveContainer
+   367→- Custom scrollbar for long lists (max-h-96 overflow-y-auto)
+   368→- Avatar components with fallback initials
+   369→- Color-coded role badges
+   370→- Integration with Zustand store (currentTab, setCurrentTab)
+   371→- Tab navigation synced with store's currentTab state
+   372→- All data fetching via useEffect + fetch()
+   373→- Table overflow handling with overflow-x-auto wrappers
+   374→
+   375→Lint Results:
+   376→- 0 errors, 0 warnings
+   377→
+   378→Stage Summary:
+   379→- Production-ready Super Admin Portal with 6 comprehensive tabs
+   380→- Full CRUD operations, real-time data display, and chart visualizations
+   381→- Professional admin dashboard UI with emerald/teal color scheme
+   382→- Responsive, accessible, and fully integrated with existing API routes and store
+   383→
+   384→---
+   385→Task ID: 8
+   386→Agent: Frontend Builder - Teacher Portal
+   387→Task: Create comprehensive Teacher Portal component with 7 tabs
+   388→
+   389→Work Log:
+   390→- Read project context: worklog, Zustand store, API routes (courses, payouts, enrollments, students, admin), Prisma schema
+   391→- Created /home/z/my-project/src/components/teachus/TeacherPortal.tsx (~700 lines)
+   392→
+   393→Tabs Implemented:
+   394→
+   395→1. Dashboard:
+   396→   - Welcome message with teacher name from store
+   397→   - 4 stat cards: Total Courses, Total Students, Total Earnings, Average Rating (emerald/teal icons)
+   398→   - Monthly earnings bar chart (recharts BarChart with 12-month data, colored bars)
+   399→   - Recent Enrollments list (scrollable, max-h-80, student avatar + name + course + progress + date)
+   400→   - Quick Actions: Create Course, Schedule Class, View Students, View Earnings (navigate to other tabs)
+   401→
+   402→2. My Courses:
+   403→   - Grid of teacher's courses (1/2/3 columns responsive) with:
+   404→     - Gradient thumbnail placeholder or actual image
+   405→     - Course title, category, Published/Draft status badge
+   406→     - Students enrolled count, star rating, lesson count
+   407→     - Edit and Delete buttons
+   408→   - "Create New Course" button at top (navigates to Course Builder)
+   409→   - Empty state with BookOpen icon and CTA
+   410→   - Loading skeletons
+   411→
+   412→3. Course Builder:
+   413→   - Multi-step form with step indicator (3 steps: Basic Info → Curriculum → Settings)
+   414→   - Step 1: Basic Info - title, description, category (select), level (select), language (select), price, isFree toggle
+   415→   - Step 2: Curriculum - tree structure with Subjects > Chapters > Lessons
+   416→     - Add/remove/reorder subjects with up/down buttons
+   417→     - Add/remove/reorder chapters under subjects
+   418→     - Add/remove/reorder lessons under chapters
+   419→     - Each lesson: title, type (video/pdf/audio/text select), content URL, duration, isFree toggle
+   420→     - Nested card layout with colored left borders (emerald for subjects, teal for chapters)
+   421→   - Step 3: Settings - thumbnail URL with preview, publish status toggle, course summary
+   422→   - Save as Draft or Publish buttons (POST to /api/courses)
+   423→   - Edit mode: loads existing course data into builder
+   424→   - Reset button to clear form
+   425→
+   426→4. Live Classes:
+   427→   - Schedule new class via Dialog: title, course (select), date, time
+   428→   - List of live classes with status badges (Scheduled/Live/Ended)
+   429→   - "Start Class" button for scheduled classes (changes status to live)
+   430→   - Class details: title, course name, date/time
+   431→   - Recording button for ended classes
+   432→   - Mock data seeded with 4 sample classes
+   433→
+   434→5. Students:
+   435→   - Table of enrolled students: Name (with avatar), Email, Course, Progress (bar), Status, Enrolled date
+   436→   - Search/filter by course (Input + Select)
+   437→   - Click student row to open Dialog with progress details
+   438→   - Student detail dialog: avatar, name, email, course, progress bar with %, status badge, enrollment date
+   439→   - Loading skeletons and empty state
+   440→
+   441→6. Earnings:
+   442→   - 4 overview cards: Total Earnings, This Month, Pending Payout, Available for Withdrawal
+   443→   - Monthly earnings bar chart (recharts BarChart with emerald fill)
+   444→   - Request Payout form: amount input + submit button (POST to /api/payouts)
+   445→   - Payout history table: Date, Amount, Status (color-coded badge), Transaction ID
+   446→   - Loading states
+   447→
+   448→7. Profile:
+   449→   - Professional details form: Full Name, Specialization, Bio, Qualification, Experience, Email (disabled), Phone (disabled)
+   450→   - Save Profile button with loading state
+   451→   - Teacher Stats card: Total Courses, Total Students, Rating, Total Earnings
+   452→   - Verification section: Aadhaar, PAN, Bank Account (verified/pending badges with CheckCircle/AlertCircle icons)
+   453→   - Submit for Verification button
+   454→   - Overall Profile Status card
+   455→
+   456→Data Fetching:
+   457→- /api/courses?teacherId={teacherProfileId} - teacher's courses
+   458→- /api/enrollments?courseId={id} - enrollments per course (batched for top 10 courses)
+   459→- /api/payouts?teacherId={teacherProfileId} - payout history
+   460→- POST /api/courses - create new course
+   461→- POST /api/payouts - request payout
+   462→
+   463→UI Components Used:
+   464→Card, CardContent, CardHeader, CardTitle, Button, Badge, Progress, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger, Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Textarea, Switch, Separator, Skeleton
+   465→
+   466→Icons Used:
+   467→Plus, Edit, Trash2, Video, BookOpen, Users, Wallet, Star, TrendingUp, DollarSign, Clock, BarChart3, Upload, ChevronDown, ChevronUp, GripVertical, Loader2, CheckCircle, AlertCircle
+   468→
+   469→Lint: Passes with 0 errors
+   470→Color Scheme: Emerald/teal primary throughout (NO indigo/blue)
+   471→
+   472→Stage Summary:
+   473→- Comprehensive TeacherPortal component with 7 fully functional tabs
+   474→- Dashboard with stats, earnings chart, recent enrollments, and quick actions
+   475→- My Courses with grid view, edit/delete actions, and status badges
+   476→- Course Builder with 3-step form, curriculum tree with reorder, and publish/draft options
+   477→- Live Classes with scheduling dialog, status management, and mock data
+   478→- Students with searchable table, filters, and progress detail dialog
+   479→- Earnings with stats, chart, payout request, and history table
+   480→- Profile with form, verification status, and teacher stats
+   481→- All tabs responsive with loading skeletons and empty states
+   482→- Emerald/teal color scheme, no indigo/blue
+   483→
+   484→---
+   485→Task ID: 9+10
+   486→Agent: Frontend Builder - Parent + Institute Portals
+   487→Task: Create ParentPortal and InstitutePortal components
+   488→
+   489→Work Log:
+   490→- Read worklog, Zustand store, API routes (students, teachers, fees, attendance, payouts, courses), Prisma schema
+   491→- Created /home/z/my-project/src/components/teachus/ParentPortal.tsx (~1000 lines)
+   492→- Created /home/z/my-project/src/components/teachus/InstitutePortal.tsx (~1100 lines)
+   493→- Both components follow proper React patterns: sub-components defined OUTSIDE main component to avoid lint errors
+   494→
+   495→ParentPortal.tsx Features - 6 Complete Tabs:
+   496→
+   497→1. Dashboard:
+   498→   - Welcome message with parent name
+   499→   - 4 stat cards: Children Count, Average Progress, Pending Fees, Upcoming Events (emerald/teal/amber/rose)
+   500→   - Children overview cards (clickable, navigate to Progress tab): name, grade, email, progress bar, attendance %
+   501→   - Recent notifications list with type-colored icons (success/warning/error/info)
+   502→
+   503→2. Progress:
+   504→   - Select child dropdown
+   505→   - Course progress list with progress bars, level, lesson count, rating
+   506→   - Subject performance radar chart (recharts RadarChart, emerald fill)
+   507→   - Recent grades/assignments table with status badges (graded/submitted/pending)
+   508→
+   509→3. Attendance:
+   510→   - Select child dropdown
+   511→   - 4 attendance stat cards: Present, Absent, Late, Attendance Rate
+   512→   - Monthly calendar grid (green=present, red=absent, yellow=late, gray=no record)
+   513→   - Legend with color coding
+   514→   - Recent attendance history table
+   515→
+   516→4. Fees:
+   517→   - 4 fee summary cards: Total Fees, Paid, Pending, Overdue (teal/emerald/amber/rose)
+   518→   - Fee details table: Type, Amount, Due Date, Status, Pay button
+   519→   - Payment history table: Date, Description, Transaction ID, Amount
+   520→
+   521→5. Messages:
+   522→   - Embeds ChatPanel component: `import { ChatPanel } from '@/components/teachus/ChatPanel'`
+   523→
+   524→6. Profile:
+   525→   - Personal information form: Name, Phone, Occupation, Address
+   526→   - Children management: list of linked children with avatar, Add Child dialog (email + relationship)
+   527→   - Notification preferences: 5 toggles (Attendance Alerts, Fee Reminders, Grade Updates, Course Updates, Event Announcements)
+   528→
+   529→InstitutePortal.tsx Features - 6 Complete Tabs:
+   530→
+   531→1. Dashboard:
+   532→   - Welcome message with institute name
+   533→   - 4 stat cards: Total Students, Total Teachers, Total Courses, Monthly Revenue
+   534→   - Enrollment trend line chart (recharts LineChart, emerald stroke)
+   535→   - Recent activities feed (5 items with icons)
+   536→   - 3 Quick Action cards: Add Student, Add Teacher, Create Course (clickable, navigate to respective tabs)
+   537→
+   538→2. Students:
+   539→   - Search input with icon
+   540→   - Import Students button (opens Dialog with CSV upload)
+   541→   - Add Student button (opens Dialog with form: name, email, phone, grade)
+   542→   - Student table: Name (with avatar), Email, Grade, Batch, Enrolled Date, Status (Active/Pending), Actions (View/Edit)
+   543→   - Loading skeletons and empty state
+   544→
+   545→3. Teachers:
+   546→   - Search input with icon
+   547→   - Add Teacher button (opens Dialog with form: name, email, specialization, qualification)
+   548→   - Teacher table: Name (with avatar), Subject, Classes, Students, Rating (with star), Verification Status, Actions (View/Assign Subject)
+   549→   - Color-coded status badges (verified=emerald, pending=amber, rejected=rose)
+   550→
+   551→4. Academic:
+   552→   - Sub-tabs: Courses, Timetable, Batches
+   553→   - Courses: grid of course cards with title, level, category, lesson count, enrolled count, price, Published/Draft badge, Edit/Delete buttons
+   554→   - Timetable: weekly schedule grid table (6 days × 6 periods, subjects with teacher names in emerald cells)
+   555→   - Batches: grid of batch cards with name, course, timing, student count, progress bar, seats left
+   556→
+   557→5. Finance:
+   558→   - 4 financial overview cards: Total Revenue, Pending Fees, Total Payouts, Net Income
+   559→   - Revenue & Payouts area chart (recharts AreaChart, emerald=revenue, rose=payouts)
+   560→   - Create Fee button (opens Dialog with form: student select, amount, type, due date)
+   561→   - Fee collection table: Type, Student, Amount, Due Date, Status
+   562→   - Payout history table: Date, Teacher, Amount, Transaction ID, Status
+   563→
+   564→6. Settings:
+   565→   - Institute information form with logo upload area, name, phone, email, website, description, address
+   566→   - Subscription plan display with plan badge, usage progress bars (students/teachers capacity), Upgrade button
+   567→   - Integration settings: Stripe (connected), Agora, Firebase, Google Classroom (with Connect buttons)
+   568→
+   569→Data Fetching:
+   570→- ParentPortal: /api/students, /api/attendance?studentId=, /api/fees?studentId=, /api/enrollments?studentId=, /api/notifications?userId=
+   571→- InstitutePortal: /api/students?instituteId=, /api/teachers, /api/fees?instituteId=, /api/payouts, /api/courses?instituteId=
+   572→- Loading states with Skeleton components
+   573→- Empty state handling with friendly messages and icons
+   574→
+   575→Technical Details:
+   576→- Sub-components defined outside main component function to satisfy react-hooks/static-components lint rule
+   577→- Profile/settings form initialized with lazy useState initializer (no setState in useEffect)
+   578→- Shared data interface pattern: ParentData and InstituteData types passed as props to sub-components
+   579→- Responsive design: mobile-first with sm/md/lg breakpoints
+   580→- Emerald/teal color scheme throughout (NO blue/indigo)
+   581→- All recharts charts wrapped in ResponsiveContainer
+   582→- Currency formatting with INR support
+   583→
+   584→Lint Results:
+   585→- 0 errors, 0 warnings
+   586→
+   587→Stage Summary:
+   588→- Two production-ready portal components for Parent and Institute roles
+   589→- ParentPortal: 6 tabs with children management, progress tracking, attendance calendar, fees/payments, chat, and profile
+   590→- InstitutePortal: 6 tabs with dashboard stats, student/teacher management, academic planning, finance tracking, and settings
+   591→- Both components fully integrated with existing API routes and Zustand store
+   592→- Responsive, accessible, with loading states and empty states
+   593→- Emerald/teal color scheme, no indigo/blue
+   594→
