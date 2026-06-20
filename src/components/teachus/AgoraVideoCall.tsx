@@ -1,15 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import AgoraRTC, {
-  IAgoraRTCClient,
-  IAgoraRTCRemoteUser,
-  ICameraVideoTrack,
-  IMicrophoneAudioTrack,
-  ILocalVideoTrack,
-  ILocalAudioTrack,
-  VideoPlayerConfig,
-} from 'agora-rtc-sdk-ng'
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -52,44 +43,52 @@ interface ParticipantInfo {
   isLocal: boolean
 }
 
-// ==================== AGORA MANAGER ====================
+// ==================== AGORA MANAGER (Lazy Loaded) ====================
 class AgoraManager {
-  client: IAgoraRTCClient | null = null
-  localVideoTrack: ICameraVideoTrack | null = null
-  localAudioTrack: IMicrophoneAudioTrack | null = null
-  remoteUsers: Map<number, IAgoraRTCRemoteUser> = new Map()
+  client: any = null
+  localVideoTrack: any = null
+  localAudioTrack: any = null
+  remoteUsers: Map<number, any> = new Map()
   appId: string = ''
   isConnected: boolean = false
 
   async init(appId: string) {
-    this.appId = appId
-    this.client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' })
-    
-    this.client.on('user-published', async (user, mediaType) => {
-      await this.client?.subscribe(user, mediaType)
-      this.remoteUsers.set(user.uid, user)
-      if (mediaType === 'video') {
-        user.videoTrack?.play(`remote-video-${user.uid}`)
-      }
-      if (mediaType === 'audio') {
-        user.audioTrack?.play()
-      }
-    })
+    if (typeof window === 'undefined') return null
+    try {
+      const AgoraRTC = (await import('agora-rtc-sdk-ng')).default
+      this.appId = appId
+      this.client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' })
+      
+      this.client.on('user-published', async (user: any, mediaType: any) => {
+        await this.client?.subscribe(user, mediaType)
+        this.remoteUsers.set(user.uid, user)
+        if (mediaType === 'video') {
+          user.videoTrack?.play(`remote-video-${user.uid}`)
+        }
+        if (mediaType === 'audio') {
+          user.audioTrack?.play()
+        }
+      })
 
-    this.client.on('user-unpublished', (user) => {
-      this.remoteUsers.delete(user.uid)
-    })
+      this.client.on('user-unpublished', (user: any) => {
+        this.remoteUsers.delete(user.uid)
+      })
 
-    this.client.on('user-left', (user) => {
-      this.remoteUsers.delete(user.uid)
-    })
+      this.client.on('user-left', (user: any) => {
+        this.remoteUsers.delete(user.uid)
+      })
 
-    return this.client
+      return this.client
+    } catch (err) {
+      console.warn('AgoraManager init failed:', err)
+      return null
+    }
   }
 
   async join(token: string, channel: string, uid: number | string) {
     if (!this.client) throw new Error('Client not initialized')
     try {
+      const AgoraRTC = (await import('agora-rtc-sdk-ng')).default
       await this.client.join(this.appId, channel, token, uid)
       this.isConnected = true
       
@@ -105,7 +104,7 @@ class AgoraManager {
       
       return true
     } catch (error) {
-      console.warn('Agora join failed (likely no credentials):', error)
+      console.warn('Agora join failed:', error)
       this.isConnected = false
       return false
     }
@@ -113,41 +112,33 @@ class AgoraManager {
 
   async toggleMic(mute: boolean) {
     if (this.localAudioTrack) {
-      if (mute) {
-        this.localAudioTrack.setMuted(true)
-      } else {
-        this.localAudioTrack.setMuted(false)
-      }
+      this.localAudioTrack.setMuted(mute)
     }
   }
 
   async toggleCamera(off: boolean) {
     if (this.localVideoTrack) {
-      if (off) {
-        this.localVideoTrack.setMuted(true)
-      } else {
-        this.localVideoTrack.setMuted(false)
-      }
+      this.localVideoTrack.setMuted(off)
     }
   }
 
-  async startScreenShare(): Promise<ILocalVideoTrack | null> {
+  async startScreenShare(): Promise<any> {
     if (!this.client) return null
     try {
+      const AgoraRTC = (await import('agora-rtc-sdk-ng')).default
       const screenTrack = await AgoraRTC.createScreenVideoTrack({}, 'disable')
       await this.client.publish(screenTrack)
-      return screenTrack as ILocalVideoTrack
+      return screenTrack
     } catch (error) {
       console.warn('Screen share failed:', error)
       return null
     }
   }
 
-  async stopScreenShare(screenTrack: ILocalVideoTrack) {
+  async stopScreenShare(screenTrack: any) {
     if (!this.client) return
     await this.client.unpublish(screenTrack)
     screenTrack.close()
-    // Re-publish camera
     if (this.localVideoTrack) {
       await this.client.publish(this.localVideoTrack)
     }
@@ -163,7 +154,11 @@ class AgoraManager {
       this.localAudioTrack = null
     }
     if (this.client) {
-      await this.client.leave()
+      try {
+        await this.client.leave()
+      } catch (e) {
+        // ignore
+      }
       this.client = null
     }
     this.isConnected = false
@@ -181,7 +176,6 @@ const participantColors = [
   'from-lime-400 to-green-500',
   'from-fuchsia-400 to-pink-500',
   'from-red-400 to-rose-500',
-  'from-blue-400 to-indigo-500',
   'from-teal-400 to-emerald-500',
   'from-orange-400 to-red-500',
   'from-pink-400 to-purple-500',
@@ -204,6 +198,16 @@ export function AgoraVideoCall({
   const [connecting, setConnecting] = useState(true)
   const [connected, setConnected] = useState(false)
   const [useFallback, setUseFallback] = useState(false)
+
+  // Client-only mount check using useSyncExternalStore
+  const mounted = useSyncExternalStore(
+    useCallback((onStoreChange: () => void) => {
+      // Subscribe - no-op since hydration state never changes after mount
+      return () => {}
+    }, []),
+    () => true,  // client snapshot
+    () => false  // server snapshot
+  )
 
   // Media state
   const [micOn, setMicOn] = useState(true)
@@ -265,17 +269,23 @@ export function AgoraVideoCall({
   const wbRef = useRef<HTMLCanvasElement | null>(null)
 
   // Screen share track ref
-  const screenTrackRef = useRef<ILocalVideoTrack | null>(null)
+  const screenTrackRef = useRef<any>(null)
 
   // Lobby count (teacher only)
   const [lobbyCount] = useState(3)
 
   // ==================== AGORA CONNECTION ====================
+  const hasConnectedRef = useRef(false)
+
   const connectToAgora = useCallback(async () => {
+    if (typeof window === 'undefined') return
+    if (hasConnectedRef.current) return
+    hasConnectedRef.current = true
+
     setConnecting(true)
     try {
       // Get token from our API
-      const tokenRes = await fetch('/api/agora/token?XTransformPort=3000', {
+      const tokenRes = await fetch('/api/agora/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -289,19 +299,22 @@ export function AgoraVideoCall({
       if (tokenData.appId) {
         // Try real Agora connection
         const manager = agoraRef.current
-        await manager.init(tokenData.appId)
-        const joined = await manager.join(
-          tokenData.token,
-          channelName,
-          parseInt(userId.replace(/\D/g, '').substring(0, 6) || '1')
-        )
+        const client = await manager.init(tokenData.appId)
         
-        if (joined) {
-          setConnected(true)
-          setUseFallback(false)
-          setConnecting(false)
-          toast({ title: 'Connected to live class', description: 'Agora video is active' })
-          return
+        if (client) {
+          const joined = await manager.join(
+            tokenData.token,
+            channelName,
+            parseInt(userId.replace(/\D/g, '').substring(0, 6) || '1')
+          )
+          
+          if (joined) {
+            setConnected(true)
+            setUseFallback(false)
+            setConnecting(false)
+            toast({ title: 'Connected to live class', description: 'Agora video is active' })
+            return
+          }
         }
       }
     } catch (error) {
@@ -316,11 +329,13 @@ export function AgoraVideoCall({
   }, [channelName, userId, isHost, toast])
 
   useEffect(() => {
+    if (!mounted) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- connecting to external Agora RTC service requires state updates
     connectToAgora()
     return () => {
       agoraRef.current.leave()
     }
-  }, [connectToAgora])
+  }, [connectToAgora, mounted])
 
   // Timer
   useEffect(() => {
@@ -332,17 +347,18 @@ export function AgoraVideoCall({
   const timerStr = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
 
   // ==================== HANDLERS ====================
-  const toggleMic = async () => {
+  const handleToggleMic = async () => {
     const newState = !micOn
     setMicOn(newState)
     await agoraRef.current.toggleMic(!newState)
+    setParticipants(prev => prev.map(p => p.isLocal ? { ...p, micOn: newState } : p))
   }
 
-  const toggleCam = async () => {
+  const handleToggleCam = async () => {
     const newState = !camOn
     setCamOn(newState)
     await agoraRef.current.toggleCamera(!newState)
-    setParticipants(prev => prev.map(p => p.isLocal ? { ...p, camOn: newState, micOn: p.micOn } : p))
+    setParticipants(prev => prev.map(p => p.isLocal ? { ...p, camOn: newState } : p))
   }
 
   const toggleScreenShare = async () => {
@@ -432,12 +448,13 @@ export function AgoraVideoCall({
   const remoteParticipants = participants.filter(p => !p.isLocal)
   const hostParticipant = participants.find(p => p.isHost)!
 
-  if (connecting) {
+  // Don't render until mounted on client
+  if (!mounted || connecting) {
     return (
       <div className="flex flex-col items-center justify-center h-[calc(100vh-12rem)] gap-4">
         <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
         <p className="text-sm text-muted-foreground">Connecting to live class...</p>
-        <p className="text-xs text-muted-foreground">Initializing Agora RTC SDK</p>
+        <p className="text-xs text-muted-foreground">Initializing video SDK</p>
       </div>
     )
   }
@@ -453,7 +470,14 @@ export function AgoraVideoCall({
           </div>
           <span className="text-gray-300 text-sm font-medium truncate max-w-[200px]">{classTitle}</span>
           {useFallback && (
-            <Badge variant="outline" className="text-[10px] text-yellow-300 border-yellow-500/40 bg-yellow-500/10">Simulated</Badge>
+            <Badge variant="outline" className="text-[10px] text-yellow-300 border-yellow-500/40 bg-yellow-500/10">
+              Simulated
+            </Badge>
+          )}
+          {!useFallback && connected && (
+            <Badge variant="outline" className="text-[10px] text-emerald-300 border-emerald-500/40 bg-emerald-500/10">
+              Agora RTC
+            </Badge>
           )}
         </div>
         <div className="flex items-center gap-3">
@@ -504,6 +528,12 @@ export function AgoraVideoCall({
                   <div className="flex items-center gap-1 mt-1">
                     <div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                     <span className="text-emerald-400 text-xs">Speaking...</span>
+                  </div>
+                )}
+                {useFallback && (
+                  <div className="flex items-center gap-1 mt-1">
+                    <div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="text-emerald-400 text-xs">Connected</span>
                   </div>
                 )}
               </div>
@@ -648,7 +678,7 @@ export function AgoraVideoCall({
           variant="ghost"
           size="icon"
           className={`h-9 w-9 rounded-full ${micOn ? 'bg-gray-700 text-white hover:bg-gray-600' : 'bg-red-500/20 text-red-400 hover:bg-red-500/30'}`}
-          onClick={toggleMic}
+          onClick={handleToggleMic}
         >
           {micOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
         </Button>
@@ -656,7 +686,7 @@ export function AgoraVideoCall({
           variant="ghost"
           size="icon"
           className={`h-9 w-9 rounded-full ${camOn ? 'bg-gray-700 text-white hover:bg-gray-600' : 'bg-red-500/20 text-red-400 hover:bg-red-500/30'}`}
-          onClick={toggleCam}
+          onClick={handleToggleCam}
         >
           {camOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
         </Button>

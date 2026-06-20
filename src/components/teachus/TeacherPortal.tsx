@@ -2,6 +2,14 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { useAppStore } from '@/store/useAppStore'
+import dynamic from 'next/dynamic'
+
+// Dynamic import with ssr:false to prevent agora-rtc-sdk-ng from being loaded on the server
+const AgoraVideoCall = dynamic(
+  () => import('@/components/teachus/AgoraVideoCall').then(m => ({ default: m.AgoraVideoCall })),
+  { ssr: false }
+)
+
 import { useToast } from '@/hooks/use-toast'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -1089,7 +1097,17 @@ function LiveClassesTab({ screen, setScreen }: { screen: string; setScreen: (s: 
   }
 
   if (screen === 'class-session') {
-    return <TeacherSessionScreen setScreen={setScreen} />
+    return (
+      <AgoraVideoCall
+        channelName={`teacher-class-${Date.now()}`}
+        userId={currentUser?.id || 'teacher'}
+        userName={currentUser?.name || 'Teacher'}
+        userRole="teacher"
+        isHost={true}
+        onLeave={() => setScreen('')}
+        classTitle="Python Live Coding Session"
+      />
+    )
   }
 
   if (screen === 'attendance') {
@@ -1168,183 +1186,7 @@ function LiveClassesTab({ screen, setScreen }: { screen: string; setScreen: (s: 
   )
 }
 
-function TeacherSessionScreen({ setScreen }: { setScreen: (s: string, p?: Record<string, any>) => void }) {
-  const { toast } = useToast()
-  const [micOn, setMicOn] = useState(true)
-  const [camOn, setCamOn] = useState(true)
-  const [screenShare, setScreenShare] = useState(false)
-  const [recording, setRecording] = useState(true)
-  const [activePanel, setActivePanel] = useState<'chat' | 'participants' | 'whiteboard' | null>(null)
-  const [chatMsg, setChatMsg] = useState('')
-  const [pollQ, setPollQ] = useState('')
-  const [showPoll, setShowPoll] = useState(false)
-  const [messages, setMessages] = useState([
-    { id: '1', user: 'Dr. Vikram Singh', text: 'Welcome everyone! Let\'s begin today\'s session.', time: '5:01 PM' },
-    { id: '2', user: 'Aarav Sharma', text: 'Good evening sir! 🙏', time: '5:02 PM' },
-    { id: '3', user: 'Priya Patel', text: 'Ready for the class!', time: '5:02 PM' },
-    { id: '4', user: 'Rohan Kumar', text: 'Sir, will you cover discriminants?', time: '5:03 PM' },
-    { id: '5', user: 'Dr. Vikram Singh', text: 'Yes Rohan, we\'ll cover that after basics.', time: '5:03 PM' },
-  ])
-  const [elapsed, setElapsed] = useState(1847)
-  const [wbColor, setWbColor] = useState('#10b981')
-  const wbRef = useRef<HTMLCanvasElement | null>(null)
-  const [lobbyCount] = useState(3)
-
-  const participants = [
-    { name: 'Dr. Vikram Singh', initials: 'VS', color: 'from-emerald-500 to-teal-600', mic: true, cam: true, isTeacher: true, hand: false },
-    { name: 'Aarav Sharma', initials: 'AS', color: 'from-blue-400 to-indigo-500', mic: true, cam: false, isTeacher: false, hand: false },
-    { name: 'Priya Patel', initials: 'PP', color: 'from-pink-400 to-rose-500', mic: false, cam: true, isTeacher: false, hand: false },
-    { name: 'Rohan Kumar', initials: 'RK', color: 'from-amber-400 to-orange-500', mic: true, cam: true, isTeacher: false, hand: true },
-    { name: 'Ananya Singh', initials: 'AS', color: 'from-purple-400 to-violet-500', mic: false, cam: false, isTeacher: false, hand: false },
-    { name: 'Sneha Joshi', initials: 'SJ', color: 'from-cyan-400 to-teal-500', mic: true, cam: true, isTeacher: false, hand: false },
-    { name: 'Meera Iyer', initials: 'MI', color: 'from-red-400 to-pink-500', mic: true, cam: false, isTeacher: false, hand: false },
-    { name: 'Ishita Das', initials: 'ID', color: 'from-lime-400 to-green-500', mic: false, cam: true, isTeacher: false, hand: false },
-    { name: 'Kavya Menon', initials: 'KM', color: 'from-fuchsia-400 to-purple-500', mic: true, cam: true, isTeacher: false, hand: true },
-    { name: 'Aditya Verma', initials: 'AV', color: 'from-sky-400 to-blue-500', mic: false, cam: false, isTeacher: false, hand: false },
-    { name: 'Pooja Mehta', initials: 'PM', color: 'from-orange-400 to-red-500', mic: true, cam: true, isTeacher: false, hand: false },
-  ]
-  const teacher = participants[0]
-  const students = participants.slice(1)
-
-  useEffect(() => { const t = setInterval(() => setElapsed(e => e + 1), 1000); return () => clearInterval(t) }, [])
-  const mm = Math.floor(elapsed / 60), ss = elapsed % 60
-  const timerStr = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
-
-  const startDraw = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = wbRef.current; if (!canvas) return
-    const rect = canvas.getBoundingClientRect()
-    const ctx = canvas.getContext('2d')!
-    ctx.beginPath(); ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top)
-    const move = (ev: MouseEvent) => { ctx.lineTo(ev.clientX - rect.left, ev.clientY - rect.top); ctx.strokeStyle = wbColor; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.stroke() }
-    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up) }
-    window.addEventListener('mousemove', move); window.addEventListener('mouseup', up)
-  }
-
-  const sendMsg = () => {
-    if (!chatMsg.trim()) return
-    setMessages(prev => [...prev, { id: String(Date.now()), user: 'Dr. Vikram Singh', text: chatMsg, time: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) }])
-    setChatMsg('')
-  }
-
-  return (
-    <div className="flex flex-col h-[calc(100vh-12rem)] gap-0">
-      {/* Top bar */}
-      <div className="flex items-center justify-between px-4 py-2 bg-gray-900 rounded-t-xl">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5"><div className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" /><span className="text-white text-xs font-medium">LIVE</span></div>
-          <span className="text-gray-300 text-sm font-medium">Python Live Coding Session</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-gray-400 text-xs font-mono">{timerStr}</span>
-          {recording && <div className="flex items-center gap-1"><CircleDot className="h-3 w-3 text-red-500 animate-pulse" /><span className="text-red-400 text-xs font-medium">REC</span></div>}
-          <span className="text-gray-400 text-xs"><Users className="h-3 w-3 inline mr-1" />{participants.length}</span>
-          {lobbyCount > 0 && <Button variant="outline" size="sm" className="h-6 text-[10px] bg-yellow-500/20 border-yellow-500/40 text-yellow-300 hover:bg-yellow-500/30" onClick={() => { toast({ title: `${lobbyCount} students admitted from lobby` }) }}><UserPlus className="h-3 w-3 mr-1" />Admit ({lobbyCount})</Button>}
-        </div>
-      </div>
-
-      {/* Main area */}
-      <div className="flex-1 flex min-h-0">
-        {/* Video grid */}
-        <div className="flex-1 bg-gray-950 p-2 flex flex-col gap-2 min-w-0">
-          {/* Teacher video - main */}
-          <div className="flex-1 relative rounded-lg overflow-hidden bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center min-h-0">
-            {screenShare ? (
-              <div className="flex flex-col items-center justify-center text-gray-300"><Monitor className="h-12 w-12 mb-2 text-emerald-400" /><p className="text-sm font-medium">Your Screen</p><p className="text-xs text-gray-500">You are sharing your screen</p></div>
-            ) : (
-              <div className="flex flex-col items-center justify-center">
-                <div className={`h-20 w-20 rounded-full bg-gradient-to-br ${teacher.color} flex items-center justify-center text-white text-2xl font-bold`}>{teacher.initials}</div>
-                <p className="text-white text-sm mt-2 font-medium">{teacher.name} (You)</p>
-                <div className="flex items-center gap-1 mt-1"><div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" /><span className="text-emerald-400 text-xs">Speaking...</span></div>
-              </div>
-            )}
-            <div className="absolute bottom-2 left-2 flex items-center gap-1 bg-black/60 rounded px-2 py-0.5"><Mic className="h-3 w-3 text-emerald-400" /><span className="text-white text-xs">Dr. Vikram Singh (Host)</span></div>
-          </div>
-          {/* Student thumbnails */}
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {students.map((p, i) => (
-              <div key={i} className="shrink-0 w-20 h-16 rounded-md bg-gradient-to-br from-gray-800 to-gray-850 flex flex-col items-center justify-center relative">
-                <div className={`h-8 w-8 rounded-full bg-gradient-to-br ${p.color} flex items-center justify-center text-white text-[10px] font-bold`}>{p.initials}</div>
-                {p.hand && <Hand className="h-3 w-3 text-yellow-400 absolute top-0.5 right-0.5 animate-bounce" />}
-                <div className="absolute bottom-0.5 left-1/2 -translate-x-1/2 flex gap-0.5">
-                  {!p.mic && <MicOff className="h-2.5 w-2.5 text-red-400" />}
-                  {!p.cam && <VideoOff className="h-2.5 w-2.5 text-red-400" />}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Side panel */}
-        {activePanel && (
-          <div className="w-72 bg-white border-l flex flex-col shrink-0">
-            <div className="flex items-center justify-between px-3 py-2 border-b">
-              <span className="text-sm font-semibold">{activePanel === 'chat' ? 'Chat' : activePanel === 'participants' ? 'Participants' : 'Whiteboard'}</span>
-              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setActivePanel(null)}><XCircle className="h-3 w-3" /></Button>
-            </div>
-            {activePanel === 'chat' && (
-              <>
-                <ScrollArea className="flex-1 p-3"><div className="space-y-2">{messages.map(m => (
-                  <div key={m.id} className={`text-sm ${m.user === 'Dr. Vikram Singh' ? 'text-right' : ''}`}>
-                    <span className={`font-medium text-xs ${m.user === 'Dr. Vikram Singh' ? 'text-emerald-600' : 'text-gray-600'}`}>{m.user}</span>
-                    <p className="bg-gray-100 rounded-lg px-2.5 py-1.5 inline-block text-xs max-w-[90%] mt-0.5">{m.text}</p>
-                    <span className="text-[9px] text-muted-foreground ml-1">{m.time}</span>
-                  </div>
-                ))}</div></ScrollArea>
-                {!showPoll ? (
-                  <div className="p-2 border-t flex gap-1.5"><Input placeholder="Message..." value={chatMsg} onChange={e => setChatMsg(e.target.value)} className="text-xs h-8" onKeyDown={e => e.key === 'Enter' && sendMsg()} /><Button size="icon" className="h-8 w-8 bg-emerald-600 hover:bg-emerald-700 shrink-0" onClick={sendMsg}><Send className="h-3.5 w-3.5" /></Button><Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => setShowPoll(true)} title="Quick Poll"><BarChart2 className="h-3.5 w-3.5" /></Button></div>
-                ) : (
-                  <div className="p-2 border-t space-y-1.5">
-                    <Input placeholder="Poll question..." value={pollQ} onChange={e => setPollQ(e.target.value)} className="text-xs h-8" />
-                    <div className="flex gap-1.5"><Button size="sm" className="h-7 text-[10px] bg-emerald-600 hover:bg-emerald-700 flex-1" onClick={() => { toast({ title: 'Poll launched!', description: pollQ }); setShowPoll(false); setPollQ('') }}>Launch Poll</Button><Button variant="ghost" size="sm" className="h-7 text-[10px]" onClick={() => setShowPoll(false)}>Cancel</Button></div>
-                  </div>
-                )}
-              </>
-            )}
-            {activePanel === 'participants' && (
-              <ScrollArea className="flex-1 p-2"><div className="space-y-1">{participants.map((p, i) => (
-                <div key={i} className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-gray-50">
-                  <div className={`h-7 w-7 rounded-full bg-gradient-to-br ${p.color} flex items-center justify-center text-white text-[9px] font-bold`}>{p.initials}</div>
-                  <div className="flex-1 min-w-0"><p className="text-xs font-medium truncate">{p.name}{p.isTeacher && <span className="text-emerald-600 ml-1">(Host)</span>}</p></div>
-                  <div className="flex items-center gap-1">
-                    {!p.isTeacher && <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => toast({ title: `${p.name} muted` })}><MicOff className="h-2.5 w-2.5 text-gray-400" /></Button>}
-                    {!p.mic ? <MicOff className="h-3 w-3 text-red-400" /> : <Mic className="h-3 w-3 text-gray-400" />}
-                    {!p.cam ? <VideoOff className="h-3 w-3 text-red-400" /> : <Video className="h-3 w-3 text-gray-400" />}
-                    {p.hand && <Hand className="h-3 w-3 text-yellow-500" />}
-                  </div>
-                </div>
-              ))}</div></ScrollArea>
-            )}
-            {activePanel === 'whiteboard' && (
-              <div className="flex-1 flex flex-col">
-                <div className="flex items-center gap-1.5 px-2 py-1 border-b">
-                  {['#10b981','#ef4444','#3b82f6','#f59e0b','#000000'].map(c => <button key={c} className={`h-5 w-5 rounded-full border-2 ${wbColor === c ? 'border-gray-800' : 'border-transparent'}`} style={{background:c}} onClick={() => setWbColor(c)} />)}
-                  <Button variant="ghost" size="sm" className="h-6 text-[10px] ml-auto" onClick={() => { const ctx = wbRef.current?.getContext('2d'); if(ctx) ctx.clearRect(0,0,wbRef.current!.width,wbRef.current!.height) }}>Clear</Button>
-                </div>
-                <canvas ref={el => { if (el) { wbRef.current = el; el.width = 270; el.height = 400; } }} className="flex-1 bg-white cursor-crosshair border" onMouseDown={startDraw} />
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Control bar */}
-      <div className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-900 rounded-b-xl">
-        <Button variant="ghost" size="icon" className={`h-9 w-9 rounded-full ${micOn ? 'bg-gray-700 text-white hover:bg-gray-600' : 'bg-red-500/20 text-red-400 hover:bg-red-500/30'}`} onClick={() => setMicOn(!micOn)}>{micOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}</Button>
-        <Button variant="ghost" size="icon" className={`h-9 w-9 rounded-full ${camOn ? 'bg-gray-700 text-white hover:bg-gray-600' : 'bg-red-500/20 text-red-400 hover:bg-red-500/30'}`} onClick={() => setCamOn(!camOn)}>{camOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}</Button>
-        <Button variant="ghost" size="icon" className={`h-9 w-9 rounded-full ${screenShare ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-gray-700 text-white hover:bg-gray-600'}`} onClick={() => setScreenShare(!screenShare)}><Monitor className="h-4 w-4" /></Button>
-        <div className="w-px h-6 bg-gray-700 mx-1" />
-        <Button variant="ghost" size="icon" className={`h-9 w-9 rounded-full ${activePanel === 'chat' ? 'bg-emerald-600 text-white' : 'bg-gray-700 text-white hover:bg-gray-600'}`} onClick={() => setActivePanel(activePanel === 'chat' ? null : 'chat')}><MessageSquare className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="icon" className={`h-9 w-9 rounded-full ${activePanel === 'participants' ? 'bg-emerald-600 text-white' : 'bg-gray-700 text-white hover:bg-gray-600'}`} onClick={() => setActivePanel(activePanel === 'participants' ? null : 'participants')}><Users className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="icon" className={`h-9 w-9 rounded-full ${activePanel === 'whiteboard' ? 'bg-emerald-600 text-white' : 'bg-gray-700 text-white hover:bg-gray-600'}`} onClick={() => setActivePanel(activePanel === 'whiteboard' ? null : 'whiteboard')}><PenTool className="h-4 w-4" /></Button>
-        <div className="w-px h-6 bg-gray-700 mx-1" />
-        <Button variant="ghost" size="icon" className={`h-9 w-9 rounded-full ${recording ? 'bg-red-500 text-white' : 'bg-gray-700 text-white hover:bg-gray-600'}`} onClick={() => { setRecording(!recording); toast({ title: recording ? 'Recording stopped' : 'Recording started' }) }}>{recording ? <CircleDot className="h-4 w-4" /> : <CircleStop className="h-4 w-4" />}</Button>
-        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full bg-gray-700 text-white hover:bg-gray-600" onClick={() => toast({ title: 'All participants muted' })}><MicOff className="h-4 w-4" /></Button>
-        <div className="w-px h-6 bg-gray-700 mx-1" />
-        <Button variant="destructive" size="sm" className="rounded-full px-4 ml-2" onClick={() => { toast({ title: 'Class ended for all participants' }); setScreen('') }}><PhoneOff className="h-4 w-4 mr-1.5" />End for All</Button>
-      </div>
-    </div>
-  )
-}
+// TeacherSessionScreen replaced by AgoraVideoCall component (see LiveClassesTab)
 
 // ═════════════════════════════════════════════════════════════════════════════
 // ASSESSMENTS TAB

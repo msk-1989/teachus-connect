@@ -1,0 +1,747 @@
+     1→'use client'
+     2→
+     3→import { useState, useEffect, useRef, useCallback } from 'react'
+     4→import AgoraRTC, {
+     5→  IAgoraRTCClient,
+     6→  IAgoraRTCRemoteUser,
+     7→  ICameraVideoTrack,
+     8→  IMicrophoneAudioTrack,
+     9→  ILocalVideoTrack,
+    10→  ILocalAudioTrack,
+    11→  VideoPlayerConfig,
+    12→} from 'agora-rtc-sdk-ng'
+    13→import { Button } from '@/components/ui/button'
+    14→import { Input } from '@/components/ui/input'
+    15→import { Badge } from '@/components/ui/badge'
+    16→import { ScrollArea } from '@/components/ui/scroll-area'
+    17→import { useToast } from '@/hooks/use-toast'
+    18→import {
+    19→  Mic, MicOff, Video, VideoOff, Monitor, MonitorOff,
+    20→  MessageSquare, Users, PenTool, Hand, PhoneOff,
+    21→  Send, X, CircleDot, UserPlus, StopCircle, Loader2,
+    22→} from 'lucide-react'
+    23→
+    24→// ==================== TYPES ====================
+    25→interface AgoraVideoCallProps {
+    26→  channelName: string
+    27→  userId: string
+    28→  userName: string
+    29→  userRole: 'teacher' | 'student' | 'parent' | 'institute'
+    30→  isHost: boolean // true for teacher, false for student
+    31→  onLeave: () => void
+    32→  classTitle?: string
+    33→}
+    34→
+    35→interface ChatMessage {
+    36→  id: string
+    37→  user: string
+    38→  text: string
+    39→  time: string
+    40→  uid?: number
+    41→}
+    42→
+    43→interface ParticipantInfo {
+    44→  uid: number
+    45→  name: string
+    46→  initials: string
+    47→  color: string
+    48→  micOn: boolean
+    49→  camOn: boolean
+    50→  handRaised: boolean
+    51→  isHost: boolean
+    52→  isLocal: boolean
+    53→}
+    54→
+    55→// ==================== AGORA MANAGER ====================
+    56→class AgoraManager {
+    57→  client: IAgoraRTCClient | null = null
+    58→  localVideoTrack: ICameraVideoTrack | null = null
+    59→  localAudioTrack: IMicrophoneAudioTrack | null = null
+    60→  remoteUsers: Map<number, IAgoraRTCRemoteUser> = new Map()
+    61→  appId: string = ''
+    62→  isConnected: boolean = false
+    63→
+    64→  async init(appId: string) {
+    65→    this.appId = appId
+    66→    this.client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' })
+    67→    
+    68→    this.client.on('user-published', async (user, mediaType) => {
+    69→      await this.client?.subscribe(user, mediaType)
+    70→      this.remoteUsers.set(user.uid, user)
+    71→      if (mediaType === 'video') {
+    72→        user.videoTrack?.play(`remote-video-${user.uid}`)
+    73→      }
+    74→      if (mediaType === 'audio') {
+    75→        user.audioTrack?.play()
+    76→      }
+    77→    })
+    78→
+    79→    this.client.on('user-unpublished', (user) => {
+    80→      this.remoteUsers.delete(user.uid)
+    81→    })
+    82→
+    83→    this.client.on('user-left', (user) => {
+    84→      this.remoteUsers.delete(user.uid)
+    85→    })
+    86→
+    87→    return this.client
+    88→  }
+    89→
+    90→  async join(token: string, channel: string, uid: number | string) {
+    91→    if (!this.client) throw new Error('Client not initialized')
+    92→    try {
+    93→      await this.client.join(this.appId, channel, token, uid)
+    94→      this.isConnected = true
+    95→      
+    96→      // Create local tracks
+    97→      this.localAudioTrack = await AgoraRTC.createMicrophoneAudioTrack()
+    98→      this.localVideoTrack = await AgoraRTC.createCameraVideoTrack()
+    99→      
+   100→      // Play local video
+   101→      this.localVideoTrack.play('local-video')
+   102→      
+   103→      // Publish local tracks
+   104→      await this.client.publish([this.localAudioTrack, this.localVideoTrack])
+   105→      
+   106→      return true
+   107→    } catch (error) {
+   108→      console.warn('Agora join failed (likely no credentials):', error)
+   109→      this.isConnected = false
+   110→      return false
+   111→    }
+   112→  }
+   113→
+   114→  async toggleMic(mute: boolean) {
+   115→    if (this.localAudioTrack) {
+   116→      if (mute) {
+   117→        this.localAudioTrack.setMuted(true)
+   118→      } else {
+   119→        this.localAudioTrack.setMuted(false)
+   120→      }
+   121→    }
+   122→  }
+   123→
+   124→  async toggleCamera(off: boolean) {
+   125→    if (this.localVideoTrack) {
+   126→      if (off) {
+   127→        this.localVideoTrack.setMuted(true)
+   128→      } else {
+   129→        this.localVideoTrack.setMuted(false)
+   130→      }
+   131→    }
+   132→  }
+   133→
+   134→  async startScreenShare(): Promise<ILocalVideoTrack | null> {
+   135→    if (!this.client) return null
+   136→    try {
+   137→      const screenTrack = await AgoraRTC.createScreenVideoTrack({}, 'disable')
+   138→      await this.client.publish(screenTrack)
+   139→      return screenTrack as ILocalVideoTrack
+   140→    } catch (error) {
+   141→      console.warn('Screen share failed:', error)
+   142→      return null
+   143→    }
+   144→  }
+   145→
+   146→  async stopScreenShare(screenTrack: ILocalVideoTrack) {
+   147→    if (!this.client) return
+   148→    await this.client.unpublish(screenTrack)
+   149→    screenTrack.close()
+   150→    // Re-publish camera
+   151→    if (this.localVideoTrack) {
+   152→      await this.client.publish(this.localVideoTrack)
+   153→    }
+   154→  }
+   155→
+   156→  async leave() {
+   157→    if (this.localVideoTrack) {
+   158→      this.localVideoTrack.close()
+   159→      this.localVideoTrack = null
+   160→    }
+   161→    if (this.localAudioTrack) {
+   162→      this.localAudioTrack.close()
+   163→      this.localAudioTrack = null
+   164→    }
+   165→    if (this.client) {
+   166→      await this.client.leave()
+   167→      this.client = null
+   168→    }
+   169→    this.isConnected = false
+   170→    this.remoteUsers.clear()
+   171→  }
+   172→}
+   173→
+   174→// ==================== COLORS ====================
+   175→const participantColors = [
+   176→  'from-emerald-500 to-teal-600',
+   177→  'from-rose-400 to-pink-500',
+   178→  'from-amber-400 to-orange-500',
+   179→  'from-violet-400 to-purple-500',
+   180→  'from-cyan-400 to-sky-500',
+   181→  'from-lime-400 to-green-500',
+   182→  'from-fuchsia-400 to-pink-500',
+   183→  'from-red-400 to-rose-500',
+   184→  'from-blue-400 to-indigo-500',
+   185→  'from-teal-400 to-emerald-500',
+   186→  'from-orange-400 to-red-500',
+   187→  'from-pink-400 to-purple-500',
+   188→]
+   189→
+   190→// ==================== MAIN COMPONENT ====================
+   191→export function AgoraVideoCall({
+   192→  channelName,
+   193→  userId,
+   194→  userName,
+   195→  userRole,
+   196→  isHost,
+   197→  onLeave,
+   198→  classTitle = 'Live Class',
+   199→}: AgoraVideoCallProps) {
+   200→  const { toast } = useToast()
+   201→  const agoraRef = useRef<AgoraManager>(new AgoraManager())
+   202→
+   203→  // Connection state
+   204→  const [connecting, setConnecting] = useState(true)
+   205→  const [connected, setConnected] = useState(false)
+   206→  const [useFallback, setUseFallback] = useState(false)
+   207→
+   208→  // Media state
+   209→  const [micOn, setMicOn] = useState(true)
+   210→  const [camOn, setCamOn] = useState(true)
+   211→  const [screenSharing, setScreenSharing] = useState(false)
+   212→  const [recording, setRecording] = useState(isHost)
+   213→  const [handRaised, setHandRaised] = useState(false)
+   214→
+   215→  // Panel state
+   216→  const [activePanel, setActivePanel] = useState<'chat' | 'participants' | 'whiteboard' | null>(null)
+   217→  const [chatMsg, setChatMsg] = useState('')
+   218→
+   219→  // Timer
+   220→  const [elapsed, setElapsed] = useState(0)
+   221→
+   222→  // Chat messages
+   223→  const [messages, setMessages] = useState<ChatMessage[]>([
+   224→    { id: '1', user: isHost ? 'You' : userName, text: isHost ? 'Welcome everyone! Let\'s begin.' : 'Joined the class! 👋', time: formatTime(new Date()) },
+   225→  ])
+   226→
+   227→  // Participants
+   228→  const [participants, setParticipants] = useState<ParticipantInfo[]>(() => {
+   229→    const local: ParticipantInfo = {
+   230→      uid: 0,
+   231→      name: userName,
+   232→      initials: userName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase(),
+   233→      color: participantColors[0],
+   234→      micOn: true,
+   235→      camOn: true,
+   236→      handRaised: false,
+   237→      isHost,
+   238→      isLocal: true,
+   239→    }
+   240→
+   241→    const mockRemote: ParticipantInfo[] = [
+   242→      { uid: 1001, name: 'Priya Patel', initials: 'PP', color: participantColors[1], micOn: false, camOn: true, handRaised: false, isHost: false, isLocal: false },
+   243→      { uid: 1002, name: 'Rohan Kumar', initials: 'RK', color: participantColors[2], micOn: true, camOn: true, handRaised: true, isHost: false, isLocal: false },
+   244→      { uid: 1003, name: 'Ananya Singh', initials: 'AS', color: participantColors[3], micOn: false, camOn: false, handRaised: false, isHost: false, isLocal: false },
+   245→      { uid: 1004, name: 'Sneha Joshi', initials: 'SJ', color: participantColors[4], micOn: true, camOn: true, handRaised: false, isHost: false, isLocal: false },
+   246→      { uid: 1005, name: 'Meera Iyer', initials: 'MI', color: participantColors[5], micOn: true, camOn: false, handRaised: false, isHost: false, isLocal: false },
+   247→      { uid: 1006, name: 'Kavya Menon', initials: 'KM', color: participantColors[6], micOn: false, camOn: true, handRaised: true, isHost: false, isLocal: false },
+   248→      { uid: 1007, name: 'Ishita Das', initials: 'ID', color: participantColors[7], micOn: true, camOn: true, handRaised: false, isHost: false, isLocal: false },
+   249→      { uid: 1008, name: 'Aditya Verma', initials: 'AV', color: participantColors[8], micOn: false, camOn: false, handRaised: false, isHost: false, isLocal: false },
+   250→    ]
+   251→
+   252→    // If student, add teacher as host
+   253→    if (!isHost) {
+   254→      return [
+   255→        { uid: 9999, name: 'Dr. Vikram Singh', initials: 'VS', color: participantColors[0], micOn: true, camOn: true, handRaised: false, isHost: true, isLocal: false },
+   256→        local,
+   257→        ...mockRemote.slice(0, 6),
+   258→      ]
+   259→    }
+   260→    return [local, ...mockRemote]
+   261→  })
+   262→
+   263→  // Whiteboard
+   264→  const [wbColor, setWbColor] = useState('#10b981')
+   265→  const wbRef = useRef<HTMLCanvasElement | null>(null)
+   266→
+   267→  // Screen share track ref
+   268→  const screenTrackRef = useRef<ILocalVideoTrack | null>(null)
+   269→
+   270→  // Lobby count (teacher only)
+   271→  const [lobbyCount] = useState(3)
+   272→
+   273→  // ==================== AGORA CONNECTION ====================
+   274→  const connectToAgora = useCallback(async () => {
+   275→    setConnecting(true)
+   276→    try {
+   277→      // Get token from our API
+   278→      const tokenRes = await fetch('/api/agora/token?XTransformPort=3000', {
+   279→        method: 'POST',
+   280→        headers: { 'Content-Type': 'application/json' },
+   281→        body: JSON.stringify({
+   282→          channelName,
+   283→          uid: parseInt(userId.replace(/\D/g, '').substring(0, 6) || '1'),
+   284→          role: isHost ? 'publisher' : 'publisher',
+   285→        }),
+   286→      })
+   287→      const tokenData = await tokenRes.json()
+   288→
+   289→      if (tokenData.appId) {
+   290→        // Try real Agora connection
+   291→        const manager = agoraRef.current
+   292→        await manager.init(tokenData.appId)
+   293→        const joined = await manager.join(
+   294→          tokenData.token,
+   295→          channelName,
+   296→          parseInt(userId.replace(/\D/g, '').substring(0, 6) || '1')
+   297→        )
+   298→        
+   299→        if (joined) {
+   300→          setConnected(true)
+   301→          setUseFallback(false)
+   302→          setConnecting(false)
+   303→          toast({ title: 'Connected to live class', description: 'Agora video is active' })
+   304→          return
+   305→        }
+   306→      }
+   307→    } catch (error) {
+   308→      console.warn('Agora connection failed, using fallback mode:', error)
+   309→    }
+   310→
+   311→    // Fallback to simulated mode
+   312→    setConnected(true)
+   313→    setUseFallback(true)
+   314→    setConnecting(false)
+   315→    toast({ title: 'Connected to live class', description: 'Using simulated video (configure Agora App ID for real video)' })
+   316→  }, [channelName, userId, isHost, toast])
+   317→
+   318→  useEffect(() => {
+   319→    connectToAgora()
+   320→    return () => {
+   321→      agoraRef.current.leave()
+   322→    }
+   323→  }, [connectToAgora])
+   324→
+   325→  // Timer
+   326→  useEffect(() => {
+   327→    const t = setInterval(() => setElapsed(e => e + 1), 1000)
+   328→    return () => clearInterval(t)
+   329→  }, [])
+   330→
+   331→  const mm = Math.floor(elapsed / 60), ss = elapsed % 60
+   332→  const timerStr = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
+   333→
+   334→  // ==================== HANDLERS ====================
+   335→  const toggleMic = async () => {
+   336→    const newState = !micOn
+   337→    setMicOn(newState)
+   338→    await agoraRef.current.toggleMic(!newState)
+   339→  }
+   340→
+   341→  const toggleCam = async () => {
+   342→    const newState = !camOn
+   343→    setCamOn(newState)
+   344→    await agoraRef.current.toggleCamera(!newState)
+   345→    setParticipants(prev => prev.map(p => p.isLocal ? { ...p, camOn: newState, micOn: p.micOn } : p))
+   346→  }
+   347→
+   348→  const toggleScreenShare = async () => {
+   349→    if (screenSharing && screenTrackRef.current) {
+   350→      await agoraRef.current.stopScreenShare(screenTrackRef.current)
+   351→      screenTrackRef.current = null
+   352→      setScreenSharing(false)
+   353→    } else {
+   354→      const track = await agoraRef.current.startScreenShare()
+   355→      if (track) {
+   356→        screenTrackRef.current = track
+   357→        setScreenSharing(true)
+   358→      } else {
+   359→        setScreenSharing(!screenSharing)
+   360→      }
+   361→    }
+   362→  }
+   363→
+   364→  const toggleRecording = () => {
+   365→    setRecording(!recording)
+   366→    toast({ title: recording ? 'Recording stopped' : 'Recording started' })
+   367→  }
+   368→
+   369→  const sendMsg = () => {
+   370→    if (!chatMsg.trim()) return
+   371→    setMessages(prev => [...prev, {
+   372→      id: String(Date.now()),
+   373→      user: userName,
+   374→      text: chatMsg,
+   375→      time: formatTime(new Date()),
+   376→      uid: 0,
+   377→    }])
+   378→    setChatMsg('')
+   379→
+   380→    // Simulate reply after 2 seconds
+   381→    if (Math.random() > 0.5) {
+   382→      const repliers = participants.filter(p => !p.isLocal)
+   383→      const replier = repliers[Math.floor(Math.random() * repliers.length)]
+   384→      if (replier) {
+   385→        setTimeout(() => {
+   386→          const replies = [
+   387→            'Great point! 👍', 'I agree with that.', 'Can you explain that again?',
+   388→            'Thanks for sharing!', 'This is really helpful 🙏', 'I have a doubt here.',
+   389→            'Makes sense now!', 'Interesting perspective.',
+   390→          ]
+   391→          setMessages(prev => [...prev, {
+   392→            id: String(Date.now() + 1),
+   393→            user: replier.name,
+   394→            text: replies[Math.floor(Math.random() * replies.length)],
+   395→            time: formatTime(new Date()),
+   396→          }])
+   397→        }, 2000 + Math.random() * 3000)
+   398→      }
+   399→    }
+   400→  }
+   401→
+   402→  const handleLeave = async () => {
+   403→    await agoraRef.current.leave()
+   404→    onLeave()
+   405→  }
+   406→
+   407→  // ==================== WHITEBOARD ====================
+   408→  const startDraw = (e: React.MouseEvent<HTMLCanvasElement>) => {
+   409→    const canvas = wbRef.current
+   410→    if (!canvas) return
+   411→    const rect = canvas.getBoundingClientRect()
+   412→    const ctx = canvas.getContext('2d')!
+   413→    ctx.beginPath()
+   414→    ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top)
+   415→    const move = (ev: MouseEvent) => {
+   416→      ctx.lineTo(ev.clientX - rect.left, ev.clientY - rect.top)
+   417→      ctx.strokeStyle = wbColor
+   418→      ctx.lineWidth = 2
+   419→      ctx.lineCap = 'round'
+   420→      ctx.stroke()
+   421→    }
+   422→    const up = () => {
+   423→      window.removeEventListener('mousemove', move)
+   424→      window.removeEventListener('mouseup', up)
+   425→    }
+   426→    window.addEventListener('mousemove', move)
+   427→    window.addEventListener('mouseup', up)
+   428→  }
+   429→
+   430→  // ==================== RENDER ====================
+   431→  const localParticipant = participants.find(p => p.isLocal)!
+   432→  const remoteParticipants = participants.filter(p => !p.isLocal)
+   433→  const hostParticipant = participants.find(p => p.isHost)!
+   434→
+   435→  if (connecting) {
+   436→    return (
+   437→      <div className="flex flex-col items-center justify-center h-[calc(100vh-12rem)] gap-4">
+   438→        <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
+   439→        <p className="text-sm text-muted-foreground">Connecting to live class...</p>
+   440→        <p className="text-xs text-muted-foreground">Initializing Agora RTC SDK</p>
+   441→      </div>
+   442→    )
+   443→  }
+   444→
+   445→  return (
+   446→    <div className="flex flex-col h-[calc(100vh-12rem)] gap-0">
+   447→      {/* Top bar */}
+   448→      <div className="flex items-center justify-between px-4 py-2 bg-gray-900 rounded-t-xl">
+   449→        <div className="flex items-center gap-3">
+   450→          <div className="flex items-center gap-1.5">
+   451→            <div className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
+   452→            <span className="text-white text-xs font-medium">LIVE</span>
+   453→          </div>
+   454→          <span className="text-gray-300 text-sm font-medium truncate max-w-[200px]">{classTitle}</span>
+   455→          {useFallback && (
+   456→            <Badge variant="outline" className="text-[10px] text-yellow-300 border-yellow-500/40 bg-yellow-500/10">Simulated</Badge>
+   457→          )}
+   458→        </div>
+   459→        <div className="flex items-center gap-3">
+   460→          <span className="text-gray-400 text-xs font-mono">{timerStr}</span>
+   461→          {recording && (
+   462→            <div className="flex items-center gap-1">
+   463→              <CircleDot className="h-3 w-3 text-red-500 animate-pulse" />
+   464→              <span className="text-red-400 text-xs font-medium">REC</span>
+   465→            </div>
+   466→          )}
+   467→          <span className="text-gray-400 text-xs"><Users className="h-3 w-3 inline mr-1" />{participants.length}</span>
+   468→          {isHost && lobbyCount > 0 && (
+   469→            <Button variant="outline" size="sm" className="h-6 text-[10px] bg-yellow-500/20 border-yellow-500/40 text-yellow-300 hover:bg-yellow-500/30"
+   470→              onClick={() => toast({ title: `${lobbyCount} students admitted from lobby` })}>
+   471→              <UserPlus className="h-3 w-3 mr-1" />Admit ({lobbyCount})
+   472→            </Button>
+   473→          )}
+   474→        </div>
+   475→      </div>
+   476→
+   477→      {/* Main area */}
+   478→      <div className="flex-1 flex min-h-0">
+   479→        {/* Video grid */}
+   480→        <div className="flex-1 bg-gray-950 p-2 flex flex-col gap-2 min-w-0">
+   481→          {/* Agora video container - hidden but mounted for SDK */}
+   482→          <div id="local-video" className="hidden" />
+   483→          {remoteParticipants.map(p => (
+   484→            <div key={p.uid} id={`remote-video-${p.uid}`} className="hidden" />
+   485→          ))}
+   486→
+   487→          {/* Teacher/Host video - main area */}
+   488→          <div className="flex-1 relative rounded-lg overflow-hidden bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center min-h-0">
+   489→            {screenSharing ? (
+   490→              <div className="flex flex-col items-center justify-center text-gray-300">
+   491→                <Monitor className="h-12 w-12 mb-2 text-emerald-400" />
+   492→                <p className="text-sm font-medium">{isHost ? 'Your Screen' : `${hostParticipant.name}'s Screen`}</p>
+   493→                <p className="text-xs text-gray-500">
+   494→                  {isHost ? 'You are sharing your screen' : 'Screen is being shared'}
+   495→                </p>
+   496→              </div>
+   497→            ) : (
+   498→              <div className="flex flex-col items-center justify-center">
+   499→                <div className={`h-20 w-20 rounded-full bg-gradient-to-br ${hostParticipant.color} flex items-center justify-center text-white text-2xl font-bold`}>
+   500→                  {hostParticipant.initials}
+   501→                </div>
+   502→                <p className="text-white text-sm mt-2 font-medium">{hostParticipant.name}</p>
+   503→                {!useFallback && connected && (
+   504→                  <div className="flex items-center gap-1 mt-1">
+   505→                    <div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+   506→                    <span className="text-emerald-400 text-xs">Speaking...</span>
+   507→                  </div>
+   508→                )}
+   509→              </div>
+   510→            )}
+   511→            <div className="absolute bottom-2 left-2 flex items-center gap-1 bg-black/60 rounded px-2 py-0.5">
+   512→              <Mic className="h-3 w-3 text-emerald-400" />
+   513→              <span className="text-white text-xs">{hostParticipant.name} {hostParticipant.isHost ? '(Host)' : ''}</span>
+   514→            </div>
+   515→            {/* Agora real video overlay for host */}
+   516→            {connected && !useFallback && hostParticipant.isLocal && (
+   517→              <div className="absolute inset-0 z-10 opacity-0" id="local-video-overlay" />
+   518→            )}
+   519→          </div>
+   520→
+   521→          {/* Participant thumbnails */}
+   522→          <div className="flex gap-1.5 overflow-x-auto pb-1">
+   523→            {remoteParticipants.map((p) => (
+   524→              <div key={p.uid} className="shrink-0 w-20 h-16 rounded-md bg-gradient-to-br from-gray-800 to-gray-850 flex flex-col items-center justify-center relative">
+   525→                <div className={`h-8 w-8 rounded-full bg-gradient-to-br ${p.color} flex items-center justify-center text-white text-[10px] font-bold`}>
+   526→                  {p.initials}
+   527→                </div>
+   528→                {p.handRaised && <Hand className="h-3 w-3 text-yellow-400 absolute top-0.5 right-0.5 animate-bounce" />}
+   529→                <div className="absolute bottom-0.5 left-1/2 -translate-x-1/2 flex gap-0.5">
+   530→                  {!p.micOn && <MicOff className="h-2.5 w-2.5 text-red-400" />}
+   531→                  {!p.camOn && <VideoOff className="h-2.5 w-2.5 text-red-400" />}
+   532→                </div>
+   533→              </div>
+   534→            ))}
+   535→          </div>
+   536→        </div>
+   537→
+   538→        {/* Side panel */}
+   539→        {activePanel && (
+   540→          <div className="w-72 bg-white border-l flex flex-col shrink-0">
+   541→            <div className="flex items-center justify-between px-3 py-2 border-b">
+   542→              <span className="text-sm font-semibold">
+   543→                {activePanel === 'chat' ? 'Chat' : activePanel === 'participants' ? 'Participants' : 'Whiteboard'}
+   544→              </span>
+   545→              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setActivePanel(null)}>
+   546→                <X className="h-3 w-3" />
+   547→              </Button>
+   548→            </div>
+   549→
+   550→            {/* Chat Panel */}
+   551→            {activePanel === 'chat' && (
+   552→              <>
+   553→                <ScrollArea className="flex-1 p-3">
+   554→                  <div className="space-y-2">
+   555→                    {messages.map(m => (
+   556→                      <div key={m.id} className={`text-sm ${m.user === userName ? 'text-right' : ''}`}>
+   557→                        <span className={`font-medium text-xs ${m.user === userName ? 'text-teal-600' : 'text-emerald-600'}`}>
+   558→                          {m.user}
+   559→                        </span>
+   560→                        <p className="bg-gray-100 rounded-lg px-2.5 py-1.5 inline-block text-xs max-w-[90%] mt-0.5">
+   561→                          {m.text}
+   562→                        </p>
+   563→                        <span className="text-[9px] text-muted-foreground ml-1">{m.time}</span>
+   564→                      </div>
+   565→                    ))}
+   566→                  </div>
+   567→                </ScrollArea>
+   568→                <div className="p-2 border-t flex gap-1.5">
+   569→                  <Input
+   570→                    placeholder="Message..."
+   571→                    value={chatMsg}
+   572→                    onChange={e => setChatMsg(e.target.value)}
+   573→                    className="text-xs h-8"
+   574→                    onKeyDown={e => e.key === 'Enter' && sendMsg()}
+   575→                  />
+   576→                  <Button size="icon" className="h-8 w-8 bg-emerald-600 hover:bg-emerald-700 shrink-0" onClick={sendMsg}>
+   577→                    <Send className="h-3.5 w-3.5" />
+   578→                  </Button>
+   579→                </div>
+   580→              </>
+   581→            )}
+   582→
+   583→            {/* Participants Panel */}
+   584→            {activePanel === 'participants' && (
+   585→              <ScrollArea className="flex-1 p-2">
+   586→                <div className="space-y-1">
+   587→                  {participants.map((p) => (
+   588→                    <div key={p.uid} className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-gray-50">
+   589→                      <div className={`h-7 w-7 rounded-full bg-gradient-to-br ${p.color} flex items-center justify-center text-white text-[9px] font-bold`}>
+   590→                        {p.initials}
+   591→                      </div>
+   592→                      <div className="flex-1 min-w-0">
+   593→                        <p className="text-xs font-medium truncate">
+   594→                          {p.name}
+   595→                          {p.isHost && <span className="text-emerald-600 ml-1">(Host)</span>}
+   596→                          {p.isLocal && <span className="text-teal-600 ml-1">(You)</span>}
+   597→                        </p>
+   598→                      </div>
+   599→                      <div className="flex items-center gap-1">
+   600→                        {!p.micOn ? <MicOff className="h-3 w-3 text-red-400" /> : <Mic className="h-3 w-3 text-gray-400" />}
+   601→                        {!p.camOn ? <VideoOff className="h-3 w-3 text-red-400" /> : <Video className="h-3 w-3 text-gray-400" />}
+   602→                        {p.handRaised && <Hand className="h-3 w-3 text-yellow-500" />}
+   603→                      </div>
+   604→                      {isHost && !p.isLocal && (
+   605→                        <Button variant="ghost" size="sm" className="h-5 text-[9px] text-red-500 hover:text-red-600">
+   606→                          Remove
+   607→                        </Button>
+   608→                      )}
+   609→                    </div>
+   610→                  ))}
+   611→                </div>
+   612→              </ScrollArea>
+   613→            )}
+   614→
+   615→            {/* Whiteboard Panel */}
+   616→            {activePanel === 'whiteboard' && (
+   617→              <div className="flex-1 flex flex-col">
+   618→                <div className="flex items-center gap-1.5 px-2 py-1 border-b">
+   619→                  {['#10b981', '#ef4444', '#3b82f6', '#f59e0b', '#000000'].map(c => (
+   620→                    <button
+   621→                      key={c}
+   622→                      className={`h-5 w-5 rounded-full border-2 ${wbColor === c ? 'border-gray-800' : 'border-transparent'}`}
+   623→                      style={{ background: c }}
+   624→                      onClick={() => setWbColor(c)}
+   625→                    />
+   626→                  ))}
+   627→                  <Button variant="ghost" size="sm" className="h-6 text-[10px] ml-auto" onClick={() => {
+   628→                    const ctx = wbRef.current?.getContext('2d')
+   629→                    if (ctx) ctx.clearRect(0, 0, wbRef.current!.width, wbRef.current!.height)
+   630→                  }}>
+   631→                    Clear
+   632→                  </Button>
+   633→                </div>
+   634→                <canvas
+   635→                  ref={el => { if (el) { wbRef.current = el; el.width = 270; el.height = 400; } }}
+   636→                  className="flex-1 bg-white cursor-crosshair border"
+   637→                  onMouseDown={startDraw}
+   638→                />
+   639→              </div>
+   640→            )}
+   641→          </div>
+   642→        )}
+   643→      </div>
+   644→
+   645→      {/* Control bar */}
+   646→      <div className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-900 rounded-b-xl">
+   647→        <Button
+   648→          variant="ghost"
+   649→          size="icon"
+   650→          className={`h-9 w-9 rounded-full ${micOn ? 'bg-gray-700 text-white hover:bg-gray-600' : 'bg-red-500/20 text-red-400 hover:bg-red-500/30'}`}
+   651→          onClick={toggleMic}
+   652→        >
+   653→          {micOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
+   654→        </Button>
+   655→        <Button
+   656→          variant="ghost"
+   657→          size="icon"
+   658→          className={`h-9 w-9 rounded-full ${camOn ? 'bg-gray-700 text-white hover:bg-gray-600' : 'bg-red-500/20 text-red-400 hover:bg-red-500/30'}`}
+   659→          onClick={toggleCam}
+   660→        >
+   661→          {camOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
+   662→        </Button>
+   663→        <Button
+   664→          variant="ghost"
+   665→          size="icon"
+   666→          className={`h-9 w-9 rounded-full ${screenSharing ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-gray-700 text-white hover:bg-gray-600'}`}
+   667→          onClick={toggleScreenShare}
+   668→        >
+   669→          {screenSharing ? <MonitorOff className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
+   670→        </Button>
+   671→
+   672→        <div className="w-px h-6 bg-gray-700 mx-1" />
+   673→
+   674→        <Button
+   675→          variant="ghost"
+   676→          size="icon"
+   677→          className={`h-9 w-9 rounded-full ${activePanel === 'chat' ? 'bg-emerald-600 text-white' : 'bg-gray-700 text-white hover:bg-gray-600'}`}
+   678→          onClick={() => setActivePanel(activePanel === 'chat' ? null : 'chat')}
+   679→        >
+   680→          <MessageSquare className="h-4 w-4" />
+   681→        </Button>
+   682→        <Button
+   683→          variant="ghost"
+   684→          size="icon"
+   685→          className={`h-9 w-9 rounded-full ${activePanel === 'participants' ? 'bg-emerald-600 text-white' : 'bg-gray-700 text-white hover:bg-gray-600'}`}
+   686→          onClick={() => setActivePanel(activePanel === 'participants' ? null : 'participants')}
+   687→        >
+   688→          <Users className="h-4 w-4" />
+   689→        </Button>
+   690→        <Button
+   691→          variant="ghost"
+   692→          size="icon"
+   693→          className={`h-9 w-9 rounded-full ${activePanel === 'whiteboard' ? 'bg-emerald-600 text-white' : 'bg-gray-700 text-white hover:bg-gray-600'}`}
+   694→          onClick={() => setActivePanel(activePanel === 'whiteboard' ? null : 'whiteboard')}
+   695→        >
+   696→          <PenTool className="h-4 w-4" />
+   697→        </Button>
+   698→
+   699→        <div className="w-px h-6 bg-gray-700 mx-1" />
+   700→
+   701→        <Button
+   702→          variant="ghost"
+   703→          size="icon"
+   704→          className={`h-9 w-9 rounded-full ${handRaised ? 'bg-yellow-500 text-white animate-bounce' : 'bg-gray-700 text-white hover:bg-gray-600'}`}
+   705→          onClick={() => {
+   706→            setHandRaised(!handRaised)
+   707→            setParticipants(prev => prev.map(p => p.isLocal ? { ...p, handRaised: !p.handRaised } : p))
+   708→          }}
+   709→        >
+   710→          <Hand className="h-4 w-4" />
+   711→        </Button>
+   712→
+   713→        {isHost && (
+   714→          <>
+   715→            <Button
+   716→              variant="ghost"
+   717→              size="icon"
+   718→              className={`h-9 w-9 rounded-full ${recording ? 'bg-red-500 text-white' : 'bg-gray-700 text-white hover:bg-gray-600'}`}
+   719→              onClick={toggleRecording}
+   720→            >
+   721→              {recording ? <StopCircle className="h-4 w-4" /> : <CircleDot className="h-4 w-4" />}
+   722→            </Button>
+   723→            <Button
+   724→              variant="ghost"
+   725→              size="icon"
+   726→              className="h-9 w-9 rounded-full bg-gray-700 text-white hover:bg-gray-600"
+   727→              onClick={() => toast({ title: 'All participants muted' })}
+   728→            >
+   729→              <MicOff className="h-4 w-4" />
+   730→            </Button>
+   731→          </>
+   732→        )}
+   733→
+   734→        <Button variant="destructive" size="sm" className="rounded-full px-4 ml-2" onClick={handleLeave}>
+   735→          <PhoneOff className="h-4 w-4 mr-1.5" />
+   736→          {isHost ? 'End Class' : 'Leave'}
+   737→        </Button>
+   738→      </div>
+   739→    </div>
+   740→  )
+   741→}
+   742→
+   743→// ==================== HELPERS ====================
+   744→function formatTime(date: Date): string {
+   745→  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+   746→}
+   747→

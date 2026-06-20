@@ -1,12 +1,18 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/useAppStore'
 import { ChatPanel } from '@/components/teachus/ChatPanel'
 import { CourseDetailModal } from '@/components/teachus/CourseDetailModal'
 import { PaymentModal } from '@/components/teachus/PaymentModal'
 import { CertificateView } from '@/components/teachus/CertificateView'
-import { AgoraVideoCall } from '@/components/teachus/AgoraVideoCall'
+
+// Dynamic import with ssr:false to prevent agora-rtc-sdk-ng from being loaded on the server
+const AgoraVideoCall = dynamic(
+  () => import('@/components/teachus/AgoraVideoCall').then(m => ({ default: m.AgoraVideoCall })),
+  { ssr: false }
+)
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
