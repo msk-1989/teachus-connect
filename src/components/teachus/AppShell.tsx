@@ -34,7 +34,6 @@ import {
   Video,
   FileText,
   MessageSquare,
-  PlusCircle,
   Users,
   Wallet,
   TrendingUp,
@@ -44,6 +43,13 @@ import {
   Puzzle,
   ChevronRight,
   Shield,
+  Award,
+  Star,
+  Layers,
+  ClipboardList,
+  Heart,
+  Crown,
+  DollarSign,
 } from 'lucide-react'
 
 interface NavItem {
@@ -58,17 +64,23 @@ const navConfig: Record<string, NavItem[]> = {
     { id: 'browse-courses', label: 'Browse Courses', icon: <Search className="h-4 w-4" /> },
     { id: 'my-courses', label: 'My Courses', icon: <BookOpen className="h-4 w-4" /> },
     { id: 'live-classes', label: 'Live Classes', icon: <Video className="h-4 w-4" /> },
-    { id: 'assignments', label: 'Assignments', icon: <FileText className="h-4 w-4" /> },
+    { id: 'assessments', label: 'Assessments', icon: <FileText className="h-4 w-4" /> },
+    { id: 'certificates', label: 'Certificates', icon: <Award className="h-4 w-4" /> },
+    { id: 'wallet', label: 'Wallet', icon: <Wallet className="h-4 w-4" /> },
+    { id: 'reviews', label: 'Reviews', icon: <Star className="h-4 w-4" /> },
+    { id: 'safety', label: 'Safety', icon: <Shield className="h-4 w-4" /> },
     { id: 'messages', label: 'Messages', icon: <MessageSquare className="h-4 w-4" /> },
     { id: 'profile', label: 'Profile', icon: <User className="h-4 w-4" /> },
   ],
   teacher: [
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { id: 'my-courses', label: 'My Courses', icon: <BookOpen className="h-4 w-4" /> },
-    { id: 'course-builder', label: 'Course Builder', icon: <PlusCircle className="h-4 w-4" /> },
+    { id: 'courses', label: 'Courses', icon: <BookOpen className="h-4 w-4" /> },
+    { id: 'curriculum', label: 'Curriculum', icon: <Layers className="h-4 w-4" /> },
     { id: 'live-classes', label: 'Live Classes', icon: <Video className="h-4 w-4" /> },
+    { id: 'assessments', label: 'Assessments', icon: <ClipboardList className="h-4 w-4" /> },
     { id: 'students', label: 'Students', icon: <Users className="h-4 w-4" /> },
-    { id: 'earnings', label: 'Earnings', icon: <Wallet className="h-4 w-4" /> },
+    { id: 'wallet', label: 'Wallet', icon: <Wallet className="h-4 w-4" /> },
+    { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="h-4 w-4" /> },
     { id: 'profile', label: 'Profile', icon: <User className="h-4 w-4" /> },
   ],
   parent: [
@@ -77,6 +89,7 @@ const navConfig: Record<string, NavItem[]> = {
     { id: 'attendance', label: 'Attendance', icon: <Calendar className="h-4 w-4" /> },
     { id: 'fees', label: 'Fees', icon: <CreditCard className="h-4 w-4" /> },
     { id: 'messages', label: 'Messages', icon: <MessageSquare className="h-4 w-4" /> },
+    { id: 'safety', label: 'Safety', icon: <Heart className="h-4 w-4" /> },
     { id: 'profile', label: 'Profile', icon: <User className="h-4 w-4" /> },
   ],
   institute: [
@@ -84,7 +97,9 @@ const navConfig: Record<string, NavItem[]> = {
     { id: 'students', label: 'Students', icon: <GraduationCap className="h-4 w-4" /> },
     { id: 'teachers', label: 'Teachers', icon: <Users className="h-4 w-4" /> },
     { id: 'academic', label: 'Academic', icon: <BookOpen className="h-4 w-4" /> },
-    { id: 'finance', label: 'Finance', icon: <Wallet className="h-4 w-4" /> },
+    { id: 'fees', label: 'Fees', icon: <CreditCard className="h-4 w-4" /> },
+    { id: 'verification', label: 'Verification', icon: <Shield className="h-4 w-4" /> },
+    { id: 'subscription', label: 'Subscription', icon: <Crown className="h-4 w-4" /> },
     { id: 'settings', label: 'Settings', icon: <Settings className="h-4 w-4" /> },
   ],
   admin: [
@@ -93,6 +108,8 @@ const navConfig: Record<string, NavItem[]> = {
     { id: 'verification', label: 'Verification', icon: <Shield className="h-4 w-4" /> },
     { id: 'courses', label: 'Courses', icon: <BookOpen className="h-4 w-4" /> },
     { id: 'integrations', label: 'Integrations', icon: <Puzzle className="h-4 w-4" /> },
+    { id: 'saas', label: 'SaaS', icon: <Crown className="h-4 w-4" /> },
+    { id: 'finance', label: 'Finance', icon: <DollarSign className="h-4 w-4" /> },
     { id: 'reports', label: 'Reports', icon: <BarChart3 className="h-4 w-4" /> },
     { id: 'settings', label: 'Settings', icon: <Settings className="h-4 w-4" /> },
   ],
@@ -190,7 +207,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!currentUser) return null
 
   const role = currentUser.role
-  const navItems = navConfig[role] || []
+  const verificationStatus = currentUser?.teacherProfile?.verificationStatus || 'pending'
+  const isTeacherVerified = role === 'teacher' ? verificationStatus === 'verified' : true
+
+  // For unverified teachers, show onboarding tab instead of full navigation
+  let navItems = navConfig[role] || []
+  if (role === 'teacher' && !isTeacherVerified) {
+    navItems = [
+      { id: 'onboarding', label: 'Onboarding', icon: <Shield className="h-4 w-4" /> },
+      { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
+      { id: 'profile', label: 'Profile', icon: <User className="h-4 w-4" /> },
+    ]
+  }
   const unreadCount = notifications.filter(n => !n.isRead).length
 
   const handleTabChange = (tab: string) => {

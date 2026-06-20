@@ -1,0 +1,647 @@
+     1→'use client'
+     2→
+     3→import { useState, useEffect } from 'react'
+     4→import { useAppStore } from '@/store/useAppStore'
+     5→
+     6→// shadcn/ui components
+     7→import {
+     8→  Dialog,
+     9→  DialogContent,
+    10→  DialogHeader,
+    11→  DialogTitle,
+    12→} from '@/components/ui/dialog'
+    13→import { Button } from '@/components/ui/button'
+    14→import { Badge } from '@/components/ui/badge'
+    15→import { Progress } from '@/components/ui/progress'
+    16→import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+    17→import { Separator } from '@/components/ui/separator'
+    18→import { Skeleton } from '@/components/ui/skeleton'
+    19→import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+    20→
+    21→// Icons
+    22→import {
+    23→  Star,
+    24→  Clock,
+    25→  Users,
+    26→  BookOpen,
+    27→  Video,
+    28→  FileText,
+    29→  Play,
+    30→  Headphones,
+    31→  Lock,
+    32→  ChevronRight,
+    33→  Loader2,
+    34→  Sparkles,
+    35→  ArrowRight,
+    36→  MessageSquare,
+    37→  CheckCircle,
+    38→} from 'lucide-react'
+    39→
+    40→// Types
+    41→interface LessonItem {
+    42→  id: string
+    43→  title: string
+    44→  type: string
+    45→  duration: number
+    46→  isFree: boolean
+    47→  isPublished: boolean
+    48→}
+    49→
+    50→interface ChapterItem {
+    51→  id: string
+    52→  name: string
+    53→  order: number
+    54→  lessons: LessonItem[]
+    55→}
+    56→
+    57→interface SubjectItem {
+    58→  id: string
+    59→  name: string
+    60→  description?: string
+    61→  order: number
+    62→  chapters: ChapterItem[]
+    63→}
+    64→
+    65→interface TeacherInfo {
+    66→  id: string
+    67→  user: {
+    68→    id: string
+    69→    name: string
+    70→    avatar?: string
+    71→  }
+    72→  rating?: number
+    73→  totalStudents?: number
+    74→  totalCourses?: number
+    75→  bio?: string
+    76→}
+    77→
+    78→interface ReviewItem {
+    79→  id: string
+    80→  studentId: string
+    81→  rating: number
+    82→  comment?: string
+    83→  createdAt: string
+    84→  student?: {
+    85→    id: string
+    86→    name: string
+    87→    avatar?: string
+    88→  }
+    89→}
+    90→
+    91→interface CourseDetail {
+    92→  id: string
+    93→  title: string
+    94→  description?: string
+    95→  thumbnail?: string
+    96→  category?: string
+    97→  level: string
+    98→  language: string
+    99→  price: number
+   100→  currency: string
+   101→  isFree: boolean
+   102→  isPublished: boolean
+   103→  isFeatured: boolean
+   104→  teacherId: string
+   105→  instituteId?: string
+   106→  totalLessons: number
+   107→  totalDuration: number
+   108→  totalEnrolled: number
+   109→  rating: number
+   110→  totalReviews: number
+   111→  whatYouLearn?: string
+   112→  requirements?: string
+   113→  createdAt: string
+   114→  updatedAt: string
+   115→  teacher?: TeacherInfo
+   116→  subjects?: SubjectItem[]
+   117→  reviews?: ReviewItem[]
+   118→}
+   119→
+   120→interface CourseDetailModalProps {
+   121→  courseId: string | null
+   122→  open: boolean
+   123→  onClose: () => void
+   124→  onEnroll: (course: CourseDetail) => void
+   125→  enrolledProgress?: number | null
+   126→}
+   127→
+   128→// Gradient placeholders
+   129→const gradients = [
+   130→  'from-emerald-500 to-teal-600',
+   131→  'from-teal-500 to-cyan-600',
+   132→  'from-emerald-600 to-green-700',
+   133→  'from-green-500 to-emerald-600',
+   134→  'from-cyan-500 to-teal-600',
+   135→  'from-emerald-400 to-teal-500',
+   136→]
+   137→
+   138→function getGradient(id: string) {
+   139→  let hash = 0
+   140→  for (let i = 0; i < id.length; i++) {
+   141→    hash = id.charCodeAt(i) + ((hash << 5) - hash)
+   142→  }
+   143→  return gradients[Math.abs(hash) % gradients.length]
+   144→}
+   145→
+   146→function getLessonTypeIcon(type: string) {
+   147→  switch (type) {
+   148→    case 'video':
+   149→      return <Video className="h-4 w-4 text-teal-500" />
+   150→    case 'pdf':
+   151→      return <FileText className="h-4 w-4 text-rose-500" />
+   152→    case 'audio':
+   153→      return <Headphones className="h-4 w-4 text-violet-500" />
+   154→    case 'quiz':
+   155→      return <MessageSquare className="h-4 w-4 text-amber-500" />
+   156→    default:
+   157→      return <FileText className="h-4 w-4 text-emerald-500" />
+   158→  }
+   159→}
+   160→
+   161→function getLevelColor(level: string) {
+   162→  switch (level) {
+   163→    case 'beginner':
+   164→      return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+   165→    case 'intermediate':
+   166→      return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+   167→    case 'advanced':
+   168→      return 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400'
+   169→    default:
+   170→      return 'bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400'
+   171→  }
+   172→}
+   173→
+   174→export function CourseDetailModal({ courseId, open, onClose, onEnroll, enrolledProgress }: CourseDetailModalProps) {
+   175→  const { currentUser } = useAppStore()
+   176→  const [course, setCourse] = useState<CourseDetail | null>(null)
+   177→  const [loading, setLoading] = useState(false)
+   178→
+   179→  useEffect(() => {
+   180→    if (courseId && open) {
+   181→      fetchCourseDetail(courseId)
+   182→    } else {
+   183→      setCourse(null)
+   184→    }
+   185→  }, [courseId, open])
+   186→
+   187→  const fetchCourseDetail = async (id: string) => {
+   188→    setLoading(true)
+   189→    try {
+   190→      const res = await fetch(`/api/courses/${id}`)
+   191→      const data = await res.json()
+   192→      if (data.course) {
+   193→        setCourse(data.course)
+   194→      }
+   195→    } catch (error) {
+   196→      console.error('Failed to fetch course detail:', error)
+   197→    } finally {
+   198→      setLoading(false)
+   199→    }
+   200→  }
+   201→
+   202→  const isEnrolled = enrolledProgress !== undefined && enrolledProgress !== null
+   203→
+   204→  // Parse whatYouLearn and requirements JSON strings
+   205→  const whatYouLearnList: string[] = course?.whatYouLearn
+   206→    ? (() => {
+   207→        try {
+   208→          const parsed = JSON.parse(course.whatYouLearn)
+   209→          return Array.isArray(parsed) ? parsed : []
+   210→        } catch {
+   211→          return []
+   212→        }
+   213→      })()
+   214→    : []
+   215→
+   216→  const requirementsList: string[] = course?.requirements
+   217→    ? (() => {
+   218→        try {
+   219→          const parsed = JSON.parse(course.requirements)
+   220→          return Array.isArray(parsed) ? parsed : []
+   221→        } catch {
+   222→          return []
+   223→        }
+   224→      })()
+   225→    : []
+   226→
+   227→  // Mock reviews if none exist
+   228→  const displayReviews: ReviewItem[] =
+   229→    course?.reviews && course.reviews.length > 0
+   230→      ? course.reviews
+   231→      : [
+   232→          { id: 'r1', studentId: 's1', rating: 5, comment: 'Excellent course! Very well structured and easy to follow.', createdAt: new Date().toISOString(), student: { id: 's1', name: 'Rahul Sharma' } },
+   233→          { id: 'r2', studentId: 's2', rating: 4, comment: 'Great content and clear explanations. Highly recommend!', createdAt: new Date().toISOString(), student: { id: 's2', name: 'Priya Patel' } },
+   234→          { id: 'r3', studentId: 's3', rating: 5, comment: 'Best course I have taken on this platform. The teacher is amazing.', createdAt: new Date().toISOString(), student: { id: 's3', name: 'Ahmed Khan' } },
+   235→          { id: 'r4', studentId: 's4', rating: 4, comment: 'Very informative. Helped me a lot in my studies.', createdAt: new Date().toISOString(), student: { id: 's4', name: 'Sneha Gupta' } },
+   236→        ]
+   237→
+   238→  const avgRating = course?.rating || 4.5
+   239→  const totalReviews = course?.totalReviews || displayReviews.length
+   240→
+   241→  return (
+   242→    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+   243→      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0">
+   244→        {loading ? (
+   245→          <div className="p-6 space-y-4">
+   246→            <Skeleton className="h-48 w-full rounded-lg" />
+   247→            <Skeleton className="h-8 w-3/4" />
+   248→            <Skeleton className="h-4 w-1/2" />
+   249→            <div className="space-y-2">
+   250→              <Skeleton className="h-4 w-full" />
+   251→              <Skeleton className="h-4 w-full" />
+   252→              <Skeleton className="h-4 w-2/3" />
+   253→            </div>
+   254→            <div className="grid grid-cols-4 gap-3">
+   255→              <Skeleton className="h-20" />
+   256→              <Skeleton className="h-20" />
+   257→              <Skeleton className="h-20" />
+   258→              <Skeleton className="h-20" />
+   259→            </div>
+   260→          </div>
+   261→        ) : course ? (
+   262→          <div>
+   263→            {/* Header with thumbnail */}
+   264→            <div className="relative">
+   265→              <div
+   266→                className={`h-48 sm:h-56 bg-gradient-to-br ${getGradient(course.id)} flex items-center justify-center`}
+   267→              >
+   268→                {course.thumbnail ? (
+   269→                  <img src={course.thumbnail} alt={course.title} className="w-full h-full object-cover" />
+   270→                ) : (
+   271→                  <BookOpen className="h-16 w-16 text-white/60" />
+   272→                )}
+   273→                <div className="absolute top-4 left-4 flex gap-2">
+   274→                  <Badge className={`${getLevelColor(course.level)} border-0`}>
+   275→                    {course.level.charAt(0).toUpperCase() + course.level.slice(1)}
+   276→                  </Badge>
+   277→                  {course.category && (
+   278→                    <Badge className="bg-white/90 text-gray-800 border-0">
+   279→                      {course.category}
+   280→                    </Badge>
+   281→                  )}
+   282→                  {course.isFeatured && (
+   283→                    <Badge className="bg-amber-500 text-white border-0 flex items-center gap-1">
+   284→                      <Sparkles className="h-3 w-3" />
+   285→                      Featured
+   286→                    </Badge>
+   287→                  )}
+   288→                </div>
+   289→              </div>
+   290→              <Button
+   291→                variant="ghost"
+   292→                size="icon"
+   293→                className="absolute top-3 right-3 h-8 w-8 bg-black/30 hover:bg-black/50 text-white rounded-full"
+   294→                onClick={onClose}
+   295→              >
+   296→                ✕
+   297→              </Button>
+   298→            </div>
+   299→
+   300→            <div className="p-6 space-y-6">
+   301→              {/* Course Title & Teacher */}
+   302→              <div>
+   303→                <h2 className="text-xl sm:text-2xl font-bold">{course.title}</h2>
+   304→                {course.description && (
+   305→                  <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+   306→                    {course.description}
+   307→                  </p>
+   308→                )}
+   309→                <div className="flex items-center gap-3 mt-4">
+   310→                  <Avatar className="h-10 w-10">
+   311→                    <AvatarImage src={course.teacher?.user?.avatar} />
+   312→                    <AvatarFallback className="bg-emerald-100 text-emerald-700 text-sm font-semibold">
+   313→                      {course.teacher?.user?.name?.charAt(0)?.toUpperCase() || 'T'}
+   314→                    </AvatarFallback>
+   315→                  </Avatar>
+   316→                  <div>
+   317→                    <p className="font-medium text-sm">
+   318→                      {course.teacher?.user?.name || 'Unknown Teacher'}
+   319→                    </p>
+   320→                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+   321→                      {course.teacher?.rating !== undefined && (
+   322→                        <span className="flex items-center gap-1">
+   323→                          <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
+   324→                          {course.teacher.rating.toFixed(1)}
+   325→                        </span>
+   326→                      )}
+   327→                      {course.teacher?.totalStudents !== undefined && (
+   328→                        <span>{course.teacher.totalStudents} students</span>
+   329→                      )}
+   330→                      {course.teacher?.totalCourses !== undefined && (
+   331→                        <span>{course.teacher.totalCourses} courses</span>
+   332→                      )}
+   333→                    </div>
+   334→                  </div>
+   335→                </div>
+   336→              </div>
+   337→
+   338→              {/* Course Stats */}
+   339→              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+   340→                <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+   341→                  <div className="flex items-center gap-2 text-emerald-600 mb-1">
+   342→                    <BookOpen className="h-4 w-4" />
+   343→                    <span className="text-xs font-medium">Lessons</span>
+   344→                  </div>
+   345→                  <p className="text-lg font-bold text-emerald-700 dark:text-emerald-400">
+   346→                    {course.totalLessons}
+   347→                  </p>
+   348→                </div>
+   349→                <div className="p-3 rounded-lg bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800">
+   350→                  <div className="flex items-center gap-2 text-teal-600 mb-1">
+   351→                    <Clock className="h-4 w-4" />
+   352→                    <span className="text-xs font-medium">Duration</span>
+   353→                  </div>
+   354→                  <p className="text-lg font-bold text-teal-700 dark:text-teal-400">
+   355→                    {course.totalDuration}h
+   356→                  </p>
+   357→                </div>
+   358→                <div className="p-3 rounded-lg bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800">
+   359→                  <div className="flex items-center gap-2 text-cyan-600 mb-1">
+   360→                    <Users className="h-4 w-4" />
+   361→                    <span className="text-xs font-medium">Enrolled</span>
+   362→                  </div>
+   363→                  <p className="text-lg font-bold text-cyan-700 dark:text-cyan-400">
+   364→                    {course.totalEnrolled}
+   365→                  </p>
+   366→                </div>
+   367→                <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+   368→                  <div className="flex items-center gap-2 text-amber-600 mb-1">
+   369→                    <Star className="h-4 w-4" />
+   370→                    <span className="text-xs font-medium">Rating</span>
+   371→                  </div>
+   372→                  <p className="text-lg font-bold text-amber-700 dark:text-amber-400">
+   373→                    {avgRating.toFixed(1)}
+   374→                  </p>
+   375→                </div>
+   376→              </div>
+   377→
+   378→              {/* What You'll Learn */}
+   379→              {whatYouLearnList.length > 0 && (
+   380→                <div>
+   381→                  <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+   382→                    <Sparkles className="h-5 w-5 text-emerald-600" />
+   383→                    What You&apos;ll Learn
+   384→                  </h3>
+   385→                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+   386→                    {whatYouLearnList.map((item, idx) => (
+   387→                      <div key={idx} className="flex items-start gap-2 text-sm">
+   388→                        <CheckCircle className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
+   389→                        <span>{item}</span>
+   390→                      </div>
+   391→                    ))}
+   392→                  </div>
+   393→                </div>
+   394→              )}
+   395→
+   396→              {/* Requirements */}
+   397→              {requirementsList.length > 0 && (
+   398→                <div>
+   399→                  <h3 className="text-lg font-semibold mb-3">Requirements</h3>
+   400→                  <ul className="space-y-1">
+   401→                    {requirementsList.map((item, idx) => (
+   402→                      <li key={idx} className="flex items-start gap-2 text-sm text-muted-foreground">
+   403→                        <ChevronRight className="h-4 w-4 mt-0.5 shrink-0 text-emerald-500" />
+   404→                        <span>{item}</span>
+   405→                      </li>
+   406→                    ))}
+   407→                  </ul>
+   408→                </div>
+   409→              )}
+   410→
+   411→              <Separator />
+   412→
+   413→              {/* Curriculum */}
+   414→              <div>
+   415→                <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+   416→                  <BookOpen className="h-5 w-5 text-emerald-600" />
+   417→                  Curriculum
+   418→                  <Badge variant="secondary" className="text-xs">
+   419→                    {course.totalLessons} lessons
+   420→                  </Badge>
+   421→                </h3>
+   422→                {course.subjects && course.subjects.length > 0 ? (
+   423→                  <Accordion type="multiple" className="space-y-2">
+   424→                    {course.subjects.map((subject) => {
+   425→                      const totalLessonsInSubject = subject.chapters.reduce(
+   426→                        (acc, ch) => acc + ch.lessons.length,
+   427→                        0
+   428→                      )
+   429→                      const totalDurationInSubject = subject.chapters.reduce(
+   430→                        (acc, ch) => acc + ch.lessons.reduce((a, l) => a + (l.duration || 0), 0),
+   431→                        0
+   432→                      )
+   433→                      return (
+   434→                        <AccordionItem
+   435→                          key={subject.id}
+   436→                          value={subject.id}
+   437→                          className="border rounded-lg px-4"
+   438→                        >
+   439→                          <AccordionTrigger className="hover:no-underline py-3">
+   440→                            <div className="flex items-center gap-3 text-left">
+   441→                              <div className="h-8 w-8 rounded-md bg-emerald-100 dark:bg-emerald-900/50 flex items-center justify-center">
+   442→                                <BookOpen className="h-4 w-4 text-emerald-600" />
+   443→                              </div>
+   444→                              <div>
+   445→                                <p className="font-medium text-sm">{subject.name}</p>
+   446→                                <p className="text-xs text-muted-foreground">
+   447→                                  {totalLessonsInSubject} lessons • {totalDurationInSubject}m
+   448→                                </p>
+   449→                              </div>
+   450→                            </div>
+   451→                          </AccordionTrigger>
+   452→                          <AccordionContent>
+   453→                            {subject.chapters.map((chapter) => (
+   454→                              <div key={chapter.id} className="mb-3">
+   455→                                <p className="font-medium text-sm text-muted-foreground mb-2 flex items-center gap-2">
+   456→                                  <ChevronRight className="h-3 w-3" />
+   457→                                  {chapter.name}
+   458→                                </p>
+   459→                                <div className="space-y-1 ml-5">
+   460→                                  {chapter.lessons.map((lesson) => (
+   461→                                    <div
+   462→                                      key={lesson.id}
+   463→                                      className="flex items-center gap-3 py-1.5 px-2 rounded-md hover:bg-muted/50 transition-colors"
+   464→                                    >
+   465→                                      {getLessonTypeIcon(lesson.type)}
+   466→                                      <span className="text-sm flex-1">{lesson.title}</span>
+   467→                                      {lesson.isFree && (
+   468→                                        <Badge variant="outline" className="text-xs text-emerald-600 border-emerald-300">
+   469→                                          Preview
+   470→                                        </Badge>
+   471→                                      )}
+   472→                                      {!lesson.isFree && !isEnrolled && (
+   473→                                        <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+   474→                                      )}
+   475→                                      {lesson.duration > 0 && (
+   476→                                        <span className="text-xs text-muted-foreground">
+   477→                                          {lesson.duration}m
+   478→                                        </span>
+   479→                                      )}
+   480→                                    </div>
+   481→                                  ))}
+   482→                                </div>
+   483→                              </div>
+   484→                            ))}
+   485→                          </AccordionContent>
+   486→                        </AccordionItem>
+   487→                      )
+   488→                    })}
+   489→                  </Accordion>
+   490→                ) : (
+   491→                  <div className="text-center py-8 text-muted-foreground">
+   492→                    <BookOpen className="h-12 w-12 mx-auto mb-3 opacity-40" />
+   493→                    <p>No curriculum available yet</p>
+   494→                  </div>
+   495→                )}
+   496→              </div>
+   497→
+   498→              <Separator />
+   499→
+   500→              {/* Reviews */}
+   501→              <div>
+   502→                <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+   503→                  <Star className="h-5 w-5 text-amber-500" />
+   504→                  Reviews
+   505→                </h3>
+   506→                <div className="flex items-center gap-4 mb-4">
+   507→                  <div className="text-center">
+   508→                    <p className="text-3xl font-bold text-amber-600">{avgRating.toFixed(1)}</p>
+   509→                    <div className="flex items-center gap-0.5 mt-1">
+   510→                      {Array.from({ length: 5 }).map((_, i) => (
+   511→                        <Star
+   512→                          key={i}
+   513→                          className={`h-4 w-4 ${
+   514→                            i < Math.round(avgRating)
+   515→                              ? 'text-amber-500 fill-amber-500'
+   516→                              : 'text-gray-300'
+   517→                          }`}
+   518→                        />
+   519→                      ))}
+   520→                    </div>
+   521→                    <p className="text-xs text-muted-foreground mt-1">
+   522→                      {totalReviews} review{totalReviews !== 1 ? 's' : ''}
+   523→                    </p>
+   524→                  </div>
+   525→                  <Separator orientation="vertical" className="h-12" />
+   526→                  <div className="flex-1 space-y-1">
+   527→                    {[5, 4, 3, 2, 1].map((star) => {
+   528→                      const count = displayReviews.filter((r) => r.rating === star).length
+   529→                      const pct = totalReviews > 0 ? (count / totalReviews) * 100 : 0
+   530→                      return (
+   531→                        <div key={star} className="flex items-center gap-2 text-xs">
+   532→                          <span className="w-3">{star}</span>
+   533→                          <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
+   534→                          <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+   535→                            <div
+   536→                              className="h-full bg-amber-500 rounded-full"
+   537→                              style={{ width: `${pct}%` }}
+   538→                            />
+   539→                          </div>
+   540→                          <span className="w-5 text-muted-foreground">{count}</span>
+   541→                        </div>
+   542→                      )
+   543→                    })}
+   544→                  </div>
+   545→                </div>
+   546→                <div className="space-y-3 max-h-64 overflow-y-auto">
+   547→                  {displayReviews.slice(0, 5).map((review) => (
+   548→                    <div key={review.id} className="p-3 rounded-lg border border-border/50">
+   549→                      <div className="flex items-center gap-2 mb-1">
+   550→                        <Avatar className="h-7 w-7">
+   551→                          <AvatarImage src={review.student?.avatar} />
+   552→                          <AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs">
+   553→                            {review.student?.name?.charAt(0)?.toUpperCase() || 'S'}
+   554→                          </AvatarFallback>
+   555→                        </Avatar>
+   556→                        <span className="font-medium text-sm">{review.student?.name || 'Student'}</span>
+   557→                        <div className="flex items-center gap-0.5 ml-auto">
+   558→                          {Array.from({ length: 5 }).map((_, i) => (
+   559→                            <Star
+   560→                              key={i}
+   561→                              className={`h-3 w-3 ${
+   562→                                i < review.rating
+   563→                                  ? 'text-amber-500 fill-amber-500'
+   564→                                  : 'text-gray-300'
+   565→                              }`}
+   566→                            />
+   567→                          ))}
+   568→                        </div>
+   569→                      </div>
+   570→                      {review.comment && (
+   571→                        <p className="text-sm text-muted-foreground">{review.comment}</p>
+   572→                      )}
+   573→                    </div>
+   574→                  ))}
+   575→                </div>
+   576→              </div>
+   577→
+   578→              <Separator />
+   579→
+   580→              {/* Enroll Section */}
+   581→              <div className="sticky bottom-0 bg-background border-t pt-4 pb-2 -mx-6 px-6">
+   582→                <div className="flex flex-col sm:flex-row items-center gap-4">
+   583→                  <div className="flex-1">
+   584→                    {course.isFree ? (
+   585→                      <div>
+   586→                        <span className="text-2xl font-bold text-emerald-600">Free</span>
+   587→                      </div>
+   588→                    ) : (
+   589→                      <div className="flex items-center gap-3">
+   590→                        <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+   591→                          {course.currency} {course.price}
+   592→                        </span>
+   593→                      </div>
+   594→                    )}
+   595→                  </div>
+   596→                  {isEnrolled ? (
+   597→                    <div className="flex-1 w-full sm:w-auto">
+   598→                      <div className="flex items-center justify-between text-xs mb-1">
+   599→                        <span className="text-muted-foreground">Progress</span>
+   600→                        <span className="font-medium text-emerald-600">
+   601→                          {Math.round(enrolledProgress || 0)}%
+   602→                        </span>
+   603→                      </div>
+   604→                      <Progress value={enrolledProgress || 0} className="h-2 mb-2" />
+   605→                      <Button
+   606→                        className="w-full bg-emerald-600 hover:bg-emerald-700"
+   607→                        onClick={onClose}
+   608→                      >
+   609→                        <Play className="h-4 w-4 mr-2" />
+   610→                        Continue Learning
+   611→                        <ArrowRight className="h-4 w-4 ml-1" />
+   612→                      </Button>
+   613→                    </div>
+   614→                  ) : course.isFree ? (
+   615→                    <Button
+   616→                      className="bg-emerald-600 hover:bg-emerald-700 w-full sm:w-auto"
+   617→                      size="lg"
+   618→                      onClick={() => onEnroll(course)}
+   619→                    >
+   620→                      Enroll for Free
+   621→                      <ArrowRight className="h-4 w-4 ml-1" />
+   622→                    </Button>
+   623→                  ) : (
+   624→                    <Button
+   625→                      className="bg-emerald-600 hover:bg-emerald-700 w-full sm:w-auto"
+   626→                      size="lg"
+   627→                      onClick={() => onEnroll(course)}
+   628→                    >
+   629→                      Enroll Now — {course.currency} {course.price}
+   630→                      <ArrowRight className="h-4 w-4 ml-1" />
+   631→                    </Button>
+   632→                  )}
+   633→                </div>
+   634→              </div>
+   635→            </div>
+   636→          </div>
+   637→        ) : (
+   638→          <div className="p-6 text-center text-muted-foreground">
+   639→            <BookOpen className="h-12 w-12 mx-auto mb-3 opacity-40" />
+   640→            <p>Course not found</p>
+   641→          </div>
+   642→        )}
+   643→      </DialogContent>
+   644→    </Dialog>
+   645→  )
+   646→}
+   647→

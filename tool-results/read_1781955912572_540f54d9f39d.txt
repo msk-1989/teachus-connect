@@ -1,0 +1,1093 @@
+     1→'use client'
+     2→
+     3→import { useAppStore } from '@/store/useAppStore'
+     4→import { ChatPanel } from '@/components/teachus/ChatPanel'
+     5→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+     6→import { Button } from '@/components/ui/button'
+     7→import { Badge } from '@/components/ui/badge'
+     8→import { Progress } from '@/components/ui/progress'
+     9→import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+    10→
+    11→import { Input } from '@/components/ui/input'
+    12→import { Label } from '@/components/ui/label'
+    13→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    14→import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+    15→import { Textarea } from '@/components/ui/textarea'
+    16→import { Separator } from '@/components/ui/separator'
+    17→import { Skeleton } from '@/components/ui/skeleton'
+    18→import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+    19→import {
+    20→  GraduationCap, Users, Wallet, TrendingUp, BookOpen, Calendar, CreditCard,
+    21→  Plus, Search, Clock, CheckCircle, AlertCircle, ChevronRight, MessageSquare,
+    22→  DollarSign, BarChart3, Bell, Eye, Link2, Unlink, AlertTriangle, Loader2
+    23→} from 'lucide-react'
+    24→import { useEffect, useState, useMemo, useRef } from 'react'
+    25→import {
+    26→  RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar as RechartsRadar,
+    27→  ResponsiveContainer
+    28→} from 'recharts'
+    29→
+    30→// ─── Types ───────────────────────────────────────────────────────────────────
+    31→interface ChildInfo {
+    32→  id: string
+    33→  name: string
+    34→  grade: string
+    35→  avatar?: string
+    36→  email: string
+    37→}
+    38→
+    39→interface AttendanceRecord {
+    40→  id: string
+    41→  studentId: string
+    42→  courseId: string
+    43→  date: string
+    44→  status: string
+    45→  student?: { id: string; name: string; email: string }
+    46→}
+    47→
+    48→interface FeeRecord {
+    49→  id: string
+    50→  instituteId: string
+    51→  studentId?: string
+    52→  amount: number
+    53→  currency: string
+    54→  type: string
+    55→  status: string
+    56→  dueDate: string
+    57→  paidDate?: string
+    58→  transactionId?: string
+    59→  institute?: { id: string; name: string; logo?: string }
+    60→}
+    61→
+    62→interface EnrollmentInfo {
+    63→  id: string
+    64→  courseId: string
+    65→  progress: number
+    66→  status: string
+    67→  course: {
+    68→    id: string
+    69→    title: string
+    70→    category?: string
+    71→    level: string
+    72→    totalLessons: number
+    73→    rating: number
+    74→  }
+    75→}
+    76→
+    77→// ─── Helpers ─────────────────────────────────────────────────────────────────
+    78→const currencySymbol = (c: string) => c === 'INR' ? '₹' : c === 'USD' ? '$' : c
+    79→
+    80→function formatCurrency(amount: number, currency = 'INR') {
+    81→  return `${currencySymbol(currency)}${amount.toLocaleString('en-IN')}`
+    82→}
+    83→
+    84→function formatDate(dateStr: string) {
+    85→  if (!dateStr) return '—'
+    86→  return new Date(dateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+    87→}
+    88→
+    89→// ─── Shared types for sub-components ─────────────────────────────────────────
+    90→interface ParentData {
+    91→  children: ChildInfo[]
+    92→  selectedChildId: string
+    93→  setSelectedChildId: (id: string) => void
+    94→  attendance: AttendanceRecord[]
+    95→  fees: FeeRecord[]
+    96→  enrollments: EnrollmentInfo[]
+    97→  notifications: any[]
+    98→  loading: Record<string, boolean>
+    99→  profileForm: { name: string; phone: string; occupation: string; address: string }
+   100→  setProfileForm: React.Dispatch<React.SetStateAction<{ name: string; phone: string; occupation: string; address: string }>>
+   101→  currentUser: any
+   102→  parentProfile: any
+   103→  setCurrentTab: (tab: string) => void
+   104→}
+   105→
+   106→// ─── Sub-components (defined OUTSIDE main component) ─────────────────────────
+   107→
+   108→function DashboardTab({ data }: { data: ParentData }) {
+   109→  const {
+   110→    children, enrollments, fees, notifications, loading,
+   111→    currentUser, setSelectedChildId, setCurrentTab
+   112→  } = data
+   113→
+   114→  const avgProgress = useMemo(() => {
+   115→    if (enrollments.length === 0) return 0
+   116→    return Math.round(enrollments.reduce((sum, e) => sum + e.progress, 0) / enrollments.length)
+   117→  }, [enrollments])
+   118→
+   119→  const pendingFees = useMemo(() => {
+   120→    return fees.filter(f => f.status === 'pending' || f.status === 'overdue').reduce((sum, f) => sum + f.amount, 0)
+   121→  }, [fees])
+   122→
+   123→  return (
+   124→    <div className="space-y-6">
+   125→      {/* Welcome */}
+   126→      <div>
+   127→        <h2 className="text-2xl font-bold tracking-tight">Welcome back, {currentUser?.name || 'Parent'}! 👋</h2>
+   128→        <p className="text-muted-foreground mt-1">Here&apos;s an overview of your children&apos;s progress.</p>
+   129→      </div>
+   130→
+   131→      {/* Stats */}
+   132→      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   133→        <Card className="border-l-4 border-l-emerald-500">
+   134→          <CardContent className="p-4">
+   135→            <div className="flex items-center gap-3">
+   136→              <div className="p-2 bg-emerald-100 dark:bg-emerald-950 rounded-lg"><Users className="h-5 w-5 text-emerald-600" /></div>
+   137→              <div><p className="text-xs text-muted-foreground">Children</p><p className="text-2xl font-bold">{children.length}</p></div>
+   138→            </div>
+   139→          </CardContent>
+   140→        </Card>
+   141→        <Card className="border-l-4 border-l-teal-500">
+   142→          <CardContent className="p-4">
+   143→            <div className="flex items-center gap-3">
+   144→              <div className="p-2 bg-teal-100 dark:bg-teal-950 rounded-lg"><TrendingUp className="h-5 w-5 text-teal-600" /></div>
+   145→              <div><p className="text-xs text-muted-foreground">Avg Progress</p><p className="text-2xl font-bold">{avgProgress}%</p></div>
+   146→            </div>
+   147→          </CardContent>
+   148→        </Card>
+   149→        <Card className="border-l-4 border-l-amber-500">
+   150→          <CardContent className="p-4">
+   151→            <div className="flex items-center gap-3">
+   152→              <div className="p-2 bg-amber-100 dark:bg-amber-950 rounded-lg"><Wallet className="h-5 w-5 text-amber-600" /></div>
+   153→              <div><p className="text-xs text-muted-foreground">Pending Fees</p><p className="text-2xl font-bold">{formatCurrency(pendingFees)}</p></div>
+   154→            </div>
+   155→          </CardContent>
+   156→        </Card>
+   157→        <Card className="border-l-4 border-l-rose-500">
+   158→          <CardContent className="p-4">
+   159→            <div className="flex items-center gap-3">
+   160→              <div className="p-2 bg-rose-100 dark:bg-rose-950 rounded-lg"><Calendar className="h-5 w-5 text-rose-600" /></div>
+   161→              <div><p className="text-xs text-muted-foreground">Upcoming Events</p><p className="text-2xl font-bold">3</p></div>
+   162→            </div>
+   163→          </CardContent>
+   164→        </Card>
+   165→      </div>
+   166→
+   167→      {/* Children Overview */}
+   168→      <div>
+   169→        <h3 className="text-lg font-semibold mb-4">Your Children</h3>
+   170→        {loading.children ? (
+   171→          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   172→            {[1, 2].map(i => (
+   173→              <Card key={i}><CardContent className="p-4"><div className="space-y-3">
+   174→                <Skeleton className="h-6 w-32" /><Skeleton className="h-4 w-20" />
+   175→                <Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-24" />
+   176→              </div></CardContent></Card>
+   177→            ))}
+   178→          </div>
+   179→        ) : children.length === 0 ? (
+   180→          <Card><CardContent className="p-8 text-center">
+   181→            <GraduationCap className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+   182→            <p className="text-muted-foreground">No children linked yet</p>
+   183→          </CardContent></Card>
+   184→        ) : (
+   185→          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   186→            {children.map(child => {
+   187→              const childProgress = enrollments.length > 0
+   188→                ? Math.round(enrollments.reduce((s, e) => s + e.progress, 0) / enrollments.length)
+   189→                : 0
+   190→              const childAttPct = data.attendance.length > 0
+   191→                ? Math.round((data.attendance.filter(a => a.status === 'present').length / data.attendance.length) * 100)
+   192→                : 0
+   193→              return (
+   194→                <Card key={child.id} className="hover:shadow-md transition-shadow cursor-pointer"
+   195→                  onClick={() => { setSelectedChildId(child.id); setCurrentTab('progress') }}>
+   196→                  <CardContent className="p-5">
+   197→                    <div className="flex items-start gap-4">
+   198→                      <Avatar className="h-12 w-12">
+   199→                        <AvatarFallback className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+   200→                          {child.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+   201→                        </AvatarFallback>
+   202→                      </Avatar>
+   203→                      <div className="flex-1 min-w-0">
+   204→                        <div className="flex items-center justify-between">
+   205→                          <h4 className="font-semibold truncate">{child.name}</h4>
+   206→                          <Badge variant="outline" className="text-xs shrink-0">{child.grade}</Badge>
+   207→                        </div>
+   208→                        <p className="text-sm text-muted-foreground truncate">{child.email}</p>
+   209→                        <div className="mt-3 space-y-2">
+   210→                          <div className="flex items-center justify-between text-sm">
+   211→                            <span className="text-muted-foreground">Progress</span>
+   212→                            <span className="font-medium">{childProgress}%</span>
+   213→                          </div>
+   214→                          <Progress value={childProgress} className="h-2" />
+   215→                          <div className="flex items-center justify-between text-sm">
+   216→                            <span className="text-muted-foreground">Attendance</span>
+   217→                            <span className="font-medium">{childAttPct}%</span>
+   218→                          </div>
+   219→                        </div>
+   220→                      </div>
+   221→                      <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0 mt-1" />
+   222→                    </div>
+   223→                  </CardContent>
+   224→                </Card>
+   225→              )
+   226→            })}
+   227→          </div>
+   228→        )}
+   229→      </div>
+   230→
+   231→      {/* Recent Notifications */}
+   232→      <div>
+   233→        <h3 className="text-lg font-semibold mb-4">Recent Notifications</h3>
+   234→        <Card>
+   235→          <CardContent className="p-0">
+   236→            {notifications.length === 0 ? (
+   237→              <div className="p-8 text-center">
+   238→                <Bell className="h-10 w-10 mx-auto text-muted-foreground mb-2" />
+   239→                <p className="text-muted-foreground">No notifications yet</p>
+   240→              </div>
+   241→            ) : (
+   242→              <div className="divide-y">
+   243→                {notifications.slice(0, 5).map((n: any) => (
+   244→                  <div key={n.id} className="flex items-start gap-3 p-4 hover:bg-muted/50 transition-colors">
+   245→                    <div className={`p-2 rounded-lg shrink-0 ${
+   246→                      n.type === 'success' ? 'bg-emerald-100 dark:bg-emerald-950' :
+   247→                      n.type === 'warning' ? 'bg-amber-100 dark:bg-amber-950' :
+   248→                      n.type === 'error' ? 'bg-rose-100 dark:bg-rose-950' :
+   249→                      'bg-teal-100 dark:bg-teal-950'
+   250→                    }`}>
+   251→                      {n.type === 'success' ? <CheckCircle className="h-4 w-4 text-emerald-600" /> :
+   252→                       n.type === 'warning' ? <AlertCircle className="h-4 w-4 text-amber-600" /> :
+   253→                       n.type === 'error' ? <AlertCircle className="h-4 w-4 text-rose-600" /> :
+   254→                       <Bell className="h-4 w-4 text-teal-600" />}
+   255→                    </div>
+   256→                    <div className="min-w-0 flex-1">
+   257→                      <p className="font-medium text-sm">{n.title}</p>
+   258→                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.message}</p>
+   259→                      <p className="text-xs text-muted-foreground mt-1">{formatDate(n.createdAt)}</p>
+   260→                    </div>
+   261→                    {!n.isRead && <div className="w-2 h-2 bg-emerald-500 rounded-full shrink-0 mt-2" />}
+   262→                  </div>
+   263→                ))}
+   264→              </div>
+   265→            )}
+   266→          </CardContent>
+   267→        </Card>
+   268→      </div>
+   269→    </div>
+   270→  )
+   271→}
+   272→
+   273→function ProgressTab({ data }: { data: ParentData }) {
+   274→  const { children, selectedChildId, setSelectedChildId, enrollments, loading } = data
+   275→  const selectedChild = children.find(c => c.id === selectedChildId)
+   276→
+   277→  const subjectPerformance = useMemo(() => {
+   278→    if (enrollments.length === 0) {
+   279→      return [
+   280→        { subject: 'Math', score: 0 }, { subject: 'Science', score: 0 },
+   281→        { subject: 'English', score: 0 }, { subject: 'History', score: 0 },
+   282→        { subject: 'Art', score: 0 }
+   283→      ]
+   284→    }
+   285→    return enrollments.map(e => ({
+   286→      subject: e.course?.title?.substring(0, 12) || 'Course',
+   287→      score: Math.round(e.progress)
+   288→    }))
+   289→  }, [enrollments])
+   290→
+   291→  return (
+   292→    <div className="space-y-6">
+   293→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+   294→        <div>
+   295→          <h2 className="text-2xl font-bold tracking-tight">Academic Progress</h2>
+   296→          <p className="text-muted-foreground mt-1">Track your child&apos;s learning journey.</p>
+   297→        </div>
+   298→        <Select value={selectedChildId} onValueChange={setSelectedChildId}>
+   299→          <SelectTrigger className="w-full sm:w-56"><SelectValue placeholder="Select child" /></SelectTrigger>
+   300→          <SelectContent>
+   301→            {children.map(c => <SelectItem key={c.id} value={c.id}>{c.name} ({c.grade})</SelectItem>)}
+   302→          </SelectContent>
+   303→        </Select>
+   304→      </div>
+   305→
+   306→      {selectedChild && (
+   307→        <>
+   308→          {/* Course Progress */}
+   309→          <div>
+   310→            <h3 className="text-lg font-semibold mb-4">Course Progress</h3>
+   311→            {loading.enrollments ? (
+   312→              <div className="space-y-4">
+   313→                {[1, 2, 3].map(i => (
+   314→                  <Card key={i}><CardContent className="p-4"><div className="space-y-2">
+   315→                    <Skeleton className="h-5 w-48" /><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-20" />
+   316→                  </div></CardContent></Card>
+   317→                ))}
+   318→              </div>
+   319→            ) : enrollments.length === 0 ? (
+   320→              <Card><CardContent className="p-8 text-center">
+   321→                <BookOpen className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+   322→                <p className="text-muted-foreground">No enrollments found for this child</p>
+   323→              </CardContent></Card>
+   324→            ) : (
+   325→              <div className="space-y-3">
+   326→                {enrollments.map(e => (
+   327→                  <Card key={e.id} className="hover:shadow-sm transition-shadow">
+   328→                    <CardContent className="p-4">
+   329→                      <div className="flex items-center justify-between mb-2">
+   330→                        <div className="flex items-center gap-3">
+   331→                          <div className="p-2 bg-emerald-100 dark:bg-emerald-950 rounded-lg">
+   332→                            <BookOpen className="h-4 w-4 text-emerald-600" />
+   333→                          </div>
+   334→                          <div>
+   335→                            <h4 className="font-medium text-sm">{e.course?.title || 'Untitled Course'}</h4>
+   336→                            <p className="text-xs text-muted-foreground capitalize">{e.course?.level || 'N/A'} · {e.course?.totalLessons || 0} lessons</p>
+   337→                          </div>
+   338→                        </div>
+   339→                        <Badge variant={e.progress >= 80 ? 'default' : e.progress >= 40 ? 'secondary' : 'outline'}
+   340→                          className={e.progress >= 80 ? 'bg-emerald-600' : ''}>
+   341→                          {Math.round(e.progress)}%
+   342→                        </Badge>
+   343→                      </div>
+   344→                      <Progress value={e.progress} className="h-2" />
+   345→                      <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+   346→                        <span className="capitalize">{e.status}</span>
+   347→                        <span>Rating: {e.course?.rating?.toFixed(1) || '—'}</span>
+   348→                      </div>
+   349→                    </CardContent>
+   350→                  </Card>
+   351→                ))}
+   352→              </div>
+   353→            )}
+   354→          </div>
+   355→
+   356→          {/* Subject Performance Radar */}
+   357→          <Card>
+   358→            <CardHeader>
+   359→              <CardTitle className="text-base">Subject Performance</CardTitle>
+   360→              <CardDescription>Performance overview across subjects</CardDescription>
+   361→            </CardHeader>
+   362→            <CardContent>
+   363→              <div className="h-72">
+   364→                <ResponsiveContainer width="100%" height="100%">
+   365→                  <RadarChart data={subjectPerformance}>
+   366→                    <PolarGrid strokeDasharray="3 3" />
+   367→                    <PolarAngleAxis dataKey="subject" tick={{ fontSize: 12 }} />
+   368→                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fontSize: 10 }} />
+   369→                    <RechartsRadar name="Score" dataKey="score" stroke="#10b981" fill="#10b981" fillOpacity={0.3} strokeWidth={2} />
+   370→                  </RadarChart>
+   371→                </ResponsiveContainer>
+   372→              </div>
+   373→            </CardContent>
+   374→          </Card>
+   375→
+   376→          {/* Recent Grades */}
+   377→          <Card>
+   378→            <CardHeader><CardTitle className="text-base">Recent Grades & Assignments</CardTitle></CardHeader>
+   379→            <CardContent className="p-0">
+   380→              <Table>
+   381→                <TableHeader>
+   382→                  <TableRow>
+   383→                    <TableHead>Assignment</TableHead>
+   384→                    <TableHead>Type</TableHead>
+   385→                    <TableHead>Score</TableHead>
+   386→                    <TableHead>Status</TableHead>
+   387→                  </TableRow>
+   388→                </TableHeader>
+   389→                <TableBody>
+   390→                  {[
+   391→                    { name: 'Mid-term Exam', type: 'Exam', score: '85/100', status: 'graded' },
+   392→                    { name: 'Chapter 5 Quiz', type: 'Quiz', score: '92/100', status: 'graded' },
+   393→                    { name: 'Science Project', type: 'Assignment', score: '78/100', status: 'graded' },
+   394→                    { name: 'Homework Set 8', type: 'Homework', score: '—', status: 'submitted' },
+   395→                    { name: 'Final Presentation', type: 'Assignment', score: '—', status: 'pending' },
+   396→                  ].map((item, i) => (
+   397→                    <TableRow key={i}>
+   398→                      <TableCell className="font-medium">{item.name}</TableCell>
+   399→                      <TableCell><Badge variant="outline" className="text-xs">{item.type}</Badge></TableCell>
+   400→                      <TableCell>{item.score}</TableCell>
+   401→                      <TableCell>
+   402→                        <Badge className={item.status === 'graded' ? 'bg-emerald-600' : item.status === 'submitted' ? 'bg-teal-600' : 'bg-amber-500'}>
+   403→                          {item.status}
+   404→                        </Badge>
+   405→                      </TableCell>
+   406→                    </TableRow>
+   407→                  ))}
+   408→                </TableBody>
+   409→              </Table>
+   410→            </CardContent>
+   411→          </Card>
+   412→        </>
+   413→      )}
+   414→    </div>
+   415→  )
+   416→}
+   417→
+   418→function AttendanceTab({ data }: { data: ParentData }) {
+   419→  const { children, selectedChildId, setSelectedChildId, attendance, loading } = data
+   420→  const selectedChild = children.find(c => c.id === selectedChildId)
+   421→  const now = new Date()
+   422→  const monthName = now.toLocaleString('default', { month: 'long', year: 'numeric' })
+   423→  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+   424→
+   425→  const attendanceStats = useMemo(() => {
+   426→    const present = attendance.filter(a => a.status === 'present').length
+   427→    const absent = attendance.filter(a => a.status === 'absent').length
+   428→    const late = attendance.filter(a => a.status === 'late').length
+   429→    const total = attendance.length || 1
+   430→    return { present, absent, late, percentage: Math.round((present / total) * 100) }
+   431→  }, [attendance])
+   432→
+   433→  const attendanceCalendar = useMemo(() => {
+   434→    const year = now.getFullYear()
+   435→    const month = now.getMonth()
+   436→    const daysInMonth = new Date(year, month + 1, 0).getDate()
+   437→    const firstDay = new Date(year, month, 1).getDay()
+   438→    const days: { day: number; status: string | null }[] = []
+   439→    for (let i = 0; i < firstDay; i++) {
+   440→      days.push({ day: 0, status: null })
+   441→    }
+   442→    for (let d = 1; d <= daysInMonth; d++) {
+   443→      const dateStr = new Date(year, month, d).toISOString().split('T')[0]
+   444→      const record = attendance.find(a => a.date && new Date(a.date).toISOString().split('T')[0] === dateStr)
+   445→      days.push({ day: d, status: record?.status || null })
+   446→    }
+   447→    return days
+   448→  }, [attendance])
+   449→
+   450→  if (!selectedChild) return null
+   451→
+   452→  return (
+   453→    <div className="space-y-6">
+   454→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+   455→        <div>
+   456→          <h2 className="text-2xl font-bold tracking-tight">Attendance</h2>
+   457→          <p className="text-muted-foreground mt-1">Track daily attendance records.</p>
+   458→        </div>
+   459→        <Select value={selectedChildId} onValueChange={setSelectedChildId}>
+   460→          <SelectTrigger className="w-full sm:w-56"><SelectValue placeholder="Select child" /></SelectTrigger>
+   461→          <SelectContent>
+   462→            {children.map(c => <SelectItem key={c.id} value={c.id}>{c.name} ({c.grade})</SelectItem>)}
+   463→          </SelectContent>
+   464→        </Select>
+   465→      </div>
+   466→
+   467→      {/* Stats */}
+   468→      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   469→        <Card><CardContent className="p-4 text-center">
+   470→          <CheckCircle className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
+   471→          <p className="text-2xl font-bold">{attendanceStats.present}</p>
+   472→          <p className="text-xs text-muted-foreground">Present Days</p>
+   473→        </CardContent></Card>
+   474→        <Card><CardContent className="p-4 text-center">
+   475→          <AlertCircle className="h-8 w-8 mx-auto text-rose-500 mb-2" />
+   476→          <p className="text-2xl font-bold">{attendanceStats.absent}</p>
+   477→          <p className="text-xs text-muted-foreground">Absent Days</p>
+   478→        </CardContent></Card>
+   479→        <Card><CardContent className="p-4 text-center">
+   480→          <Clock className="h-8 w-8 mx-auto text-amber-500 mb-2" />
+   481→          <p className="text-2xl font-bold">{attendanceStats.late}</p>
+   482→          <p className="text-xs text-muted-foreground">Late Days</p>
+   483→        </CardContent></Card>
+   484→        <Card><CardContent className="p-4 text-center">
+   485→          <BarChart3 className="h-8 w-8 mx-auto text-teal-500 mb-2" />
+   486→          <p className="text-2xl font-bold">{attendanceStats.percentage}%</p>
+   487→          <p className="text-xs text-muted-foreground">Attendance Rate</p>
+   488→        </CardContent></Card>
+   489→      </div>
+   490→
+   491→      {/* Calendar */}
+   492→      <Card>
+   493→        <CardHeader>
+   494→          <div className="flex items-center justify-between">
+   495→            <CardTitle className="text-base">{monthName}</CardTitle>
+   496→            <div className="flex items-center gap-3 text-xs">
+   497→              <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-emerald-500 inline-block" /> Present</span>
+   498→              <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-rose-500 inline-block" /> Absent</span>
+   499→              <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-amber-500 inline-block" /> Late</span>
+   500→            </div>
+   501→          </div>
+   502→        </CardHeader>
+   503→        <CardContent>
+   504→          {loading.attendance ? (
+   505→            <div className="grid grid-cols-7 gap-2">
+   506→              {Array.from({ length: 35 }).map((_, i) => (
+   507→                <Skeleton key={i} className="h-10 w-full rounded-md" />
+   508→              ))}
+   509→            </div>
+   510→          ) : (
+   511→            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+   512→              {dayNames.map(d => (
+   513→                <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1">{d}</div>
+   514→              ))}
+   515→              {attendanceCalendar.map((day, i) => (
+   516→                <div key={i} className={`aspect-square flex items-center justify-center rounded-md text-sm font-medium transition-colors ${
+   517→                  day.day === 0 ? '' :
+   518→                  day.status === 'present' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' :
+   519→                  day.status === 'absent' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' :
+   520→                  day.status === 'late' ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' :
+   521→                  day.day <= now.getDate() ? 'bg-muted text-muted-foreground' : 'text-muted-foreground/50'
+   522→                }`}>
+   523→                  {day.day > 0 ? day.day : ''}
+   524→                </div>
+   525→              ))}
+   526→            </div>
+   527→          )}
+   528→        </CardContent>
+   529→      </Card>
+   530→
+   531→      {/* Attendance History */}
+   532→      <Card>
+   533→        <CardHeader><CardTitle className="text-base">Recent Attendance</CardTitle></CardHeader>
+   534→        <CardContent className="p-0">
+   535→          <Table>
+   536→            <TableHeader>
+   537→              <TableRow>
+   538→                <TableHead>Date</TableHead>
+   539→                <TableHead>Course</TableHead>
+   540→                <TableHead>Status</TableHead>
+   541→              </TableRow>
+   542→            </TableHeader>
+   543→            <TableBody>
+   544→              {attendance.length === 0 ? (
+   545→                <TableRow><TableCell colSpan={3} className="text-center py-8 text-muted-foreground">No attendance records</TableCell></TableRow>
+   546→              ) : (
+   547→                attendance.slice(0, 10).map(a => (
+   548→                  <TableRow key={a.id}>
+   549→                    <TableCell>{formatDate(a.date)}</TableCell>
+   550→                    <TableCell className="text-muted-foreground">{a.courseId.substring(0, 12)}...</TableCell>
+   551→                    <TableCell>
+   552→                      <Badge className={
+   553→                        a.status === 'present' ? 'bg-emerald-600' :
+   554→                        a.status === 'absent' ? 'bg-rose-600' :
+   555→                        'bg-amber-500'
+   556→                      }>{a.status}</Badge>
+   557→                    </TableCell>
+   558→                  </TableRow>
+   559→                ))
+   560→              )}
+   561→            </TableBody>
+   562→          </Table>
+   563→        </CardContent>
+   564→      </Card>
+   565→    </div>
+   566→  )
+   567→}
+   568→
+   569→function FeesTab({ data }: { data: ParentData }) {
+   570→  const { children, selectedChildId, setSelectedChildId, fees, loading } = data
+   571→  const selectedChild = children.find(c => c.id === selectedChildId)
+   572→
+   573→  const feeSummary = useMemo(() => {
+   574→    const total = fees.reduce((s, f) => s + f.amount, 0)
+   575→    const paid = fees.filter(f => f.status === 'paid').reduce((s, f) => s + f.amount, 0)
+   576→    const pending = fees.filter(f => f.status === 'pending').reduce((s, f) => s + f.amount, 0)
+   577→    const overdue = fees.filter(f => f.status === 'overdue').reduce((s, f) => s + f.amount, 0)
+   578→    return { total, paid, pending, overdue }
+   579→  }, [fees])
+   580→
+   581→  if (!selectedChild) return null
+   582→
+   583→  return (
+   584→    <div className="space-y-6">
+   585→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+   586→        <div>
+   587→          <h2 className="text-2xl font-bold tracking-tight">Fees & Payments</h2>
+   588→          <p className="text-muted-foreground mt-1">Manage fee payments and view history.</p>
+   589→        </div>
+   590→        <Select value={selectedChildId} onValueChange={setSelectedChildId}>
+   591→          <SelectTrigger className="w-full sm:w-56"><SelectValue placeholder="Select child" /></SelectTrigger>
+   592→          <SelectContent>
+   593→            {children.map(c => <SelectItem key={c.id} value={c.id}>{c.name} ({c.grade})</SelectItem>)}
+   594→          </SelectContent>
+   595→        </Select>
+   596→      </div>
+   597→
+   598→      {/* Fee Summary */}
+   599→      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   600→        <Card className="border-l-4 border-l-teal-500"><CardContent className="p-4">
+   601→          <div className="flex items-center gap-3">
+   602→            <div className="p-2 bg-teal-100 dark:bg-teal-950 rounded-lg"><DollarSign className="h-5 w-5 text-teal-600" /></div>
+   603→            <div><p className="text-xs text-muted-foreground">Total Fees</p><p className="text-lg font-bold">{formatCurrency(feeSummary.total)}</p></div>
+   604→          </div>
+   605→        </CardContent></Card>
+   606→        <Card className="border-l-4 border-l-emerald-500"><CardContent className="p-4">
+   607→          <div className="flex items-center gap-3">
+   608→            <div className="p-2 bg-emerald-100 dark:bg-emerald-950 rounded-lg"><CheckCircle className="h-5 w-5 text-emerald-600" /></div>
+   609→            <div><p className="text-xs text-muted-foreground">Paid</p><p className="text-lg font-bold">{formatCurrency(feeSummary.paid)}</p></div>
+   610→          </div>
+   611→        </CardContent></Card>
+   612→        <Card className="border-l-4 border-l-amber-500"><CardContent className="p-4">
+   613→          <div className="flex items-center gap-3">
+   614→            <div className="p-2 bg-amber-100 dark:bg-amber-950 rounded-lg"><Clock className="h-5 w-5 text-amber-600" /></div>
+   615→            <div><p className="text-xs text-muted-foreground">Pending</p><p className="text-lg font-bold">{formatCurrency(feeSummary.pending)}</p></div>
+   616→          </div>
+   617→        </CardContent></Card>
+   618→        <Card className="border-l-4 border-l-rose-500"><CardContent className="p-4">
+   619→          <div className="flex items-center gap-3">
+   620→            <div className="p-2 bg-rose-100 dark:bg-rose-950 rounded-lg"><AlertCircle className="h-5 w-5 text-rose-600" /></div>
+   621→            <div><p className="text-xs text-muted-foreground">Overdue</p><p className="text-lg font-bold">{formatCurrency(feeSummary.overdue)}</p></div>
+   622→          </div>
+   623→        </CardContent></Card>
+   624→      </div>
+   625→
+   626→      {/* Fee Table */}
+   627→      <Card>
+   628→        <CardHeader><CardTitle className="text-base">Fee Details</CardTitle></CardHeader>
+   629→        <CardContent className="p-0">
+   630→          {loading.fees ? (
+   631→            <div className="p-4 space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   632→          ) : fees.length === 0 ? (
+   633→            <div className="p-8 text-center">
+   634→              <CreditCard className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+   635→              <p className="text-muted-foreground">No fee records found</p>
+   636→            </div>
+   637→          ) : (
+   638→            <div className="overflow-x-auto">
+   639→              <Table>
+   640→                <TableHeader>
+   641→                  <TableRow>
+   642→                    <TableHead>Type</TableHead>
+   643→                    <TableHead>Amount</TableHead>
+   644→                    <TableHead>Due Date</TableHead>
+   645→                    <TableHead>Status</TableHead>
+   646→                    <TableHead className="text-right">Action</TableHead>
+   647→                  </TableRow>
+   648→                </TableHeader>
+   649→                <TableBody>
+   650→                  {fees.map(fee => (
+   651→                    <TableRow key={fee.id}>
+   652→                      <TableCell className="font-medium capitalize">{fee.type}</TableCell>
+   653→                      <TableCell>{formatCurrency(fee.amount, fee.currency)}</TableCell>
+   654→                      <TableCell>{formatDate(fee.dueDate)}</TableCell>
+   655→                      <TableCell>
+   656→                        <Badge className={
+   657→                          fee.status === 'paid' ? 'bg-emerald-600' :
+   658→                          fee.status === 'overdue' ? 'bg-rose-600' :
+   659→                          'bg-amber-500'
+   660→                        }>{fee.status}</Badge>
+   661→                      </TableCell>
+   662→                      <TableCell className="text-right">
+   663→                        {fee.status !== 'paid' ? (
+   664→                          <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white">
+   665→                            <CreditCard className="h-3 w-3 mr-1" /> Pay
+   666→                          </Button>
+   667→                        ) : (
+   668→                          <span className="text-xs text-emerald-600 flex items-center justify-end gap-1">
+   669→                            <CheckCircle className="h-3 w-3" /> Paid
+   670→                          </span>
+   671→                        )}
+   672→                      </TableCell>
+   673→                    </TableRow>
+   674→                  ))}
+   675→                </TableBody>
+   676→              </Table>
+   677→            </div>
+   678→          )}
+   679→        </CardContent>
+   680→      </Card>
+   681→
+   682→      {/* Payment History */}
+   683→      <Card>
+   684→        <CardHeader><CardTitle className="text-base">Payment History</CardTitle></CardHeader>
+   685→        <CardContent className="p-0">
+   686→          <Table>
+   687→            <TableHeader>
+   688→              <TableRow>
+   689→                <TableHead>Date</TableHead>
+   690→                <TableHead>Description</TableHead>
+   691→                <TableHead>Transaction ID</TableHead>
+   692→                <TableHead>Amount</TableHead>
+   693→              </TableRow>
+   694→            </TableHeader>
+   695→            <TableBody>
+   696→              {fees.filter(f => f.status === 'paid').length === 0 ? (
+   697→                <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">No payment history</TableCell></TableRow>
+   698→              ) : (
+   699→                fees.filter(f => f.status === 'paid').map(fee => (
+   700→                  <TableRow key={fee.id}>
+   701→                    <TableCell>{fee.paidDate ? formatDate(fee.paidDate) : '—'}</TableCell>
+   702→                    <TableCell className="capitalize">{fee.type} Fee</TableCell>
+   703→                    <TableCell className="font-mono text-xs">{fee.transactionId || 'N/A'}</TableCell>
+   704→                    <TableCell className="text-emerald-600 font-medium">{formatCurrency(fee.amount, fee.currency)}</TableCell>
+   705→                  </TableRow>
+   706→                ))
+   707→              )}
+   708→            </TableBody>
+   709→          </Table>
+   710→        </CardContent>
+   711→      </Card>
+   712→    </div>
+   713→  )
+   714→}
+   715→
+   716→function MessagesTab() {
+   717→  return (
+   718→    <div className="space-y-4">
+   719→      <div>
+   720→        <h2 className="text-2xl font-bold tracking-tight">Messages</h2>
+   721→        <p className="text-muted-foreground mt-1">Chat with teachers and institute staff.</p>
+   722→      </div>
+   723→      <ChatPanel />
+   724→    </div>
+   725→  )
+   726→}
+   727→
+   728→function ProfileTab({ data }: { data: ParentData }) {
+   729→  const { children, profileForm, setProfileForm, currentUser, parentProfile, setCurrentTab } = data
+   730→  const [linkStudentId, setLinkStudentId] = useState('')
+   731→  const [linkInviteCode, setLinkInviteCode] = useState('')
+   732→  const [linking, setLinking] = useState(false)
+   733→  const [unlinkConfirm, setUnlinkConfirm] = useState<string | null>(null)
+   734→
+   735→  const handleLinkChild = async () => {
+   736→    if (!linkStudentId && !linkInviteCode) return
+   737→    setLinking(true)
+   738→    try {
+   739→      const res = await fetch('/api/link-child', {
+   740→        method: 'POST',
+   741→        headers: { 'Content-Type': 'application/json' },
+   742→        body: JSON.stringify({
+   743→          parentId: parentProfile?.id,
+   744→          studentId: linkStudentId || undefined,
+   745→          inviteCode: linkInviteCode || undefined,
+   746→        }),
+   747→      })
+   748→      if (res.ok) {
+   749→        setLinkStudentId('')
+   750→        setLinkInviteCode('')
+   751→      }
+   752→    } catch { /* silent */ }
+   753→    setLinking(false)
+   754→  }
+   755→
+   756→  const handleUnlink = async (childId: string) => {
+   757→    try {
+   758→      await fetch('/api/link-child', {
+   759→        method: 'DELETE',
+   760→        headers: { 'Content-Type': 'application/json' },
+   761→        body: JSON.stringify({ parentId: parentProfile?.id, childId }),
+   762→      })
+   763→    } catch { /* silent */ }
+   764→    setUnlinkConfirm(null)
+   765→  }
+   766→
+   767→  return (
+   768→    <div className="space-y-6">
+   769→      <div>
+   770→        <h2 className="text-2xl font-bold tracking-tight">Profile & Settings</h2>
+   771→        <p className="text-muted-foreground mt-1">Manage your profile and preferences.</p>
+   772→      </div>
+   773→
+   774→      {/* Link Child Card */}
+   775→      <Card>
+   776→        <CardHeader>
+   777→          <CardTitle className="text-base flex items-center gap-2">
+   778→            <Link2 className="h-5 w-5 text-emerald-600" />
+   779→            Link Your Child&apos;s Account
+   780→          </CardTitle>
+   781→          <CardDescription>Enter your child&apos;s Student ID or Invite Code to monitor their progress</CardDescription>
+   782→        </CardHeader>
+   783→        <CardContent className="space-y-4">
+   784→          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   785→            <div className="space-y-2">
+   786→              <Label htmlFor="link-student-id">Student ID</Label>
+   787→              <Input
+   788→                id="link-student-id"
+   789→                placeholder="Enter student ID"
+   790→                value={linkStudentId}
+   791→                onChange={e => setLinkStudentId(e.target.value)}
+   792→              />
+   793→            </div>
+   794→            <div className="space-y-2">
+   795→              <div className="flex items-center gap-1">
+   796→                <Label htmlFor="link-invite-code">Invite Code</Label>
+   797→                <span className="text-xs text-muted-foreground" title="Ask your child for their invite code from their profile">(?)</span>
+   798→              </div>
+   799→              <Input
+   800→                id="link-invite-code"
+   801→                placeholder="Enter invite code"
+   802→                value={linkInviteCode}
+   803→                onChange={e => setLinkInviteCode(e.target.value)}
+   804→              />
+   805→              <p className="text-xs text-muted-foreground">Ask your child for their invite code from their profile</p>
+   806→            </div>
+   807→          </div>
+   808→          <Button
+   809→            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+   810→            onClick={handleLinkChild}
+   811→            disabled={linking || (!linkStudentId && !linkInviteCode)}
+   812→          >
+   813→            {linking ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Link2 className="h-4 w-4 mr-1" />}
+   814→            Link Child
+   815→          </Button>
+   816→        </CardContent>
+   817→      </Card>
+   818→
+   819→      {/* Profile Form */}
+   820→      <Card>
+   821→        <CardHeader>
+   822→          <CardTitle className="text-base">Personal Information</CardTitle>
+   823→          <CardDescription>Update your personal details</CardDescription>
+   824→        </CardHeader>
+   825→        <CardContent className="space-y-4">
+   826→          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   827→            <div className="space-y-2">
+   828→              <Label htmlFor="parent-name">Full Name</Label>
+   829→              <Input id="parent-name" value={profileForm.name} onChange={e => setProfileForm(p => ({ ...p, name: e.target.value }))} />
+   830→            </div>
+   831→            <div className="space-y-2">
+   832→              <Label htmlFor="parent-phone">Phone</Label>
+   833→              <Input id="parent-phone" value={profileForm.phone} onChange={e => setProfileForm(p => ({ ...p, phone: e.target.value }))} />
+   834→            </div>
+   835→            <div className="space-y-2">
+   836→              <Label htmlFor="parent-occupation">Occupation</Label>
+   837→              <Input id="parent-occupation" value={profileForm.occupation} onChange={e => setProfileForm(p => ({ ...p, occupation: e.target.value }))} />
+   838→            </div>
+   839→            <div className="space-y-2">
+   840→              <Label htmlFor="parent-address">Address</Label>
+   841→              <Textarea id="parent-address" value={profileForm.address} onChange={e => setProfileForm(p => ({ ...p, address: e.target.value }))} rows={2} />
+   842→            </div>
+   843→          </div>
+   844→          <Button className="bg-emerald-600 hover:bg-emerald-700 text-white">Save Changes</Button>
+   845→        </CardContent>
+   846→      </Card>
+   847→
+   848→      {/* Linked Children Section */}
+   849→      <Card>
+   850→        <CardHeader>
+   851→          <CardTitle className="text-base flex items-center gap-2">
+   852→            <GraduationCap className="h-5 w-5 text-emerald-600" />
+   853→            Linked Children
+   854→          </CardTitle>
+   855→          <CardDescription>View and manage your linked children accounts</CardDescription>
+   856→        </CardHeader>
+   857→        <CardContent>
+   858→          {children.length === 0 ? (
+   859→            <div className="text-center py-8">
+   860→              <GraduationCap className="h-12 w-12 mx-auto text-muted-foreground mb-3 opacity-50" />
+   861→              <p className="text-muted-foreground font-medium">No children linked yet</p>
+   862→              <p className="text-xs text-muted-foreground mt-1">Use the form above to link your child&apos;s account</p>
+   863→            </div>
+   864→          ) : (
+   865→            <div className="space-y-3">
+   866→              {children.map(child => (
+   867→                <div key={child.id} className="flex items-center gap-3 p-4 rounded-lg border bg-muted/30">
+   868→                  <Avatar className="h-10 w-10">
+   869→                    <AvatarFallback className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+   870→                      {child.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+   871→                    </AvatarFallback>
+   872→                  </Avatar>
+   873→                  <div className="flex-1">
+   874→                    <p className="font-medium text-sm">{child.name}</p>
+   875→                    <p className="text-xs text-muted-foreground">{child.email} · Grade {child.grade}</p>
+   876→                  </div>
+   877→                  <div className="flex items-center gap-2">
+   878→                    <Button
+   879→                      variant="outline"
+   880→                      size="sm"
+   881→                      className="gap-1"
+   882→                      onClick={() => setCurrentTab('progress')}
+   883→                    >
+   884→                      <Eye className="h-3 w-3" /> View Progress
+   885→                    </Button>
+   886→                    {unlinkConfirm === child.id ? (
+   887→                      <div className="flex items-center gap-1">
+   888→                        <Button
+   889→                          variant="destructive"
+   890→                          size="sm"
+   891→                          onClick={() => handleUnlink(child.id)}
+   892→                        >
+   893→                          Confirm
+   894→                        </Button>
+   895→                        <Button
+   896→                          variant="outline"
+   897→                          size="sm"
+   898→                          onClick={() => setUnlinkConfirm(null)}
+   899→                        >
+   900→                          Cancel
+   901→                        </Button>
+   902→                      </div>
+   903→                    ) : (
+   904→                      <Button
+   905→                        variant="ghost"
+   906→                        size="sm"
+   907→                        className="text-rose-500 hover:text-rose-700"
+   908→                        onClick={() => setUnlinkConfirm(child.id)}
+   909→                      >
+   910→                        <Unlink className="h-4 w-4" />
+   911→                      </Button>
+   912→                    )}
+   913→                  </div>
+   914→                </div>
+   915→              ))}
+   916→            </div>
+   917→          )}
+   918→        </CardContent>
+   919→      </Card>
+   920→
+   921→      {/* Notification Preferences */}
+   922→      <Card>
+   923→        <CardHeader>
+   924→          <CardTitle className="text-base">Notification Preferences</CardTitle>
+   925→          <CardDescription>Choose what notifications you receive</CardDescription>
+   926→        </CardHeader>
+   927→        <CardContent className="space-y-4">
+   928→          {[
+   929→            { label: 'Attendance Alerts', desc: 'Get notified when your child is absent', default: true },
+   930→            { label: 'Fee Reminders', desc: 'Receive fee payment reminders', default: true },
+   931→            { label: 'Grade Updates', desc: 'Notifications for new grades and assignments', default: true },
+   932→            { label: 'Course Updates', desc: 'Updates about enrolled courses', default: false },
+   933→            { label: 'Event Announcements', desc: 'School events and activities', default: true },
+   934→          ].map((pref, i) => (
+   935→            <div key={i} className="flex items-center justify-between py-2">
+   936→              <div>
+   937→                <p className="font-medium text-sm">{pref.label}</p>
+   938→                <p className="text-xs text-muted-foreground">{pref.desc}</p>
+   939→              </div>
+   940→              <Button variant={pref.default ? 'default' : 'outline'} size="sm"
+   941→                className={pref.default ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''}>
+   942→                {pref.default ? 'On' : 'Off'}
+   943→              </Button>
+   944→            </div>
+   945→          ))}
+   946→        </CardContent>
+   947→      </Card>
+   948→    </div>
+   949→  )
+   950→}
+   951→
+   952→// ─── Main Component ─────────────────────────────────────────────────────────
+   953→export function ParentPortal() {
+   954→  const { currentUser, currentTab, setCurrentTab } = useAppStore()
+   955→  const [children, setChildren] = useState<ChildInfo[]>([])
+   956→  const [selectedChildId, setSelectedChildId] = useState<string>('')
+   957→  const [attendance, setAttendance] = useState<AttendanceRecord[]>([])
+   958→  const [fees, setFees] = useState<FeeRecord[]>([])
+   959→  const [enrollments, setEnrollments] = useState<EnrollmentInfo[]>([])
+   960→  const [notifications, setNotifications] = useState<any[]>([])
+   961→  const [loading, setLoading] = useState<Record<string, boolean>>({})
+   962→  const parentProfile = currentUser?.parentProfile
+   963→
+   964→  const [profileForm, setProfileForm] = useState(() => ({
+   965→    name: currentUser?.name || '',
+   966→    phone: currentUser?.phone || '',
+   967→    occupation: parentProfile?.occupation || '',
+   968→    address: parentProfile?.address || ''
+   969→  }))
+   970→
+   971→  // Fetch children
+   972→  useEffect(() => {
+   973→    if (!currentUser) return
+   974→    const fetchChildren = async () => {
+   975→      setLoading(p => ({ ...p, children: true }))
+   976→      try {
+   977→        const res = await fetch('/api/students?limit=50')
+   978→        const data = await res.json()
+   979→        if (data.students) {
+   980→          const kids: ChildInfo[] = data.students
+   981→            .filter((s: any) => s.parentId === parentProfile?.id || s.parent?.userId === currentUser?.id)
+   982→            .map((s: any) => ({
+   983→              id: s.id,
+   984→              name: s.user?.name || 'Student',
+   985→              grade: s.grade || '—',
+   986→              avatar: s.user?.avatar,
+   987→              email: s.user?.email || ''
+   988→            }))
+   989→          if (kids.length === 0 && data.students.length > 0) {
+   990→            const demoKids: ChildInfo[] = data.students.slice(0, 2).map((s: any) => ({
+   991→              id: s.id,
+   992→              name: s.user?.name || 'Student',
+   993→              grade: s.grade || '—',
+   994→              avatar: s.user?.avatar,
+   995→              email: s.user?.email || ''
+   996→            }))
+   997→            setChildren(demoKids)
+   998→            if (!selectedChildId && demoKids.length > 0) setSelectedChildId(demoKids[0].id)
+   999→          } else {
+  1000→            setChildren(kids)
+  1001→            if (!selectedChildId && kids.length > 0) setSelectedChildId(kids[0].id)
+  1002→          }
+  1003→        }
+  1004→      } catch { /* silent */ }
+  1005→      setLoading(p => ({ ...p, children: false }))
+  1006→    }
+  1007→    fetchChildren()
+  1008→  }, [currentUser?.id, parentProfile?.id])
+  1009→
+  1010→  // Fetch attendance for selected child
+  1011→  useEffect(() => {
+  1012→    if (!selectedChildId) return
+  1013→    const fetchAttendance = async () => {
+  1014→      setLoading(p => ({ ...p, attendance: true }))
+  1015→      try {
+  1016→        const res = await fetch(`/api/attendance?studentId=${selectedChildId}&limit=100`)
+  1017→        const data = await res.json()
+  1018→        if (data.records) setAttendance(data.records)
+  1019→      } catch { /* silent */ }
+  1020→      setLoading(p => ({ ...p, attendance: false }))
+  1021→    }
+  1022→    fetchAttendance()
+  1023→  }, [selectedChildId])
+  1024→
+  1025→  // Fetch fees for selected child
+  1026→  useEffect(() => {
+  1027→    if (!selectedChildId) return
+  1028→    const fetchFees = async () => {
+  1029→      setLoading(p => ({ ...p, fees: true }))
+  1030→      try {
+  1031→        const res = await fetch(`/api/fees?studentId=${selectedChildId}&limit=50`)
+  1032→        const data = await res.json()
+  1033→        if (data.fees) setFees(data.fees)
+  1034→      } catch { /* silent */ }
+  1035→      setLoading(p => ({ ...p, fees: false }))
+  1036→    }
+  1037→    fetchFees()
+  1038→  }, [selectedChildId])
+  1039→
+  1040→  // Fetch enrollments for selected child
+  1041→  useEffect(() => {
+  1042→    if (!selectedChildId) return
+  1043→    const fetchEnrollments = async () => {
+  1044→      setLoading(p => ({ ...p, enrollments: true }))
+  1045→      try {
+  1046→        const res = await fetch(`/api/enrollments?studentId=${selectedChildId}`)
+  1047→        const data = await res.json()
+  1048→        if (data.enrollments) setEnrollments(data.enrollments)
+  1049→      } catch { /* silent */ }
+  1050→      setLoading(p => ({ ...p, enrollments: false }))
+  1051→    }
+  1052→    fetchEnrollments()
+  1053→  }, [selectedChildId])
+  1054→
+  1055→  // Fetch notifications
+  1056→  useEffect(() => {
+  1057→    if (!currentUser) return
+  1058→    const fetchNotifs = async () => {
+  1059→      try {
+  1060→        const res = await fetch(`/api/notifications?userId=${currentUser.id}&limit=10`)
+  1061→        const data = await res.json()
+  1062→        if (data.notifications) setNotifications(data.notifications)
+  1063→      } catch { /* silent */ }
+  1064→    }
+  1065→    fetchNotifs()
+  1066→  }, [currentUser])
+  1067→
+  1068→  const data: ParentData = {
+  1069→    children, selectedChildId, setSelectedChildId,
+  1070→    attendance, fees, enrollments, notifications, loading,
+  1071→    profileForm, setProfileForm,
+  1072→    currentUser, parentProfile, setCurrentTab
+  1073→  }
+  1074→
+  1075→  const renderTab = () => {
+  1076→    switch (currentTab) {
+  1077→      case 'dashboard': return <DashboardTab data={data} />
+  1078→      case 'progress': return <ProgressTab data={data} />
+  1079→      case 'attendance': return <AttendanceTab data={data} />
+  1080→      case 'fees': return <FeesTab data={data} />
+  1081→      case 'messages': return <MessagesTab />
+  1082→      case 'profile': return <ProfileTab data={data} />
+  1083→      default: return <DashboardTab data={data} />
+  1084→    }
+  1085→  }
+  1086→
+  1087→  return (
+  1088→    <div className="transition-opacity duration-200 ease-in-out">
+  1089→      {renderTab()}
+  1090→    </div>
+  1091→  )
+  1092→}
+  1093→

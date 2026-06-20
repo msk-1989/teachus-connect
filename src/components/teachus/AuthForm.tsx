@@ -28,9 +28,17 @@ import {
   Globe,
   Sparkles,
   AlertCircle,
+  Shield,
+  CheckCircle,
+  FileText,
+  Wifi,
+  Zap,
+  TrendingUp,
+  BarChart3,
+  Wallet,
 } from 'lucide-react'
 
-type AuthMode = 'login' | 'register'
+type AuthMode = 'login' | 'register' | 'otp'
 type UserRole = 'student' | 'teacher' | 'parent' | 'institute'
 
 const roleOptions: { value: UserRole; label: string; icon: typeof BookOpen }[] = [
@@ -61,8 +69,51 @@ const demoAccounts = [
   { role: 'Institute', email: 'institute@teachus.com', password: 'institute123', icon: Building },
 ]
 
+const roleBenefits: Record<UserRole, { title: string; description: string; perks: { icon: typeof BookOpen; text: string }[] }> = {
+  student: {
+    title: 'Unlock Your Potential',
+    description: 'Access 10,000+ courses from expert teachers worldwide',
+    perks: [
+      { icon: BookOpen, text: '10,000+ courses across subjects' },
+      { icon: Zap, text: 'AI-powered personalized learning' },
+      { icon: Shield, text: 'Safe & verified learning environment' },
+      { icon: Wallet, text: 'Affordable pricing & free courses' },
+    ],
+  },
+  teacher: {
+    title: 'Share Your Expertise',
+    description: 'Teach millions of students & earn from anywhere',
+    perks: [
+      { icon: TrendingUp, text: 'Reach millions of students globally' },
+      { icon: Wallet, text: 'Earn competitive revenue share' },
+      { icon: BarChart3, text: 'Detailed analytics & insights' },
+      { icon: Shield, text: 'Verified teacher badge & profile' },
+    ],
+  },
+  parent: {
+    title: 'Stay Connected',
+    description: "Monitor your child's learning progress in real-time",
+    perks: [
+      { icon: BarChart3, text: 'Real-time progress tracking' },
+      { icon: Shield, text: 'Safe & monitored environment' },
+      { icon: Users, text: 'Direct teacher communication' },
+      { icon: CheckCircle, text: 'Attendance & grade reports' },
+    ],
+  },
+  institute: {
+    title: 'Go Digital',
+    description: 'Manage your entire institution digitally',
+    perks: [
+      { icon: Building, text: 'Complete institution management' },
+      { icon: Users, text: 'Manage teachers & students' },
+      { icon: BarChart3, text: 'Advanced analytics dashboard' },
+      { icon: Wallet, text: 'Flexible subscription plans' },
+    ],
+  },
+}
+
 export function AuthForm() {
-  const { currentView, setCurrentView, login, register, isLoading, setIsLoading } = useAppStore()
+  const { currentView, navigate, login, register, isLoading, setIsLoading } = useAppStore()
   const { toast } = useToast()
 
   const [mode, setMode] = useState<AuthMode>(currentView === 'register' ? 'register' : 'login')
@@ -653,7 +704,7 @@ export function AuthForm() {
         <Button
           variant="ghost"
           className="text-muted-foreground hover:text-foreground"
-          onClick={() => setCurrentView('landing')}
+          onClick={() => navigate('landing')}
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back to Home
@@ -665,13 +716,54 @@ export function AuthForm() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="w-full max-w-md"
+          className="w-full max-w-5xl flex flex-col lg:flex-row gap-6 items-start"
         >
+          {/* Role Benefits Panel (desktop) */}
+          {mode === 'register' && (
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.4, delay: 0.2 }}
+              className="hidden lg:block w-[320px] shrink-0 sticky top-24"
+            >
+              <Card className="border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50/80 to-teal-50/80 dark:from-emerald-950/30 dark:to-teal-950/20">
+                <CardContent className="p-6">
+                  {(() => {
+                    const benefit = roleBenefits[selectedRole]
+                    return (
+                      <div className="space-y-4">
+                        <div>
+                          <h3 className="text-lg font-bold text-emerald-700 dark:text-emerald-400">{benefit.title}</h3>
+                          <p className="text-sm text-muted-foreground mt-1">{benefit.description}</p>
+                        </div>
+                        <div className="space-y-3">
+                          {benefit.perks.map((perk) => {
+                            const Icon = perk.icon
+                            return (
+                              <div key={perk.text} className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 flex items-center justify-center shrink-0">
+                                  <Icon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                </div>
+                                <span className="text-sm font-medium">{perk.text}</span>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )
+                  })()}
+                </CardContent>
+              </Card>
+            </motion.div>
+          )
+          }
+
+          <div className="w-full lg:max-w-md">
           {/* Logo */}
           <div className="text-center mb-6">
             <div
               className="flex items-center justify-center gap-2 cursor-pointer mb-2"
-              onClick={() => setCurrentView('landing')}
+              onClick={() => navigate('landing')}
             >
               <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-emerald-600">
                 <GraduationCap className="h-6 w-6 text-white" />
@@ -756,6 +848,16 @@ export function AuthForm() {
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
+                  </div>
+
+                  <div className="flex items-center justify-end">
+                    <button
+                      type="button"
+                      className="text-sm text-emerald-600 hover:underline font-medium"
+                      onClick={() => navigate('forgot-password')}
+                    >
+                      Forgot Password?
+                    </button>
                   </div>
 
                   <Button
@@ -891,6 +993,25 @@ export function AuthForm() {
               </>
             )}
           </p>
+
+          {/* Terms & Privacy */}
+          <p className="text-center text-xs text-muted-foreground mt-3">
+            By continuing, you agree to our{' '}
+            <button
+              className="text-emerald-600 hover:underline"
+              onClick={() => navigate('terms')}
+            >
+              Terms & Conditions
+            </button>{' '}
+            and{' '}
+            <button
+              className="text-emerald-600 hover:underline"
+              onClick={() => navigate('privacy')}
+            >
+              Privacy Policy
+            </button>
+          </p>
+          </div>
         </motion.div>
       </div>
     </div>

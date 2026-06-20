@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type AppView = 'landing' | 'login' | 'register' | 'student' | 'teacher' | 'parent' | 'institute' | 'admin'
+export type AppView = 'landing' | 'login' | 'register' | 'otp' | 'forgot-password' | 'reset-password' | 'terms' | 'privacy' | 'refund-policy' | 'community-guidelines' | 'about' | 'student' | 'teacher' | 'parent' | 'institute' | 'admin' | 'error' | 'maintenance'
 
 export interface User {
   id: string
@@ -16,6 +16,11 @@ export interface User {
   country: string
   currency: string
   onboardingCompleted?: boolean
+  gender?: string
+  languagePreference?: string
+  educationLevel?: string
+  interests?: string
+  profileCompletion?: number
   instituteId?: string
   studentProfile?: any
   teacherProfile?: any
@@ -43,6 +48,8 @@ export interface Course {
   totalEnrolled: number
   rating: number
   totalReviews: number
+  whatYouLearn?: string
+  requirements?: string
   createdAt: string
   updatedAt: string
   teacher?: any
@@ -66,9 +73,11 @@ interface AppState {
   currentUser: User | null
   isAuthenticated: boolean
   
-  // Navigation
+  // Navigation - Granular for 270 screens
   currentView: AppView
   currentTab: string
+  currentScreen: string // Sub-screen within a tab (e.g., 'lesson-player', 'assessment-attempt')
+  screenParams: Record<string, any> // Parameters for current screen (e.g., { courseId: 'xxx' })
   
   // Data
   courses: Course[]
@@ -78,19 +87,23 @@ interface AppState {
   sidebarOpen: boolean
   isLoading: boolean
   showOnboarding: boolean
+  errorType: string // 'no-internet', 'server-error', 'maintenance', 'session-expired', 'blocked', 'suspended', 'under-review'
   
   // Actions
   setUser: (user: User | null) => void
   setCurrentView: (view: AppView) => void
   setCurrentTab: (tab: string) => void
+  setCurrentScreen: (screen: string, params?: Record<string, any>) => void
   setCourses: (courses: Course[]) => void
   setNotifications: (notifications: Notification[]) => void
   setSidebarOpen: (open: boolean) => void
   setIsLoading: (loading: boolean) => void
   setShowOnboarding: (show: boolean) => void
+  setErrorType: (type: string) => void
   login: (email: string, password: string) => Promise<boolean>
   register: (data: any) => Promise<boolean>
   logout: () => void
+  navigate: (view: AppView, tab?: string, screen?: string, params?: Record<string, any>) => void
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -98,20 +111,32 @@ export const useAppStore = create<AppState>((set, get) => ({
   isAuthenticated: false,
   currentView: 'landing',
   currentTab: 'dashboard',
+  currentScreen: '',
+  screenParams: {},
   courses: [],
   notifications: [],
   sidebarOpen: false,
   isLoading: false,
   showOnboarding: false,
+  errorType: '',
 
   setUser: (user) => set({ currentUser: user, isAuthenticated: !!user }),
-  setCurrentView: (view) => set({ currentView: view, currentTab: 'dashboard' }),
-  setCurrentTab: (tab) => set({ currentTab: tab }),
+  setCurrentView: (view) => set({ currentView: view, currentTab: 'dashboard', currentScreen: '', screenParams: {} }),
+  setCurrentTab: (tab) => set({ currentTab: tab, currentScreen: '', screenParams: {} }),
+  setCurrentScreen: (screen, params = {}) => set({ currentScreen: screen, screenParams: params }),
   setCourses: (courses) => set({ courses }),
   setNotifications: (notifications) => set({ notifications }),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   setIsLoading: (loading) => set({ isLoading: loading }),
   setShowOnboarding: (show) => set({ showOnboarding: show }),
+  setErrorType: (type) => set({ errorType: type }),
+
+  navigate: (view, tab, screen, params) => set({
+    currentView: view,
+    currentTab: tab || 'dashboard',
+    currentScreen: screen || '',
+    screenParams: params || {},
+  }),
 
   login: async (email, password) => {
     set({ isLoading: true })
@@ -128,6 +153,8 @@ export const useAppStore = create<AppState>((set, get) => ({
           currentUser: user, 
           isAuthenticated: true,
           currentView: user.role as AppView,
+          currentTab: 'dashboard',
+          currentScreen: '',
           isLoading: false,
           showOnboarding: !user.onboardingCompleted,
         })
@@ -156,6 +183,8 @@ export const useAppStore = create<AppState>((set, get) => ({
           currentUser: user, 
           isAuthenticated: true,
           currentView: user.role as AppView,
+          currentTab: 'dashboard',
+          currentScreen: '',
           isLoading: false,
           showOnboarding: !user.onboardingCompleted,
         })
@@ -174,6 +203,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     isAuthenticated: false, 
     currentView: 'landing',
     currentTab: 'dashboard',
+    currentScreen: '',
+    screenParams: {},
     sidebarOpen: false,
     showOnboarding: false,
   }),

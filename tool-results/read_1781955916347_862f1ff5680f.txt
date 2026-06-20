@@ -1,0 +1,899 @@
+     1→'use client'
+     2→
+     3→import { useState } from 'react'
+     4→import { motion } from 'framer-motion'
+     5→import { useAppStore } from '@/store/useAppStore'
+     6→import { useToast } from '@/hooks/use-toast'
+     7→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+     8→import { Input } from '@/components/ui/input'
+     9→import { Label } from '@/components/ui/label'
+    10→import { Button } from '@/components/ui/button'
+    11→import { Badge } from '@/components/ui/badge'
+    12→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    13→import { Checkbox } from '@/components/ui/checkbox'
+    14→import { Separator } from '@/components/ui/separator'
+    15→import {
+    16→  GraduationCap,
+    17→  Mail,
+    18→  Lock,
+    19→  Phone,
+    20→  User,
+    21→  Building,
+    22→  BookOpen,
+    23→  Users,
+    24→  ArrowLeft,
+    25→  Loader2,
+    26→  Eye,
+    27→  EyeOff,
+    28→  Globe,
+    29→  Sparkles,
+    30→  AlertCircle,
+    31→} from 'lucide-react'
+    32→
+    33→type AuthMode = 'login' | 'register'
+    34→type UserRole = 'student' | 'teacher' | 'parent' | 'institute'
+    35→
+    36→const roleOptions: { value: UserRole; label: string; icon: typeof BookOpen }[] = [
+    37→  { value: 'student', label: 'Student', icon: BookOpen },
+    38→  { value: 'teacher', label: 'Teacher', icon: GraduationCap },
+    39→  { value: 'parent', label: 'Parent', icon: Users },
+    40→  { value: 'institute', label: 'Institute', icon: Building },
+    41→]
+    42→
+    43→const countries = [
+    44→  { value: 'IN', label: 'India', currency: 'INR' },
+    45→  { value: 'US', label: 'USA', currency: 'USD' },
+    46→  { value: 'GB', label: 'UK', currency: 'GBP' },
+    47→  { value: 'AE', label: 'UAE', currency: 'AED' },
+    48→  { value: 'SA', label: 'Saudi Arabia', currency: 'SAR' },
+    49→  { value: 'QA', label: 'Qatar', currency: 'QAR' },
+    50→  { value: 'AU', label: 'Australia', currency: 'AUD' },
+    51→  { value: 'CA', label: 'Canada', currency: 'CAD' },
+    52→  { value: 'SG', label: 'Singapore', currency: 'SGD' },
+    53→  { value: 'DE', label: 'Germany', currency: 'EUR' },
+    54→]
+    55→
+    56→const demoAccounts = [
+    57→  { role: 'Admin', email: 'admin@teachus.com', password: 'admin123', icon: User },
+    58→  { role: 'Student', email: 'student@teachus.com', password: 'student123', icon: BookOpen },
+    59→  { role: 'Teacher', email: 'teacher@teachus.com', password: 'teacher123', icon: GraduationCap },
+    60→  { role: 'Parent', email: 'parent@teachus.com', password: 'parent123', icon: Users },
+    61→  { role: 'Institute', email: 'institute@teachus.com', password: 'institute123', icon: Building },
+    62→]
+    63→
+    64→export function AuthForm() {
+    65→  const { currentView, setCurrentView, login, register, isLoading, setIsLoading } = useAppStore()
+    66→  const { toast } = useToast()
+    67→
+    68→  const [mode, setMode] = useState<AuthMode>(currentView === 'register' ? 'register' : 'login')
+    69→  const [showPassword, setShowPassword] = useState(false)
+    70→  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+    71→  const [selectedRole, setSelectedRole] = useState<UserRole>('student')
+    72→
+    73→  // Login form state
+    74→  const [loginEmail, setLoginEmail] = useState('')
+    75→  const [loginPassword, setLoginPassword] = useState('')
+    76→
+    77→  // Student registration
+    78→  const [studentFirstName, setStudentFirstName] = useState('')
+    79→  const [studentLastName, setStudentLastName] = useState('')
+    80→  const [studentEmail, setStudentEmail] = useState('')
+    81→  const [studentPhone, setStudentPhone] = useState('')
+    82→  const [studentCountry, setStudentCountry] = useState('IN')
+    83→  const [studentPassword, setStudentPassword] = useState('')
+    84→  const [studentConfirmPassword, setStudentConfirmPassword] = useState('')
+    85→
+    86→  // Teacher registration
+    87→  const [teacherFullName, setTeacherFullName] = useState('')
+    88→  const [teacherEmail, setTeacherEmail] = useState('')
+    89→  const [teacherPhone, setTeacherPhone] = useState('')
+    90→  const [teacherCountry, setTeacherCountry] = useState('IN')
+    91→  const [teacherPassword, setTeacherPassword] = useState('')
+    92→  const [teacherConfirmPassword, setTeacherConfirmPassword] = useState('')
+    93→  const [teacherAgreeVerification, setTeacherAgreeVerification] = useState(false)
+    94→
+    95→  // Parent registration
+    96→  const [parentFullName, setParentFullName] = useState('')
+    97→  const [parentEmail, setParentEmail] = useState('')
+    98→  const [parentPhone, setParentPhone] = useState('')
+    99→  const [parentCountry, setParentCountry] = useState('IN')
+   100→  const [parentPassword, setParentPassword] = useState('')
+   101→  const [parentConfirmPassword, setParentConfirmPassword] = useState('')
+   102→
+   103→  // Institute registration
+   104→  const [instituteName, setInstituteName] = useState('')
+   105→  const [instituteContactPerson, setInstituteContactPerson] = useState('')
+   106→  const [instituteEmail, setInstituteEmail] = useState('')
+   107→  const [institutePhone, setInstitutePhone] = useState('')
+   108→  const [instituteCountry, setInstituteCountry] = useState('IN')
+   109→  const [instituteWebsite, setInstituteWebsite] = useState('')
+   110→  const [institutePassword, setInstitutePassword] = useState('')
+   111→  const [instituteConfirmPassword, setInstituteConfirmPassword] = useState('')
+   112→
+   113→  const getCurrencyForCountry = (countryCode: string) => {
+   114→    return countries.find(c => c.value === countryCode)?.currency || 'USD'
+   115→  }
+   116→
+   117→  const handleLogin = async (e: React.FormEvent) => {
+   118→    e.preventDefault()
+   119→    if (!loginEmail.trim() || !loginPassword.trim()) {
+   120→      toast({ title: 'Missing Fields', description: 'Please enter both email and password.', variant: 'destructive' })
+   121→      return
+   122→    }
+   123→
+   124→    setIsLoading(true)
+   125→    const success = await login(loginEmail.trim(), loginPassword)
+   126→    setIsLoading(false)
+   127→
+   128→    if (success) {
+   129→      toast({ title: 'Welcome back!', description: 'You have logged in successfully.' })
+   130→    } else {
+   131→      toast({ title: 'Login Failed', description: 'Invalid email or password. Please try again.', variant: 'destructive' })
+   132→    }
+   133→  }
+   134→
+   135→  const handleRegister = async (e: React.FormEvent) => {
+   136→    e.preventDefault()
+   137→
+   138→    let name = ''
+   139→    let email = ''
+   140→    let phone = ''
+   141→    let password = ''
+   142→    let confirmPassword = ''
+   143→    let country = ''
+   144→
+   145→    if (selectedRole === 'student') {
+   146→      name = `${studentFirstName.trim()} ${studentLastName.trim()}`.trim()
+   147→      email = studentEmail.trim()
+   148→      phone = studentPhone.trim()
+   149→      password = studentPassword
+   150→      confirmPassword = studentConfirmPassword
+   151→      country = studentCountry
+   152→      if (!studentFirstName.trim() || !studentLastName.trim() || !email || !password) {
+   153→        toast({ title: 'Missing Fields', description: 'Please fill in all required fields.', variant: 'destructive' })
+   154→        return
+   155→      }
+   156→    } else if (selectedRole === 'teacher') {
+   157→      name = teacherFullName.trim()
+   158→      email = teacherEmail.trim()
+   159→      phone = teacherPhone.trim()
+   160→      password = teacherPassword
+   161→      confirmPassword = teacherConfirmPassword
+   162→      country = teacherCountry
+   163→      if (!name || !email || !password) {
+   164→        toast({ title: 'Missing Fields', description: 'Please fill in all required fields.', variant: 'destructive' })
+   165→        return
+   166→      }
+   167→      if (!teacherAgreeVerification) {
+   168→        toast({ title: 'Verification Required', description: 'Please agree to submit identity verification documents.', variant: 'destructive' })
+   169→        return
+   170→      }
+   171→    } else if (selectedRole === 'parent') {
+   172→      name = parentFullName.trim()
+   173→      email = parentEmail.trim()
+   174→      phone = parentPhone.trim()
+   175→      password = parentPassword
+   176→      confirmPassword = parentConfirmPassword
+   177→      country = parentCountry
+   178→      if (!name || !email || !password) {
+   179→        toast({ title: 'Missing Fields', description: 'Please fill in all required fields.', variant: 'destructive' })
+   180→        return
+   181→      }
+   182→    } else if (selectedRole === 'institute') {
+   183→      name = instituteContactPerson.trim()
+   184→      email = instituteEmail.trim()
+   185→      phone = institutePhone.trim()
+   186→      password = institutePassword
+   187→      confirmPassword = instituteConfirmPassword
+   188→      country = instituteCountry
+   189→      if (!instituteName.trim() || !name || !email || !password) {
+   190→        toast({ title: 'Missing Fields', description: 'Please fill in all required fields.', variant: 'destructive' })
+   191→        return
+   192→      }
+   193→    }
+   194→
+   195→    if (password !== confirmPassword) {
+   196→      toast({ title: 'Password Mismatch', description: 'Passwords do not match. Please try again.', variant: 'destructive' })
+   197→      return
+   198→    }
+   199→
+   200→    if (password.length < 6) {
+   201→      toast({ title: 'Weak Password', description: 'Password must be at least 6 characters long.', variant: 'destructive' })
+   202→      return
+   203→    }
+   204→
+   205→    setIsLoading(true)
+   206→    const success = await register({
+   207→      name,
+   208→      firstName: selectedRole === 'student' ? studentFirstName.trim() : name,
+   209→      lastName: selectedRole === 'student' ? studentLastName.trim() : '',
+   210→      email,
+   211→      phone,
+   212→      password,
+   213→      role: selectedRole,
+   214→      country,
+   215→      currency: getCurrencyForCountry(country),
+   216→      instituteName: selectedRole === 'institute' ? instituteName.trim() : undefined,
+   217→      website: selectedRole === 'institute' ? instituteWebsite.trim() : undefined,
+   218→    })
+   219→    setIsLoading(false)
+   220→
+   221→    if (success) {
+   222→      toast({ title: 'Account Created!', description: 'Welcome to TeachUs Connect!' })
+   223→    } else {
+   224→      toast({ title: 'Registration Failed', description: 'Could not create account. Email may already be in use.', variant: 'destructive' })
+   225→    }
+   226→  }
+   227→
+   228→  const handleDemoLogin = async (email: string, password: string) => {
+   229→    setIsLoading(true)
+   230→    const success = await login(email, password)
+   231→    setIsLoading(false)
+   232→
+   233→    if (success) {
+   234→      toast({ title: 'Demo Login', description: 'Logged in with demo account!' })
+   235→    } else {
+   236→      toast({ title: 'Demo Login Failed', description: 'Could not log in with demo account. Please try seeding the database first.', variant: 'destructive' })
+   237→    }
+   238→  }
+   239→
+   240→  const renderStudentForm = () => (
+   241→    <>
+   242→      <div className="grid grid-cols-2 gap-3">
+   243→        <div className="space-y-2">
+   244→          <Label htmlFor="student-first-name">First Name *</Label>
+   245→          <div className="relative">
+   246→            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   247→            <Input
+   248→              id="student-first-name"
+   249→              type="text"
+   250→              placeholder="John"
+   251→              value={studentFirstName}
+   252→              onChange={(e) => setStudentFirstName(e.target.value)}
+   253→              className="pl-10"
+   254→            />
+   255→          </div>
+   256→        </div>
+   257→        <div className="space-y-2">
+   258→          <Label htmlFor="student-last-name">Last Name *</Label>
+   259→          <Input
+   260→            id="student-last-name"
+   261→            type="text"
+   262→            placeholder="Doe"
+   263→            value={studentLastName}
+   264→            onChange={(e) => setStudentLastName(e.target.value)}
+   265→          />
+   266→        </div>
+   267→      </div>
+   268→
+   269→      <div className="space-y-2">
+   270→        <Label htmlFor="student-email">Email *</Label>
+   271→        <div className="relative">
+   272→          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   273→          <Input
+   274→            id="student-email"
+   275→            type="email"
+   276→            placeholder="you@example.com"
+   277→            value={studentEmail}
+   278→            onChange={(e) => setStudentEmail(e.target.value)}
+   279→            className="pl-10"
+   280→            autoComplete="email"
+   281→          />
+   282→        </div>
+   283→      </div>
+   284→
+   285→      <div className="space-y-2">
+   286→        <Label htmlFor="student-phone">Mobile *</Label>
+   287→        <div className="relative">
+   288→          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   289→          <Input
+   290→            id="student-phone"
+   291→            type="tel"
+   292→            placeholder="+91 98765 43210"
+   293→            value={studentPhone}
+   294→            onChange={(e) => setStudentPhone(e.target.value)}
+   295→            className="pl-10"
+   296→            autoComplete="tel"
+   297→          />
+   298→        </div>
+   299→      </div>
+   300→
+   301→      <div className="space-y-2">
+   302→        <Label htmlFor="student-country">Country *</Label>
+   303→        <Select value={studentCountry} onValueChange={setStudentCountry}>
+   304→          <SelectTrigger className="pl-10 relative">
+   305→            <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   306→            <SelectValue placeholder="Select country" />
+   307→          </SelectTrigger>
+   308→          <SelectContent>
+   309→            {countries.map((c) => (
+   310→              <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+   311→            ))}
+   312→          </SelectContent>
+   313→        </Select>
+   314→      </div>
+   315→    </>
+   316→  )
+   317→
+   318→  const renderTeacherForm = () => (
+   319→    <>
+   320→      <div className="space-y-2">
+   321→        <Label htmlFor="teacher-name">Full Name *</Label>
+   322→        <div className="relative">
+   323→          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   324→          <Input
+   325→            id="teacher-name"
+   326→            type="text"
+   327→            placeholder="Dr. Jane Smith"
+   328→            value={teacherFullName}
+   329→            onChange={(e) => setTeacherFullName(e.target.value)}
+   330→            className="pl-10"
+   331→          />
+   332→        </div>
+   333→      </div>
+   334→
+   335→      <div className="space-y-2">
+   336→        <Label htmlFor="teacher-email">Email *</Label>
+   337→        <div className="relative">
+   338→          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   339→          <Input
+   340→            id="teacher-email"
+   341→            type="email"
+   342→            placeholder="you@example.com"
+   343→            value={teacherEmail}
+   344→            onChange={(e) => setTeacherEmail(e.target.value)}
+   345→            className="pl-10"
+   346→            autoComplete="email"
+   347→          />
+   348→        </div>
+   349→      </div>
+   350→
+   351→      <div className="space-y-2">
+   352→        <Label htmlFor="teacher-phone">Mobile *</Label>
+   353→        <div className="relative">
+   354→          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   355→          <Input
+   356→            id="teacher-phone"
+   357→            type="tel"
+   358→            placeholder="+1 (555) 000-0000"
+   359→            value={teacherPhone}
+   360→            onChange={(e) => setTeacherPhone(e.target.value)}
+   361→            className="pl-10"
+   362→            autoComplete="tel"
+   363→          />
+   364→        </div>
+   365→      </div>
+   366→
+   367→      <div className="space-y-2">
+   368→        <Label htmlFor="teacher-country">Country *</Label>
+   369→        <Select value={teacherCountry} onValueChange={setTeacherCountry}>
+   370→          <SelectTrigger className="pl-10 relative">
+   371→            <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   372→            <SelectValue placeholder="Select country" />
+   373→          </SelectTrigger>
+   374→          <SelectContent>
+   375→            {countries.map((c) => (
+   376→              <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+   377→            ))}
+   378→          </SelectContent>
+   379→        </Select>
+   380→      </div>
+   381→
+   382→      <div className="flex items-start space-x-3 rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 p-3">
+   383→        <Checkbox
+   384→          id="teacher-verify"
+   385→          checked={teacherAgreeVerification}
+   386→          onCheckedChange={(checked) => setTeacherAgreeVerification(checked === true)}
+   387→          className="mt-0.5"
+   388→        />
+   389→        <div className="space-y-1 leading-none">
+   390→          <label htmlFor="teacher-verify" className="text-sm font-medium cursor-pointer">
+   391→            I agree to submit identity verification documents
+   392→          </label>
+   393→          <p className="text-xs text-muted-foreground flex items-start gap-1">
+   394→            <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0 text-amber-600" />
+   395→            After registration, you&apos;ll need to verify your identity before you can publish courses
+   396→          </p>
+   397→        </div>
+   398→      </div>
+   399→    </>
+   400→  )
+   401→
+   402→  const renderParentForm = () => (
+   403→    <>
+   404→      <div className="space-y-2">
+   405→        <Label htmlFor="parent-name">Full Name *</Label>
+   406→        <div className="relative">
+   407→          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   408→          <Input
+   409→            id="parent-name"
+   410→            type="text"
+   411→            placeholder="Robert Johnson"
+   412→            value={parentFullName}
+   413→            onChange={(e) => setParentFullName(e.target.value)}
+   414→            className="pl-10"
+   415→          />
+   416→        </div>
+   417→      </div>
+   418→
+   419→      <div className="space-y-2">
+   420→        <Label htmlFor="parent-email">Email *</Label>
+   421→        <div className="relative">
+   422→          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   423→          <Input
+   424→            id="parent-email"
+   425→            type="email"
+   426→            placeholder="you@example.com"
+   427→            value={parentEmail}
+   428→            onChange={(e) => setParentEmail(e.target.value)}
+   429→            className="pl-10"
+   430→            autoComplete="email"
+   431→          />
+   432→        </div>
+   433→      </div>
+   434→
+   435→      <div className="space-y-2">
+   436→        <Label htmlFor="parent-phone">Mobile *</Label>
+   437→        <div className="relative">
+   438→          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   439→          <Input
+   440→            id="parent-phone"
+   441→            type="tel"
+   442→            placeholder="+1 (555) 000-0000"
+   443→            value={parentPhone}
+   444→            onChange={(e) => setParentPhone(e.target.value)}
+   445→            className="pl-10"
+   446→            autoComplete="tel"
+   447→          />
+   448→        </div>
+   449→      </div>
+   450→
+   451→      <div className="space-y-2">
+   452→        <Label htmlFor="parent-country">Country *</Label>
+   453→        <Select value={parentCountry} onValueChange={setParentCountry}>
+   454→          <SelectTrigger className="pl-10 relative">
+   455→            <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   456→            <SelectValue placeholder="Select country" />
+   457→          </SelectTrigger>
+   458→          <SelectContent>
+   459→            {countries.map((c) => (
+   460→              <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+   461→            ))}
+   462→          </SelectContent>
+   463→        </Select>
+   464→      </div>
+   465→
+   466→      <div className="rounded-lg border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-800 p-3">
+   467→        <div className="flex items-start gap-2">
+   468→          <Sparkles className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600" />
+   469→          <p className="text-xs text-muted-foreground">
+   470→            After registration, you can link your child&apos;s account using their Student ID or Invite Code
+   471→          </p>
+   472→        </div>
+   473→      </div>
+   474→    </>
+   475→  )
+   476→
+   477→  const renderInstituteForm = () => (
+   478→    <>
+   479→      <div className="space-y-2">
+   480→        <Label htmlFor="institute-name">Institute Name *</Label>
+   481→        <div className="relative">
+   482→          <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   483→          <Input
+   484→            id="institute-name"
+   485→            type="text"
+   486→            placeholder="Acme Education Institute"
+   487→            value={instituteName}
+   488→            onChange={(e) => setInstituteName(e.target.value)}
+   489→            className="pl-10"
+   490→          />
+   491→        </div>
+   492→      </div>
+   493→
+   494→      <div className="space-y-2">
+   495→        <Label htmlFor="institute-contact">Contact Person *</Label>
+   496→        <div className="relative">
+   497→          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   498→          <Input
+   499→            id="institute-contact"
+   500→            type="text"
+   501→            placeholder="Jane Smith"
+   502→            value={instituteContactPerson}
+   503→            onChange={(e) => setInstituteContactPerson(e.target.value)}
+   504→            className="pl-10"
+   505→          />
+   506→        </div>
+   507→      </div>
+   508→
+   509→      <div className="space-y-2">
+   510→        <Label htmlFor="institute-email">Email *</Label>
+   511→        <div className="relative">
+   512→          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   513→          <Input
+   514→            id="institute-email"
+   515→            type="email"
+   516→            placeholder="contact@institute.com"
+   517→            value={instituteEmail}
+   518→            onChange={(e) => setInstituteEmail(e.target.value)}
+   519→            className="pl-10"
+   520→            autoComplete="email"
+   521→          />
+   522→        </div>
+   523→      </div>
+   524→
+   525→      <div className="space-y-2">
+   526→        <Label htmlFor="institute-phone">Mobile *</Label>
+   527→        <div className="relative">
+   528→          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   529→          <Input
+   530→            id="institute-phone"
+   531→            type="tel"
+   532→            placeholder="+1 (555) 000-0000"
+   533→            value={institutePhone}
+   534→            onChange={(e) => setInstitutePhone(e.target.value)}
+   535→            className="pl-10"
+   536→            autoComplete="tel"
+   537→          />
+   538→        </div>
+   539→      </div>
+   540→
+   541→      <div className="space-y-2">
+   542→        <Label htmlFor="institute-country">Country *</Label>
+   543→        <Select value={instituteCountry} onValueChange={setInstituteCountry}>
+   544→          <SelectTrigger className="pl-10 relative">
+   545→            <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   546→            <SelectValue placeholder="Select country" />
+   547→          </SelectTrigger>
+   548→          <SelectContent>
+   549→            {countries.map((c) => (
+   550→              <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+   551→            ))}
+   552→          </SelectContent>
+   553→        </Select>
+   554→      </div>
+   555→
+   556→      <div className="space-y-2">
+   557→        <Label htmlFor="institute-website">Website (Optional)</Label>
+   558→        <div className="relative">
+   559→          <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   560→          <Input
+   561→            id="institute-website"
+   562→            type="url"
+   563→            placeholder="https://www.institute.com"
+   564→            value={instituteWebsite}
+   565→            onChange={(e) => setInstituteWebsite(e.target.value)}
+   566→            className="pl-10"
+   567→          />
+   568→        </div>
+   569→      </div>
+   570→
+   571→      <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 p-3">
+   572→        <div className="flex items-start gap-2">
+   573→          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0 text-amber-600" />
+   574→          <p className="text-xs text-muted-foreground">
+   575→            After registration, your institute will need to be verified before full access
+   576→          </p>
+   577→        </div>
+   578→      </div>
+   579→    </>
+   580→  )
+   581→
+   582→  const getPasswordFields = () => {
+   583→    const isStudent = selectedRole === 'student'
+   584→    const isTeacher = selectedRole === 'teacher'
+   585→    const isParent = selectedRole === 'parent'
+   586→    const isInstitute = selectedRole === 'institute'
+   587→
+   588→    const passwordValue = isStudent ? studentPassword : isTeacher ? teacherPassword : isParent ? parentPassword : institutePassword
+   589→    const confirmPasswordValue = isStudent ? studentConfirmPassword : isTeacher ? teacherConfirmPassword : isParent ? parentConfirmPassword : instituteConfirmPassword
+   590→    const setPassword = isStudent ? setStudentPassword : isTeacher ? setTeacherPassword : isParent ? setParentPassword : setInstitutePassword
+   591→    const setConfirmPassword = isStudent ? setStudentConfirmPassword : isTeacher ? setTeacherConfirmPassword : isParent ? setParentConfirmPassword : setInstituteConfirmPassword
+   592→
+   593→    return (
+   594→      <>
+   595→        <div className="space-y-2">
+   596→          <Label htmlFor="reg-password">Password *</Label>
+   597→          <div className="relative">
+   598→            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   599→            <Input
+   600→              id="reg-password"
+   601→              type={showPassword ? 'text' : 'password'}
+   602→              placeholder="At least 6 characters"
+   603→              value={passwordValue}
+   604→              onChange={(e) => setPassword(e.target.value)}
+   605→              className="pl-10 pr-10"
+   606→              autoComplete="new-password"
+   607→            />
+   608→            <button
+   609→              type="button"
+   610→              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+   611→              onClick={() => setShowPassword(!showPassword)}
+   612→            >
+   613→              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+   614→            </button>
+   615→          </div>
+   616→        </div>
+   617→
+   618→        <div className="space-y-2">
+   619→          <Label htmlFor="reg-confirm-password">Confirm Password *</Label>
+   620→          <div className="relative">
+   621→            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   622→            <Input
+   623→              id="reg-confirm-password"
+   624→              type={showConfirmPassword ? 'text' : 'password'}
+   625→              placeholder="Re-enter your password"
+   626→              value={confirmPasswordValue}
+   627→              onChange={(e) => setConfirmPassword(e.target.value)}
+   628→              className="pl-10 pr-10"
+   629→              autoComplete="new-password"
+   630→            />
+   631→            <button
+   632→              type="button"
+   633→              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+   634→              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+   635→            >
+   636→              {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+   637→            </button>
+   638→          </div>
+   639→        </div>
+   640→      </>
+   641→    )
+   642→  }
+   643→
+   644→  return (
+   645→    <div className="min-h-screen flex flex-col relative overflow-hidden">
+   646→      {/* Background */}
+   647→      <div className="absolute inset-0 bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-50 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-background" />
+   648→      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-200/30 rounded-full blur-3xl" />
+   649→      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-teal-200/30 rounded-full blur-3xl" />
+   650→
+   651→      {/* Back button */}
+   652→      <div className="relative z-10 p-4 sm:p-6">
+   653→        <Button
+   654→          variant="ghost"
+   655→          className="text-muted-foreground hover:text-foreground"
+   656→          onClick={() => setCurrentView('landing')}
+   657→        >
+   658→          <ArrowLeft className="h-4 w-4 mr-2" />
+   659→          Back to Home
+   660→        </Button>
+   661→      </div>
+   662→
+   663→      <div className="relative z-10 flex-1 flex items-start justify-center px-4 pb-8 sm:pb-16">
+   664→        <motion.div
+   665→          initial={{ opacity: 0, y: 20 }}
+   666→          animate={{ opacity: 1, y: 0 }}
+   667→          transition={{ duration: 0.5 }}
+   668→          className="w-full max-w-md"
+   669→        >
+   670→          {/* Logo */}
+   671→          <div className="text-center mb-6">
+   672→            <div
+   673→              className="flex items-center justify-center gap-2 cursor-pointer mb-2"
+   674→              onClick={() => setCurrentView('landing')}
+   675→            >
+   676→              <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-emerald-600">
+   677→                <GraduationCap className="h-6 w-6 text-white" />
+   678→              </div>
+   679→              <span className="text-2xl font-bold">
+   680→                Teach<span className="text-emerald-600">Us</span> Connect
+   681→              </span>
+   682→            </div>
+   683→            <p className="text-sm text-muted-foreground">
+   684→              {mode === 'login' ? 'Welcome back! Sign in to continue.' : 'Create your account and start learning.'}
+   685→            </p>
+   686→          </div>
+   687→
+   688→          {/* Mode Toggle */}
+   689→          <div className="flex items-center justify-center gap-2 mb-6">
+   690→            <Button
+   691→              variant={mode === 'login' ? 'default' : 'ghost'}
+   692→              size="sm"
+   693→              className={mode === 'login' ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''}
+   694→              onClick={() => setMode('login')}
+   695→            >
+   696→              Sign In
+   697→            </Button>
+   698→            <Button
+   699→              variant={mode === 'register' ? 'default' : 'ghost'}
+   700→              size="sm"
+   701→              className={mode === 'register' ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''}
+   702→              onClick={() => setMode('register')}
+   703→            >
+   704→              Register
+   705→            </Button>
+   706→          </div>
+   707→
+   708→          <Card className="border shadow-lg">
+   709→            <CardHeader className="pb-4">
+   710→              <CardTitle className="text-xl">
+   711→                {mode === 'login' ? 'Sign In' : 'Create Account'}
+   712→              </CardTitle>
+   713→              <CardDescription>
+   714→                {mode === 'login'
+   715→                  ? 'Enter your credentials to access your account'
+   716→                  : 'Fill in the details below to get started'}
+   717→              </CardDescription>
+   718→            </CardHeader>
+   719→            <CardContent>
+   720→              {mode === 'login' ? (
+   721→                <form onSubmit={handleLogin} className="space-y-4">
+   722→                  <div className="space-y-2">
+   723→                    <Label htmlFor="login-email">Email or Phone</Label>
+   724→                    <div className="relative">
+   725→                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   726→                      <Input
+   727→                        id="login-email"
+   728→                        type="text"
+   729→                        placeholder="you@example.com"
+   730→                        value={loginEmail}
+   731→                        onChange={(e) => setLoginEmail(e.target.value)}
+   732→                        className="pl-10"
+   733→                        autoComplete="email"
+   734→                      />
+   735→                    </div>
+   736→                  </div>
+   737→
+   738→                  <div className="space-y-2">
+   739→                    <Label htmlFor="login-password">Password</Label>
+   740→                    <div className="relative">
+   741→                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   742→                      <Input
+   743→                        id="login-password"
+   744→                        type={showPassword ? 'text' : 'password'}
+   745→                        placeholder="Enter your password"
+   746→                        value={loginPassword}
+   747→                        onChange={(e) => setLoginPassword(e.target.value)}
+   748→                        className="pl-10 pr-10"
+   749→                        autoComplete="current-password"
+   750→                      />
+   751→                      <button
+   752→                        type="button"
+   753→                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+   754→                        onClick={() => setShowPassword(!showPassword)}
+   755→                      >
+   756→                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+   757→                      </button>
+   758→                    </div>
+   759→                  </div>
+   760→
+   761→                  <Button
+   762→                    type="submit"
+   763→                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
+   764→                    disabled={isLoading}
+   765→                  >
+   766→                    {isLoading ? (
+   767→                      <>
+   768→                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+   769→                        Signing In...
+   770→                      </>
+   771→                    ) : (
+   772→                      'Sign In'
+   773→                    )}
+   774→                  </Button>
+   775→                </form>
+   776→              ) : (
+   777→                <form onSubmit={handleRegister} className="space-y-4">
+   778→                  {/* Role Selector */}
+   779→                  <div className="space-y-2">
+   780→                    <Label>I am a...</Label>
+   781→                    <div className="grid grid-cols-2 gap-2">
+   782→                      {roleOptions.map((role) => {
+   783→                        const Icon = role.icon
+   784→                        return (
+   785→                          <button
+   786→                            key={role.value}
+   787→                            type="button"
+   788→                            onClick={() => setSelectedRole(role.value)}
+   789→                            className={`flex items-center gap-2 p-3 rounded-lg border text-sm font-medium transition-all ${
+   790→                              selectedRole === role.value
+   791→                                ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700'
+   792→                                : 'border-border hover:border-emerald-300 dark:hover:border-emerald-700'
+   793→                            }`}
+   794→                          >
+   795→                            <Icon className="h-4 w-4" />
+   796→                            {role.label}
+   797→                          </button>
+   798→                        )
+   799→                      })}
+   800→                    </div>
+   801→                  </div>
+   802→
+   803→                  <Separator />
+   804→
+   805→                  {/* Role-specific fields */}
+   806→                  {selectedRole === 'student' && renderStudentForm()}
+   807→                  {selectedRole === 'teacher' && renderTeacherForm()}
+   808→                  {selectedRole === 'parent' && renderParentForm()}
+   809→                  {selectedRole === 'institute' && renderInstituteForm()}
+   810→
+   811→                  <Separator />
+   812→
+   813→                  {/* Password fields (common) */}
+   814→                  {getPasswordFields()}
+   815→
+   816→                  <Button
+   817→                    type="submit"
+   818→                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
+   819→                    disabled={isLoading}
+   820→                  >
+   821→                    {isLoading ? (
+   822→                      <>
+   823→                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+   824→                        Creating Account...
+   825→                      </>
+   826→                    ) : (
+   827→                      'Create Account'
+   828→                    )}
+   829→                  </Button>
+   830→                </form>
+   831→              )}
+   832→            </CardContent>
+   833→          </Card>
+   834→
+   835→          {/* Demo Accounts */}
+   836→          <div className="mt-6">
+   837→            <Card className="border-dashed">
+   838→              <CardHeader className="pb-3">
+   839→                <div className="flex items-center gap-2">
+   840→                  <CardTitle className="text-sm font-semibold">Quick Demo Login</CardTitle>
+   841→                  <Badge variant="secondary" className="text-xs">Demo</Badge>
+   842→                </div>
+   843→                <CardDescription className="text-xs">
+   844→                  Try out the platform with pre-configured demo accounts
+   845→                </CardDescription>
+   846→              </CardHeader>
+   847→              <CardContent className="pt-0">
+   848→                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+   849→                  {demoAccounts.map((account) => {
+   850→                    const Icon = account.icon
+   851→                    return (
+   852→                      <Button
+   853→                        key={account.role}
+   854→                        variant="outline"
+   855→                        size="sm"
+   856→                        className="text-xs h-auto py-2 px-2 flex items-center gap-1.5 justify-center"
+   857→                        onClick={() => handleDemoLogin(account.email, account.password)}
+   858→                        disabled={isLoading}
+   859→                      >
+   860→                        <Icon className="h-3.5 w-3.5 text-emerald-600" />
+   861→                        {account.role}
+   862→                      </Button>
+   863→                    )
+   864→                  })}
+   865→                </div>
+   866→              </CardContent>
+   867→            </Card>
+   868→          </div>
+   869→
+   870→          {/* Toggle mode link */}
+   871→          <p className="text-center text-sm text-muted-foreground mt-4">
+   872→            {mode === 'login' ? (
+   873→              <>
+   874→                Don&apos;t have an account?{' '}
+   875→                <button
+   876→                  className="text-emerald-600 hover:underline font-medium"
+   877→                  onClick={() => setMode('register')}
+   878→                >
+   879→                  Register
+   880→                </button>
+   881→              </>
+   882→            ) : (
+   883→              <>
+   884→                Already have an account?{' '}
+   885→                <button
+   886→                  className="text-emerald-600 hover:underline font-medium"
+   887→                  onClick={() => setMode('login')}
+   888→                >
+   889→                  Sign In
+   890→                </button>
+   891→              </>
+   892→            )}
+   893→          </p>
+   894→        </motion.div>
+   895→      </div>
+   896→    </div>
+   897→  )
+   898→}
+   899→

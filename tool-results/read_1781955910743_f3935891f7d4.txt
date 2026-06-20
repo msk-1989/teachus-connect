@@ -1,0 +1,1721 @@
+     1→'use client'
+     2→
+     3→import { useEffect, useState, useCallback } from 'react'
+     4→import { useAppStore } from '@/store/useAppStore'
+     5→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+     6→import { Button } from '@/components/ui/button'
+     7→import { Badge } from '@/components/ui/badge'
+     8→import { Progress } from '@/components/ui/progress'
+     9→import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+    10→import { Input } from '@/components/ui/input'
+    11→import { Label } from '@/components/ui/label'
+    12→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    13→
+    14→import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+    15→import { Textarea } from '@/components/ui/textarea'
+    16→import { Switch } from '@/components/ui/switch'
+    17→import { Separator } from '@/components/ui/separator'
+    18→import { Skeleton } from '@/components/ui/skeleton'
+    19→import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+    20→import { Alert, AlertDescription } from '@/components/ui/alert'
+    21→import {
+    22→  Plus, Edit, Trash2, Video, BookOpen, Users, Wallet, Star,
+    23→  TrendingUp, DollarSign, Clock, BarChart3, Upload, ChevronDown,
+    24→  ChevronUp, GripVertical, Loader2, CheckCircle, AlertCircle,
+    25→  Shield, FileText, XCircle, AlertTriangle, CreditCard
+    26→} from 'lucide-react'
+    27→import {
+    28→  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
+    29→} from 'recharts'
+    30→
+    31→// ─── Types ───────────────────────────────────────────────────────────────────
+    32→
+    33→interface TeacherCourse {
+    34→  id: string
+    35→  title: string
+    36→  description?: string
+    37→  thumbnail?: string
+    38→  category?: string
+    39→  level: string
+    40→  language: string
+    41→  price: number
+    42→  currency: string
+    43→  isFree: boolean
+    44→  isPublished: boolean
+    45→  isFeatured: boolean
+    46→  teacherId: string
+    47→  instituteId?: string
+    48→  totalLessons: number
+    49→  totalDuration: number
+    50→  totalEnrolled: number
+    51→  rating: number
+    52→  totalReviews: number
+    53→  createdAt: string
+    54→  updatedAt: string
+    55→  subjects?: SubjectItem[]
+    56→}
+    57→
+    58→interface SubjectItem {
+    59→  id: string
+    60→  name: string
+    61→  description?: string
+    62→  order: number
+    63→  chapters: ChapterItem[]
+    64→}
+    65→
+    66→interface ChapterItem {
+    67→  id: string
+    68→  name: string
+    69→  description?: string
+    70→  order: number
+    71→  lessons: LessonItem[]
+    72→}
+    73→
+    74→interface LessonItem {
+    75→  id: string
+    76→  title: string
+    77→  description?: string
+    78→  type: string
+    79→  contentUrl?: string
+    80→  contentText?: string
+    81→  duration: number
+    82→  order: number
+    83→  isFree: boolean
+    84→  isPublished: boolean
+    85→}
+    86→
+    87→interface EnrollmentItem {
+    88→  id: string
+    89→  studentId: string
+    90→  courseId: string
+    91→  progress: number
+    92→  status: string
+    93→  enrolledAt: string
+    94→  student: { id: string; name: string; email: string; avatar?: string }
+    95→  course: { id: string; title: string }
+    96→}
+    97→
+    98→interface PayoutItem {
+    99→  id: string
+   100→  teacherId: string
+   101→  amount: number
+   102→  currency: string
+   103→  status: string
+   104→  transactionId?: string
+   105→  createdAt: string
+   106→}
+   107→
+   108→interface LiveClassItem {
+   109→  id: string
+   110→  courseId: string
+   111→  teacherId: string
+   112→  title: string
+   113→  description?: string
+   114→  startTime: string
+   115→  endTime?: string
+   116→  status: string
+   117→  recordingUrl?: string
+   118→  course?: { id: string; title: string }
+   119→}
+   120→
+   121→// ─── Curriculum form types ───────────────────────────────────────────────────
+   122→
+   123→interface CurriculumSubject {
+   124→  tempId: string
+   125→  name: string
+   126→  description: string
+   127→  order: number
+   128→  chapters: CurriculumChapter[]
+   129→}
+   130→
+   131→interface CurriculumChapter {
+   132→  tempId: string
+   133→  name: string
+   134→  description: string
+   135→  order: number
+   136→  lessons: CurriculumLesson[]
+   137→}
+   138→
+   139→interface CurriculumLesson {
+   140→  tempId: string
+   141→  title: string
+   142→  type: string
+   143→  contentUrl: string
+   144→  duration: number
+   145→  isFree: boolean
+   146→  order: number
+   147→}
+   148→
+   149→// ─── Monthly earnings data ───────────────────────────────────────────────────
+   150→
+   151→const generateMonthlyEarnings = () => {
+   152→  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+   153→  return months.map((m) => ({
+   154→    month: m,
+   155→    earnings: Math.floor(Math.random() * 30000) + 5000,
+   156→  }))
+   157→}
+   158→
+   159→// ─── Mock live classes ───────────────────────────────────────────────────────
+   160→
+   161→const mockLiveClasses: LiveClassItem[] = [
+   162→  { id: 'lc1', courseId: 'c1', teacherId: 't1', title: 'Intro to React Hooks', startTime: '2025-03-15T10:00:00Z', status: 'scheduled', course: { id: 'c1', title: 'React Mastery' } },
+   163→  { id: 'lc2', courseId: 'c2', teacherId: 't1', title: 'Python Data Structures', startTime: '2025-03-14T14:00:00Z', status: 'live', course: { id: 'c2', title: 'Python for Beginners' } },
+   164→  { id: 'lc3', courseId: 'c1', teacherId: 't1', title: 'Advanced State Management', startTime: '2025-03-13T09:00:00Z', endTime: '2025-03-13T10:30:00Z', status: 'ended', recordingUrl: '#', course: { id: 'c1', title: 'React Mastery' } },
+   165→  { id: 'lc4', courseId: 'c3', teacherId: 't1', title: 'Node.js REST API Design', startTime: '2025-03-16T11:00:00Z', status: 'scheduled', course: { id: 'c3', title: 'Backend Development' } },
+   166→]
+   167→
+   168→// ─── Colors ──────────────────────────────────────────────────────────────────
+   169→
+   170→const CHART_COLORS = ['#10b981', '#14b8a6', '#059669', '#0d9488', '#34d399', '#2dd4bf', '#6ee7b7', '#5eead4', '#a7f3d0', '#99f6e4', '#d1fae5', '#ccfbf1']
+   171→
+   172→// ═════════════════════════════════════════════════════════════════════════════
+   173→// Main Component
+   174→// ═════════════════════════════════════════════════════════════════════════════
+   175→
+   176→export function TeacherPortal() {
+   177→  const { currentUser, currentTab, setCurrentTab } = useAppStore()
+   178→  const teacherProfileId = currentUser?.teacherProfile?.id
+   179→
+   180→  // ─── Shared state ──────────────────────────────────────────────────────────
+   181→  const [courses, setCourses] = useState<TeacherCourse[]>([])
+   182→  const [enrollments, setEnrollments] = useState<EnrollmentItem[]>([])
+   183→  const [payouts, setPayouts] = useState<PayoutItem[]>([])
+   184→  const [loading, setLoading] = useState(true)
+   185→  const [monthlyEarnings] = useState(generateMonthlyEarnings)
+   186→
+   187→  // ─── Fetch courses ─────────────────────────────────────────────────────────
+   188→  const fetchCourses = useCallback(async () => {
+   189→    if (!teacherProfileId) return
+   190→    try {
+   191→      const res = await fetch(`/api/courses?teacherId=${teacherProfileId}&limit=50`)
+   192→      const data = await res.json()
+   193→      if (data.courses) setCourses(data.courses)
+   194→    } catch {
+   195→      // silently fail
+   196→    }
+   197→  }, [teacherProfileId])
+   198→
+   199→  // ─── Fetch enrollments across courses ──────────────────────────────────────
+   200→  const fetchEnrollments = useCallback(async () => {
+   201→    if (!courses.length) return
+   202→    try {
+   203→      const allEnrollments: EnrollmentItem[] = []
+   204→      for (const c of courses.slice(0, 10)) {
+   205→        const res = await fetch(`/api/enrollments?courseId=${c.id}&limit=10`)
+   206→        const data = await res.json()
+   207→        if (data.enrollments) allEnrollments.push(...data.enrollments)
+   208→      }
+   209→      setEnrollments(allEnrollments)
+   210→    } catch {
+   211→      // silently fail
+   212→    }
+   213→  }, [courses])
+   214→
+   215→  // ─── Fetch payouts ─────────────────────────────────────────────────────────
+   216→  const fetchPayouts = useCallback(async () => {
+   217→    if (!teacherProfileId) return
+   218→    try {
+   219→      const res = await fetch(`/api/payouts?teacherId=${teacherProfileId}&limit=50`)
+   220→      const data = await res.json()
+   221→      if (data.payouts) setPayouts(data.payouts)
+   222→    } catch {
+   223→      // silently fail
+   224→    }
+   225→  }, [teacherProfileId])
+   226→
+   227→  // ─── Initial load ──────────────────────────────────────────────────────────
+   228→  useEffect(() => {
+   229→    const load = async () => {
+   230→      setLoading(true)
+   231→      await fetchCourses()
+   232→      setLoading(false)
+   233→    }
+   234→    load()
+   235→  }, [fetchCourses])
+   236→
+   237→  useEffect(() => {
+   238→    if (courses.length) fetchEnrollments()
+   239→  }, [courses, fetchEnrollments])
+   240→
+   241→  useEffect(() => {
+   242→    fetchPayouts()
+   243→  }, [fetchPayouts])
+   244→
+   245→  // ─── Derived stats ─────────────────────────────────────────────────────────
+   246→  const totalStudents = courses.reduce((s, c) => s + c.totalEnrolled, 0)
+   247→  const totalEarnings = currentUser?.teacherProfile?.totalEarnings ?? 0
+   248→  const avgRating = courses.length
+   249→    ? courses.reduce((s, c) => s + c.rating, 0) / courses.length
+   250→    : 0
+   251→
+   252→  // ═══════════════════════════════════════════════════════════════════════════
+   253→  // Tab Content
+   254→  // ═══════════════════════════════════════════════════════════════════════════
+   255→
+   256→  // ─── 1. DASHBOARD ──────────────────────────────────────────────────────────
+   257→  const DashboardTab = () => (
+   258→    <div className="space-y-6">
+   259→      {/* Welcome */}
+   260→      <div>
+   261→        <h2 className="text-2xl font-bold text-foreground">Welcome back, {currentUser?.name || 'Teacher'}!</h2>
+   262→        <p className="text-muted-foreground mt-1">Here&apos;s an overview of your teaching dashboard.</p>
+   263→      </div>
+   264→
+   265→      {/* Stats Cards */}
+   266→      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+   267→        <StatCard title="Total Courses" value={courses.length} icon={<BookOpen className="h-5 w-5" />} color="emerald" />
+   268→        <StatCard title="Total Students" value={totalStudents} icon={<Users className="h-5 w-5" />} color="teal" />
+   269→        <StatCard title="Total Earnings" value={`₹${totalEarnings.toLocaleString()}`} icon={<DollarSign className="h-5 w-5" />} color="emerald" />
+   270→        <StatCard title="Avg Rating" value={avgRating.toFixed(1)} icon={<Star className="h-5 w-5" />} color="teal" />
+   271→      </div>
+   272→
+   273→      {/* Earnings Chart */}
+   274→      <Card>
+   275→        <CardHeader>
+   276→          <CardTitle className="flex items-center gap-2">
+   277→            <BarChart3 className="h-5 w-5 text-emerald-600" />
+   278→            Monthly Earnings
+   279→          </CardTitle>
+   280→        </CardHeader>
+   281→        <CardContent>
+   282→          <div className="h-72">
+   283→            <ResponsiveContainer width="100%" height="100%">
+   284→              <BarChart data={monthlyEarnings}>
+   285→                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+   286→                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+   287→                <YAxis tick={{ fontSize: 12 }} />
+   288→                <Tooltip
+   289→                  formatter={(value: number) => [`₹${value.toLocaleString()}`, 'Earnings']}
+   290→                  contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb' }}
+   291→                />
+   292→                <Bar dataKey="earnings" radius={[4, 4, 0, 0]}>
+   293→                  {monthlyEarnings.map((_, idx) => (
+   294→                    <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
+   295→                  ))}
+   296→                </Bar>
+   297→              </BarChart>
+   298→            </ResponsiveContainer>
+   299→          </div>
+   300→        </CardContent>
+   301→      </Card>
+   302→
+   303→      {/* Recent Enrollments & Quick Actions */}
+   304→      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+   305→        {/* Recent Enrollments */}
+   306→        <Card className="lg:col-span-2">
+   307→          <CardHeader>
+   308→            <CardTitle className="flex items-center gap-2">
+   309→              <Users className="h-5 w-5 text-teal-600" />
+   310→              Recent Enrollments
+   311→            </CardTitle>
+   312→          </CardHeader>
+   313→          <CardContent>
+   314→            {loading ? (
+   315→              <div className="space-y-3">
+   316→                {[1, 2, 3].map((i) => (
+   317→                  <Skeleton key={i} className="h-12 w-full rounded-lg" />
+   318→                ))}
+   319→              </div>
+   320→            ) : enrollments.length > 0 ? (
+   321→              <div className="max-h-80 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+   322→                {enrollments.slice(0, 10).map((en) => (
+   323→                  <div key={en.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
+   324→                    <div className="flex items-center gap-3">
+   325→                      <div className="h-9 w-9 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-700 dark:text-emerald-300 font-semibold text-sm">
+   326→                        {en.student?.name?.charAt(0) || 'S'}
+   327→                      </div>
+   328→                      <div>
+   329→                        <p className="font-medium text-sm">{en.student?.name || 'Student'}</p>
+   330→                        <p className="text-xs text-muted-foreground">{en.course?.title || 'Course'}</p>
+   331→                      </div>
+   332→                    </div>
+   333→                    <div className="text-right">
+   334→                      <p className="text-sm font-medium">{Math.round(en.progress)}%</p>
+   335→                      <p className="text-xs text-muted-foreground">{new Date(en.enrolledAt).toLocaleDateString()}</p>
+   336→                    </div>
+   337→                  </div>
+   338→                ))}
+   339→              </div>
+   340→            ) : (
+   341→              <p className="text-muted-foreground text-sm text-center py-8">No enrollments yet.</p>
+   342→            )}
+   343→          </CardContent>
+   344→        </Card>
+   345→
+   346→        {/* Quick Actions */}
+   347→        <Card>
+   348→          <CardHeader>
+   349→            <CardTitle>Quick Actions</CardTitle>
+   350→          </CardHeader>
+   351→          <CardContent className="space-y-3">
+   352→            <Button className="w-full justify-start gap-2 bg-emerald-600 hover:bg-emerald-700" onClick={() => setCurrentTab('course-builder')}>
+   353→              <Plus className="h-4 w-4" /> Create Course
+   354→            </Button>
+   355→            <Button className="w-full justify-start gap-2" variant="outline" onClick={() => setCurrentTab('live-classes')}>
+   356→              <Video className="h-4 w-4" /> Schedule Class
+   357→            </Button>
+   358→            <Button className="w-full justify-start gap-2" variant="outline" onClick={() => setCurrentTab('students')}>
+   359→              <Users className="h-4 w-4" /> View Students
+   360→            </Button>
+   361→            <Button className="w-full justify-start gap-2" variant="outline" onClick={() => setCurrentTab('earnings')}>
+   362→              <Wallet className="h-4 w-4" /> View Earnings
+   363→            </Button>
+   364→          </CardContent>
+   365→        </Card>
+   366→      </div>
+   367→    </div>
+   368→  )
+   369→
+   370→  // ─── 2. MY COURSES ─────────────────────────────────────────────────────────
+   371→  const MyCoursesTab = () => (
+   372→    <div className="space-y-6">
+   373→      <div className="flex items-center justify-between">
+   374→        <h2 className="text-2xl font-bold">My Courses</h2>
+   375→        <Button className="gap-2 bg-emerald-600 hover:bg-emerald-700" onClick={() => setCurrentTab('course-builder')}>
+   376→          <Plus className="h-4 w-4" /> Create New Course
+   377→        </Button>
+   378→      </div>
+   379→
+   380→      {loading ? (
+   381→        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+   382→          {[1, 2, 3].map((i) => (
+   383→            <Card key={i}>
+   384→              <Skeleton className="h-40 w-full rounded-t-lg" />
+   385→              <CardContent className="p-4 space-y-3">
+   386→                <Skeleton className="h-5 w-3/4" />
+   387→                <Skeleton className="h-4 w-1/2" />
+   388→                <Skeleton className="h-4 w-1/3" />
+   389→              </CardContent>
+   390→            </Card>
+   391→          ))}
+   392→        </div>
+   393→      ) : courses.length === 0 ? (
+   394→        <Card>
+   395→          <CardContent className="py-16 text-center">
+   396→            <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+   397→            <h3 className="text-lg font-semibold mb-2">No courses yet</h3>
+   398→            <p className="text-muted-foreground mb-4">Create your first course to start teaching!</p>
+   399→            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setCurrentTab('course-builder')}>
+   400→              <Plus className="h-4 w-4 mr-2" /> Create Course
+   401→            </Button>
+   402→          </CardContent>
+   403→        </Card>
+   404→      ) : (
+   405→        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+   406→          {courses.map((course) => (
+   407→            <Card key={course.id} className="overflow-hidden hover:shadow-md transition-shadow">
+   408→              <div className="h-40 bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center relative">
+   409→                {course.thumbnail ? (
+   410→                  <img src={course.thumbnail} alt={course.title} className="w-full h-full object-cover" />
+   411→                ) : (
+   412→                  <BookOpen className="h-12 w-12 text-white/80" />
+   413→                )}
+   414→                <Badge className={`absolute top-3 right-3 ${course.isPublished ? 'bg-emerald-600' : 'bg-yellow-500'}`}>
+   415→                  {course.isPublished ? 'Published' : 'Draft'}
+   416→                </Badge>
+   417→              </div>
+   418→              <CardContent className="p-4 space-y-3">
+   419→                <div>
+   420→                  <h3 className="font-semibold text-sm line-clamp-1">{course.title}</h3>
+   421→                  <p className="text-xs text-muted-foreground mt-1">{course.category || 'General'}</p>
+   422→                </div>
+   423→                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+   424→                  <span className="flex items-center gap-1"><Users className="h-3 w-3" />{course.totalEnrolled}</span>
+   425→                  <span className="flex items-center gap-1"><Star className="h-3 w-3 text-yellow-500" />{course.rating.toFixed(1)}</span>
+   426→                  <span className="flex items-center gap-1"><BookOpen className="h-3 w-3" />{course.totalLessons} lessons</span>
+   427→                </div>
+   428→                <div className="flex items-center gap-2 pt-2">
+   429→                  <Button variant="outline" size="sm" className="flex-1 gap-1" onClick={() => { setEditingCourse(course); setCurrentTab('course-builder') }}>
+   430→                    <Edit className="h-3 w-3" /> Edit
+   431→                  </Button>
+   432→                  <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDeleteCourse(course.id)}>
+   433→                    <Trash2 className="h-3 w-3" />
+   434→                  </Button>
+   435→                </div>
+   436→              </CardContent>
+   437→            </Card>
+   438→          ))}
+   439→        </div>
+   440→      )}
+   441→    </div>
+   442→  )
+   443→
+   444→  // ─── 3. COURSE BUILDER ─────────────────────────────────────────────────────
+   445→  const [builderStep, setBuilderStep] = useState(1)
+   446→  const [savingCourse, setSavingCourse] = useState(false)
+   447→  const [editingCourse, setEditingCourse] = useState<TeacherCourse | null>(null)
+   448→
+   449→  // Step 1 state
+   450→  const [courseTitle, setCourseTitle] = useState('')
+   451→  const [courseDesc, setCourseDesc] = useState('')
+   452→  const [courseCategory, setCourseCategory] = useState('')
+   453→  const [courseLevel, setCourseLevel] = useState('beginner')
+   454→  const [courseLanguage, setCourseLanguage] = useState('en')
+   455→  const [coursePrice, setCoursePrice] = useState('0')
+   456→  const [courseIsFree, setCourseIsFree] = useState(false)
+   457→
+   458→  // Step 2 state
+   459→  const [curriculumSubjects, setCurriculumSubjects] = useState<CurriculumSubject[]>([])
+   460→
+   461→  // Step 3 state
+   462→  const [courseThumbnail, setCourseThumbnail] = useState('')
+   463→  const [coursePublish, setCoursePublish] = useState(false)
+   464→
+   465→  // Reset builder
+   466→  const resetBuilder = () => {
+   467→    setBuilderStep(1)
+   468→    setCourseTitle('')
+   469→    setCourseDesc('')
+   470→    setCourseCategory('')
+   471→    setCourseLevel('beginner')
+   472→    setCourseLanguage('en')
+   473→    setCoursePrice('0')
+   474→    setCourseIsFree(false)
+   475→    setCurriculumSubjects([])
+   476→    setCourseThumbnail('')
+   477→    setCoursePublish(false)
+   478→    setEditingCourse(null)
+   479→  }
+   480→
+   481→  // Load editing course into builder
+   482→  useEffect(() => {
+   483→    if (editingCourse) {
+   484→      setCourseTitle(editingCourse.title)
+   485→      setCourseDesc(editingCourse.description || '')
+   486→      setCourseCategory(editingCourse.category || '')
+   487→      setCourseLevel(editingCourse.level)
+   488→      setCourseLanguage(editingCourse.language)
+   489→      setCoursePrice(String(editingCourse.price))
+   490→      setCourseIsFree(editingCourse.isFree)
+   491→      setCourseThumbnail(editingCourse.thumbnail || '')
+   492→      setCoursePublish(editingCourse.isPublished)
+   493→      // Map existing subjects
+   494→      if (editingCourse.subjects) {
+   495→        setCurriculumSubjects(
+   496→          editingCourse.subjects.map((s, si) => ({
+   497→            tempId: `s-${si}`,
+   498→            name: s.name,
+   499→            description: s.description || '',
+   500→            order: s.order,
+   501→            chapters: s.chapters.map((ch, ci) => ({
+   502→              tempId: `ch-${si}-${ci}`,
+   503→              name: ch.name,
+   504→              description: ch.description || '',
+   505→              order: ch.order,
+   506→              lessons: ch.lessons.map((l, li) => ({
+   507→                tempId: `l-${si}-${ci}-${li}`,
+   508→                title: l.title,
+   509→                type: l.type,
+   510→                contentUrl: l.contentUrl || '',
+   511→                duration: l.duration,
+   512→                isFree: l.isFree,
+   513→                order: l.order,
+   514→              })),
+   515→            })),
+   516→          }))
+   517→        )
+   518→      }
+   519→    }
+   520→  }, [editingCourse])
+   521→
+   522→  // Curriculum manipulation
+   523→  const addSubject = () => {
+   524→    setCurriculumSubjects((prev) => [
+   525→      ...prev,
+   526→      { tempId: `s-${Date.now()}`, name: '', description: '', order: prev.length, chapters: [] },
+   527→    ])
+   528→  }
+   529→
+   530→  const removeSubject = (idx: number) => {
+   531→    setCurriculumSubjects((prev) => prev.filter((_, i) => i !== idx).map((s, i) => ({ ...s, order: i })))
+   532→  }
+   533→
+   534→  const moveSubject = (idx: number, dir: -1 | 1) => {
+   535→    setCurriculumSubjects((prev) => {
+   536→      const newArr = [...prev]
+   537→      const target = idx + dir
+   538→      if (target < 0 || target >= newArr.length) return prev
+   539→      ;[newArr[idx], newArr[target]] = [newArr[target], newArr[idx]]
+   540→      return newArr.map((s, i) => ({ ...s, order: i }))
+   541→    })
+   542→  }
+   543→
+   544→  const addChapter = (sIdx: number) => {
+   545→    setCurriculumSubjects((prev) =>
+   546→      prev.map((s, i) =>
+   547→        i === sIdx
+   548→          ? { ...s, chapters: [...s.chapters, { tempId: `ch-${Date.now()}`, name: '', description: '', order: s.chapters.length, lessons: [] }] }
+   549→          : s
+   550→      )
+   551→    )
+   552→  }
+   553→
+   554→  const removeChapter = (sIdx: number, cIdx: number) => {
+   555→    setCurriculumSubjects((prev) =>
+   556→      prev.map((s, i) =>
+   557→        i === sIdx
+   558→          ? { ...s, chapters: s.chapters.filter((_, j) => j !== cIdx).map((c, k) => ({ ...c, order: k })) }
+   559→          : s
+   560→      )
+   561→    )
+   562→  }
+   563→
+   564→  const moveChapter = (sIdx: number, cIdx: number, dir: -1 | 1) => {
+   565→    setCurriculumSubjects((prev) =>
+   566→      prev.map((s, i) => {
+   567→        if (i !== sIdx) return s
+   568→        const chapters = [...s.chapters]
+   569→        const target = cIdx + dir
+   570→        if (target < 0 || target >= chapters.length) return s
+   571→        ;[chapters[cIdx], chapters[target]] = [chapters[target], chapters[cIdx]]
+   572→        return { ...s, chapters: chapters.map((c, k) => ({ ...c, order: k })) }
+   573→      })
+   574→    )
+   575→  }
+   576→
+   577→  const addLesson = (sIdx: number, cIdx: number) => {
+   578→    setCurriculumSubjects((prev) =>
+   579→      prev.map((s, i) =>
+   580→        i === sIdx
+   581→          ? {
+   582→              ...s,
+   583→              chapters: s.chapters.map((ch, j) =>
+   584→                j === cIdx
+   585→                  ? { ...ch, lessons: [...ch.lessons, { tempId: `l-${Date.now()}`, title: '', type: 'video', contentUrl: '', duration: 0, isFree: false, order: ch.lessons.length }] }
+   586→                  : ch
+   587→              ),
+   588→            }
+   589→          : s
+   590→      )
+   591→    )
+   592→  }
+   593→
+   594→  const removeLesson = (sIdx: number, cIdx: number, lIdx: number) => {
+   595→    setCurriculumSubjects((prev) =>
+   596→      prev.map((s, i) =>
+   597→        i === sIdx
+   598→          ? {
+   599→              ...s,
+   600→              chapters: s.chapters.map((ch, j) =>
+   601→                j === cIdx
+   602→                  ? { ...ch, lessons: ch.lessons.filter((_, k) => k !== lIdx).map((l, k) => ({ ...l, order: k })) }
+   603→                  : ch
+   604→              ),
+   605→            }
+   606→          : s
+   607→      )
+   608→    )
+   609→  }
+   610→
+   611→  const moveLesson = (sIdx: number, cIdx: number, lIdx: number, dir: -1 | 1) => {
+   612→    setCurriculumSubjects((prev) =>
+   613→      prev.map((s, i) => {
+   614→        if (i !== sIdx) return s
+   615→        return {
+   616→          ...s,
+   617→          chapters: s.chapters.map((ch, j) => {
+   618→            if (j !== cIdx) return ch
+   619→            const lessons = [...ch.lessons]
+   620→            const target = lIdx + dir
+   621→            if (target < 0 || target >= lessons.length) return ch
+   622→            ;[lessons[lIdx], lessons[target]] = [lessons[target], lessons[lIdx]]
+   623→            return { ...ch, lessons: lessons.map((l, k) => ({ ...l, order: k })) }
+   624→          }),
+   625→        }
+   626→      })
+   627→    )
+   628→  }
+   629→
+   630→  const updateSubject = (sIdx: number, field: string, value: string) => {
+   631→    setCurriculumSubjects((prev) =>
+   632→      prev.map((s, i) => (i === sIdx ? { ...s, [field]: value } : s))
+   633→    )
+   634→  }
+   635→
+   636→  const updateChapter = (sIdx: number, cIdx: number, field: string, value: string) => {
+   637→    setCurriculumSubjects((prev) =>
+   638→      prev.map((s, i) =>
+   639→        i === sIdx
+   640→          ? { ...s, chapters: s.chapters.map((ch, j) => (j === cIdx ? { ...ch, [field]: value } : ch)) }
+   641→          : s
+   642→      )
+   643→    )
+   644→  }
+   645→
+   646→  const updateLesson = (sIdx: number, cIdx: number, lIdx: number, field: string, value: string | number | boolean) => {
+   647→    setCurriculumSubjects((prev) =>
+   648→      prev.map((s, i) =>
+   649→        i === sIdx
+   650→          ? {
+   651→              ...s,
+   652→              chapters: s.chapters.map((ch, j) =>
+   653→                j === cIdx
+   654→                  ? { ...ch, lessons: ch.lessons.map((l, k) => (k === lIdx ? { ...l, [field]: value } : l)) }
+   655→                  : ch
+   656→              ),
+   657→            }
+   658→          : s
+   659→      )
+   660→    )
+   661→  }
+   662→
+   663→  // Save course
+   664→  const handleSaveCourse = async (publish: boolean) => {
+   665→    if (!teacherProfileId) return
+   666→    if (!courseTitle.trim()) return
+   667→    setSavingCourse(true)
+   668→    try {
+   669→      const res = await fetch('/api/courses', {
+   670→        method: 'POST',
+   671→        headers: { 'Content-Type': 'application/json' },
+   672→        body: JSON.stringify({
+   673→          title: courseTitle,
+   674→          description: courseDesc,
+   675→          category: courseCategory,
+   676→          level: courseLevel,
+   677→          language: courseLanguage,
+   678→          price: courseIsFree ? 0 : parseFloat(coursePrice) || 0,
+   679→          isFree: courseIsFree,
+   680→          isPublished: publish,
+   681→          thumbnail: courseThumbnail,
+   682→          teacherId: teacherProfileId,
+   683→        }),
+   684→      })
+   685→      const data = await res.json()
+   686→      if (data.course) {
+   687→        resetBuilder()
+   688→        fetchCourses()
+   689→      }
+   690→    } catch {
+   691→      // silently fail
+   692→    } finally {
+   693→      setSavingCourse(false)
+   694→    }
+   695→  }
+   696→
+   697→  const handleDeleteCourse = async (courseId: string) => {
+   698→    try {
+   699→      await fetch(`/api/courses/${courseId}`, { method: 'DELETE' })
+   700→      fetchCourses()
+   701→    } catch {
+   702→      // silently fail
+   703→    }
+   704→  }
+   705→
+   706→  const CourseBuilderTab = () => (
+   707→    <div className="space-y-6">
+   708→      <div className="flex items-center justify-between">
+   709→        <h2 className="text-2xl font-bold">{editingCourse ? 'Edit Course' : 'Course Builder'}</h2>
+   710→        <Button variant="outline" size="sm" onClick={resetBuilder}>Reset</Button>
+   711→      </div>
+   712→
+   713→      {/* Step Indicator */}
+   714→      <div className="flex items-center gap-2">
+   715→        {[1, 2, 3].map((step) => (
+   716→          <div key={step} className="flex items-center gap-2">
+   717→            <button
+   718→              onClick={() => setBuilderStep(step)}
+   719→              className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
+   720→                builderStep === step
+   721→                  ? 'bg-emerald-600 text-white'
+   722→                  : builderStep > step
+   723→                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
+   724→                  : 'bg-muted text-muted-foreground'
+   725→              }`}
+   726→            >
+   727→              {builderStep > step ? <CheckCircle className="h-4 w-4" /> : step}
+   728→            </button>
+   729→            <span className={`text-sm hidden sm:inline ${builderStep === step ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+   730→              {step === 1 ? 'Basic Info' : step === 2 ? 'Curriculum' : 'Settings'}
+   731→            </span>
+   732→            {step < 3 && <div className="w-8 h-0.5 bg-border" />}
+   733→          </div>
+   734→        ))}
+   735→      </div>
+   736→
+   737→      {/* Step 1: Basic Info */}
+   738→      {builderStep === 1 && (
+   739→        <Card>
+   740→          <CardHeader><CardTitle>Basic Information</CardTitle></CardHeader>
+   741→          <CardContent className="space-y-4">
+   742→            <div className="space-y-2">
+   743→              <Label htmlFor="course-title">Course Title *</Label>
+   744→              <Input id="course-title" value={courseTitle} onChange={(e) => setCourseTitle(e.target.value)} placeholder="e.g. React Mastery: From Zero to Hero" />
+   745→            </div>
+   746→            <div className="space-y-2">
+   747→              <Label htmlFor="course-desc">Description</Label>
+   748→              <Textarea id="course-desc" value={courseDesc} onChange={(e) => setCourseDesc(e.target.value)} placeholder="Describe what students will learn..." rows={4} />
+   749→            </div>
+   750→            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+   751→              <div className="space-y-2">
+   752→                <Label>Category</Label>
+   753→                <Select value={courseCategory} onValueChange={setCourseCategory}>
+   754→                  <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+   755→                  <SelectContent>
+   756→                    {['Programming', 'Data Science', 'Design', 'Business', 'Marketing', 'Music', 'Photography', 'Language'].map((c) => (
+   757→                      <SelectItem key={c} value={c}>{c}</SelectItem>
+   758→                    ))}
+   759→                  </SelectContent>
+   760→                </Select>
+   761→              </div>
+   762→              <div className="space-y-2">
+   763→                <Label>Level</Label>
+   764→                <Select value={courseLevel} onValueChange={setCourseLevel}>
+   765→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   766→                  <SelectContent>
+   767→                    <SelectItem value="beginner">Beginner</SelectItem>
+   768→                    <SelectItem value="intermediate">Intermediate</SelectItem>
+   769→                    <SelectItem value="advanced">Advanced</SelectItem>
+   770→                  </SelectContent>
+   771→                </Select>
+   772→              </div>
+   773→            </div>
+   774→            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+   775→              <div className="space-y-2">
+   776→                <Label>Language</Label>
+   777→                <Select value={courseLanguage} onValueChange={setCourseLanguage}>
+   778→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   779→                  <SelectContent>
+   780→                    <SelectItem value="en">English</SelectItem>
+   781→                    <SelectItem value="hi">Hindi</SelectItem>
+   782→                    <SelectItem value="es">Spanish</SelectItem>
+   783→                    <SelectItem value="fr">French</SelectItem>
+   784→                  </SelectContent>
+   785→                </Select>
+   786→              </div>
+   787→              <div className="space-y-2">
+   788→                <Label>Price (₹)</Label>
+   789→                <Input type="number" value={coursePrice} onChange={(e) => setCoursePrice(e.target.value)} disabled={courseIsFree} placeholder="0" />
+   790→              </div>
+   791→            </div>
+   792→            <div className="flex items-center gap-3">
+   793→              <Switch checked={courseIsFree} onCheckedChange={setCourseIsFree} />
+   794→              <Label>Free Course</Label>
+   795→            </div>
+   796→            <div className="flex justify-end pt-2">
+   797→              <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setBuilderStep(2)} disabled={!courseTitle.trim()}>
+   798→                Next: Curriculum <ChevronDown className="h-4 w-4 ml-1 rotate-[-90deg]" />
+   799→              </Button>
+   800→            </div>
+   801→          </CardContent>
+   802→        </Card>
+   803→      )}
+   804→
+   805→      {/* Step 2: Curriculum */}
+   806→      {builderStep === 2 && (
+   807→        <Card>
+   808→          <CardHeader>
+   809→            <div className="flex items-center justify-between">
+   810→              <CardTitle>Curriculum</CardTitle>
+   811→              <Button variant="outline" size="sm" className="gap-1" onClick={addSubject}>
+   812→                <Plus className="h-4 w-4" /> Add Subject
+   813→              </Button>
+   814→            </div>
+   815→          </CardHeader>
+   816→          <CardContent className="space-y-4">
+   817→            {curriculumSubjects.length === 0 ? (
+   818→              <div className="text-center py-12 border-2 border-dashed rounded-lg">
+   819→                <BookOpen className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+   820→                <p className="text-muted-foreground mb-3">No subjects yet. Add your first subject to build the curriculum.</p>
+   821→                <Button variant="outline" className="gap-1" onClick={addSubject}>
+   822→                  <Plus className="h-4 w-4" /> Add Subject
+   823→                </Button>
+   824→              </div>
+   825→            ) : (
+   826→              curriculumSubjects.map((subject, sIdx) => (
+   827→                <Card key={subject.tempId} className="border-l-4 border-l-emerald-500">
+   828→                  <CardContent className="p-4 space-y-3">
+   829→                    {/* Subject Header */}
+   830→                    <div className="flex items-center gap-2">
+   831→                      <div className="flex flex-col gap-0.5">
+   832→                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => moveSubject(sIdx, -1)} disabled={sIdx === 0}>
+   833→                          <ChevronUp className="h-3 w-3" />
+   834→                        </Button>
+   835→                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => moveSubject(sIdx, 1)} disabled={sIdx === curriculumSubjects.length - 1}>
+   836→                          <ChevronDown className="h-3 w-3" />
+   837→                        </Button>
+   838→                      </div>
+   839→                      <GripVertical className="h-4 w-4 text-muted-foreground" />
+   840→                      <Input className="flex-1" value={subject.name} onChange={(e) => updateSubject(sIdx, 'name', e.target.value)} placeholder="Subject name" />
+   841→                      <Button variant="ghost" size="icon" className="text-red-500" onClick={() => removeSubject(sIdx)}>
+   842→                        <Trash2 className="h-4 w-4" />
+   843→                      </Button>
+   844→                    </div>
+   845→                    <Input value={subject.description} onChange={(e) => updateSubject(sIdx, 'description', e.target.value)} placeholder="Subject description (optional)" className="text-sm" />
+   846→
+   847→                    {/* Chapters */}
+   848→                    <div className="ml-6 space-y-3">
+   849→                      {subject.chapters.map((chapter, cIdx) => (
+   850→                        <Card key={chapter.tempId} className="border-l-4 border-l-teal-400">
+   851→                          <CardContent className="p-3 space-y-2">
+   852→                            <div className="flex items-center gap-2">
+   853→                              <div className="flex flex-col gap-0.5">
+   854→                                <Button variant="ghost" size="icon" className="h-4 w-4" onClick={() => moveChapter(sIdx, cIdx, -1)} disabled={cIdx === 0}>
+   855→                                  <ChevronUp className="h-2.5 w-2.5" />
+   856→                                </Button>
+   857→                                <Button variant="ghost" size="icon" className="h-4 w-4" onClick={() => moveChapter(sIdx, cIdx, 1)} disabled={cIdx === subject.chapters.length - 1}>
+   858→                                  <ChevronDown className="h-2.5 w-2.5" />
+   859→                                </Button>
+   860→                              </div>
+   861→                              <Input className="flex-1 text-sm" value={chapter.name} onChange={(e) => updateChapter(sIdx, cIdx, 'name', e.target.value)} placeholder="Chapter name" />
+   862→                              <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500" onClick={() => removeChapter(sIdx, cIdx)}>
+   863→                                <Trash2 className="h-3 w-3" />
+   864→                              </Button>
+   865→                            </div>
+   866→
+   867→                            {/* Lessons */}
+   868→                            <div className="ml-6 space-y-2">
+   869→                              {chapter.lessons.map((lesson, lIdx) => (
+   870→                                <div key={lesson.tempId} className="bg-muted/50 rounded-lg p-3 space-y-2">
+   871→                                  <div className="flex items-center gap-2">
+   872→                                    <div className="flex flex-col gap-0.5">
+   873→                                      <Button variant="ghost" size="icon" className="h-4 w-4" onClick={() => moveLesson(sIdx, cIdx, lIdx, -1)} disabled={lIdx === 0}>
+   874→                                        <ChevronUp className="h-2.5 w-2.5" />
+   875→                                      </Button>
+   876→                                      <Button variant="ghost" size="icon" className="h-4 w-4" onClick={() => moveLesson(sIdx, cIdx, lIdx, 1)} disabled={lIdx === chapter.lessons.length - 1}>
+   877→                                        <ChevronDown className="h-2.5 w-2.5" />
+   878→                                      </Button>
+   879→                                    </div>
+   880→                                    <Input className="flex-1 text-xs" value={lesson.title} onChange={(e) => updateLesson(sIdx, cIdx, lIdx, 'title', e.target.value)} placeholder="Lesson title" />
+   881→                                    <Select value={lesson.type} onValueChange={(v) => updateLesson(sIdx, cIdx, lIdx, 'type', v)}>
+   882→                                      <SelectTrigger className="w-24 text-xs h-7"><SelectValue /></SelectTrigger>
+   883→                                      <SelectContent>
+   884→                                        <SelectItem value="video">Video</SelectItem>
+   885→                                        <SelectItem value="pdf">PDF</SelectItem>
+   886→                                        <SelectItem value="audio">Audio</SelectItem>
+   887→                                        <SelectItem value="text">Text</SelectItem>
+   888→                                      </SelectContent>
+   889→                                    </Select>
+   890→                                    <div className="flex items-center gap-1 text-xs">
+   891→                                      <Switch checked={lesson.isFree} onCheckedChange={(v) => updateLesson(sIdx, cIdx, lIdx, 'isFree', v)} />
+   892→                                      <span className="text-muted-foreground">Free</span>
+   893→                                    </div>
+   894→                                    <Button variant="ghost" size="icon" className="h-6 w-6 text-red-500" onClick={() => removeLesson(sIdx, cIdx, lIdx)}>
+   895→                                      <Trash2 className="h-3 w-3" />
+   896→                                    </Button>
+   897→                                  </div>
+   898→                                  <div className="flex items-center gap-2">
+   899→                                    <Input className="flex-1 text-xs h-7" value={lesson.contentUrl} onChange={(e) => updateLesson(sIdx, cIdx, lIdx, 'contentUrl', e.target.value)} placeholder="Content URL" />
+   900→                                    <Input className="w-20 text-xs h-7" type="number" value={lesson.duration} onChange={(e) => updateLesson(sIdx, cIdx, lIdx, 'duration', parseInt(e.target.value) || 0)} placeholder="Min" />
+   901→                                  </div>
+   902→                                </div>
+   903→                              ))}
+   904→                              <Button variant="ghost" size="sm" className="gap-1 text-xs text-teal-600 hover:text-teal-700" onClick={() => addLesson(sIdx, cIdx)}>
+   905→                                <Plus className="h-3 w-3" /> Add Lesson
+   906→                              </Button>
+   907→                            </div>
+   908→                          </CardContent>
+   909→                        </Card>
+   910→                      ))}
+   911→                      <Button variant="ghost" size="sm" className="gap-1 text-xs text-emerald-600 hover:text-emerald-700" onClick={() => addChapter(sIdx)}>
+   912→                        <Plus className="h-3 w-3" /> Add Chapter
+   913→                      </Button>
+   914→                    </div>
+   915→                  </CardContent>
+   916→                </Card>
+   917→              ))
+   918→            )}
+   919→            <div className="flex justify-between pt-2">
+   920→              <Button variant="outline" onClick={() => setBuilderStep(1)}>Back</Button>
+   921→              <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setBuilderStep(3)}>
+   922→                Next: Settings <ChevronDown className="h-4 w-4 ml-1 rotate-[-90deg]" />
+   923→              </Button>
+   924→            </div>
+   925→          </CardContent>
+   926→        </Card>
+   927→      )}
+   928→
+   929→      {/* Step 3: Settings */}
+   930→      {builderStep === 3 && (
+   931→        <Card>
+   932→          <CardHeader><CardTitle>Course Settings</CardTitle></CardHeader>
+   933→          <CardContent className="space-y-4">
+   934→            <div className="space-y-2">
+   935→              <Label>Thumbnail URL</Label>
+   936→              <div className="flex gap-2">
+   937→                <Input value={courseThumbnail} onChange={(e) => setCourseThumbnail(e.target.value)} placeholder="https://example.com/image.jpg" />
+   938→                <Button variant="outline" size="icon"><Upload className="h-4 w-4" /></Button>
+   939→              </div>
+   940→              {courseThumbnail && (
+   941→                <div className="mt-2 h-32 w-48 rounded-lg overflow-hidden bg-muted">
+   942→                  <img src={courseThumbnail} alt="Thumbnail preview" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+   943→                </div>
+   944→              )}
+   945→            </div>
+   946→            <Separator />
+   947→            <div className="flex items-center justify-between">
+   948→              <div>
+   949→                <Label className="text-base">Publish Status</Label>
+   950→                <p className="text-sm text-muted-foreground">{coursePublish ? 'Course will be visible to students' : 'Course will be saved as draft'}</p>
+   951→              </div>
+   952→              <Switch checked={coursePublish} onCheckedChange={setCoursePublish} />
+   953→            </div>
+   954→            <Separator />
+   955→            <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+   956→              <h4 className="font-semibold text-sm">Course Summary</h4>
+   957→              <div className="grid grid-cols-2 gap-2 text-sm">
+   958→                <span className="text-muted-foreground">Title:</span><span>{courseTitle || '—'}</span>
+   959→                <span className="text-muted-foreground">Category:</span><span>{courseCategory || '—'}</span>
+   960→                <span className="text-muted-foreground">Level:</span><span className="capitalize">{courseLevel}</span>
+   961→                <span className="text-muted-foreground">Price:</span><span>{courseIsFree ? 'Free' : `₹${coursePrice}`}</span>
+   962→                <span className="text-muted-foreground">Subjects:</span><span>{curriculumSubjects.length}</span>
+   963→                <span className="text-muted-foreground">Chapters:</span><span>{curriculumSubjects.reduce((s, sub) => s + sub.chapters.length, 0)}</span>
+   964→                <span className="text-muted-foreground">Lessons:</span><span>{curriculumSubjects.reduce((s, sub) => s + sub.chapters.reduce((cs, ch) => cs + ch.lessons.length, 0), 0)}</span>
+   965→              </div>
+   966→            </div>
+   967→            <div className="flex justify-between pt-2">
+   968→              <Button variant="outline" onClick={() => setBuilderStep(2)}>Back</Button>
+   969→              <div className="flex gap-2">
+   970→                <Button variant="outline" disabled={savingCourse || !courseTitle.trim()} onClick={() => handleSaveCourse(false)}>
+   971→                  {savingCourse ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}Save as Draft
+   972→                </Button>
+   973→                <Button className="bg-emerald-600 hover:bg-emerald-700" disabled={savingCourse || !courseTitle.trim()} onClick={() => handleSaveCourse(true)}>
+   974→                  {savingCourse ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}Publish Course
+   975→                </Button>
+   976→              </div>
+   977→            </div>
+   978→          </CardContent>
+   979→        </Card>
+   980→      )}
+   981→    </div>
+   982→  )
+   983→
+   984→  // ─── 4. LIVE CLASSES ───────────────────────────────────────────────────────
+   985→  const [liveClasses, setLiveClasses] = useState<LiveClassItem[]>(mockLiveClasses)
+   986→  const [showNewClassDialog, setShowNewClassDialog] = useState(false)
+   987→  const [newClassTitle, setNewClassTitle] = useState('')
+   988→  const [newClassCourseId, setNewClassCourseId] = useState('')
+   989→  const [newClassDate, setNewClassDate] = useState('')
+   990→  const [newClassTime, setNewClassTime] = useState('')
+   991→
+   992→  const handleScheduleClass = () => {
+   993→    if (!newClassTitle || !newClassDate || !newClassTime) return
+   994→    const course = courses.find((c) => c.id === newClassCourseId)
+   995→    const newClass: LiveClassItem = {
+   996→      id: `lc-${Date.now()}`,
+   997→      courseId: newClassCourseId || courses[0]?.id || '',
+   998→      teacherId: teacherProfileId || '',
+   999→      title: newClassTitle,
+  1000→      startTime: new Date(`${newClassDate}T${newClassTime}`).toISOString(),
+  1001→      status: 'scheduled',
+  1002→      course: course ? { id: course.id, title: course.title } : undefined,
+  1003→    }
+  1004→    setLiveClasses((prev) => [newClass, ...prev])
+  1005→    setNewClassTitle('')
+  1006→    setNewClassCourseId('')
+  1007→    setNewClassDate('')
+  1008→    setNewClassTime('')
+  1009→    setShowNewClassDialog(false)
+  1010→  }
+  1011→
+  1012→  const startClass = (classId: string) => {
+  1013→    setLiveClasses((prev) =>
+  1014→      prev.map((lc) => (lc.id === classId ? { ...lc, status: 'live' } : lc))
+  1015→    )
+  1016→  }
+  1017→
+  1018→  const LiveClassesTab = () => (
+  1019→    <div className="space-y-6">
+  1020→      <div className="flex items-center justify-between">
+  1021→        <h2 className="text-2xl font-bold">Live Classes</h2>
+  1022→        <Dialog open={showNewClassDialog} onOpenChange={setShowNewClassDialog}>
+  1023→          <DialogTrigger asChild>
+  1024→            <Button className="gap-2 bg-emerald-600 hover:bg-emerald-700">
+  1025→              <Video className="h-4 w-4" /> Schedule Class
+  1026→            </Button>
+  1027→          </DialogTrigger>
+  1028→          <DialogContent>
+  1029→            <DialogHeader>
+  1030→              <DialogTitle>Schedule New Live Class</DialogTitle>
+  1031→            </DialogHeader>
+  1032→            <div className="space-y-4 py-2">
+  1033→              <div className="space-y-2">
+  1034→                <Label>Title</Label>
+  1035→                <Input value={newClassTitle} onChange={(e) => setNewClassTitle(e.target.value)} placeholder="Class title" />
+  1036→              </div>
+  1037→              <div className="space-y-2">
+  1038→                <Label>Course</Label>
+  1039→                <Select value={newClassCourseId} onValueChange={setNewClassCourseId}>
+  1040→                  <SelectTrigger><SelectValue placeholder="Select course" /></SelectTrigger>
+  1041→                  <SelectContent>
+  1042→                    {courses.map((c) => (
+  1043→                      <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>
+  1044→                    ))}
+  1045→                  </SelectContent>
+  1046→                </Select>
+  1047→              </div>
+  1048→              <div className="grid grid-cols-2 gap-4">
+  1049→                <div className="space-y-2">
+  1050→                  <Label>Date</Label>
+  1051→                  <Input type="date" value={newClassDate} onChange={(e) => setNewClassDate(e.target.value)} />
+  1052→                </div>
+  1053→                <div className="space-y-2">
+  1054→                  <Label>Time</Label>
+  1055→                  <Input type="time" value={newClassTime} onChange={(e) => setNewClassTime(e.target.value)} />
+  1056→                </div>
+  1057→              </div>
+  1058→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={handleScheduleClass}>Schedule Class</Button>
+  1059→            </div>
+  1060→          </DialogContent>
+  1061→        </Dialog>
+  1062→      </div>
+  1063→
+  1064→      {/* Class List */}
+  1065→      <div className="space-y-3">
+  1066→        {liveClasses.length === 0 ? (
+  1067→          <Card>
+  1068→            <CardContent className="py-16 text-center">
+  1069→              <Video className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+  1070→              <h3 className="text-lg font-semibold mb-2">No live classes</h3>
+  1071→              <p className="text-muted-foreground">Schedule your first live class to get started.</p>
+  1072→            </CardContent>
+  1073→          </Card>
+  1074→        ) : (
+  1075→          liveClasses.map((lc) => (
+  1076→            <Card key={lc.id} className="hover:shadow-md transition-shadow">
+  1077→              <CardContent className="p-4">
+  1078→                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+  1079→                  <div className="flex items-center gap-3">
+  1080→                    <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${
+  1081→                      lc.status === 'live' ? 'bg-red-100 dark:bg-red-900/30' :
+  1082→                      lc.status === 'scheduled' ? 'bg-emerald-100 dark:bg-emerald-900/30' :
+  1083→                      'bg-muted'
+  1084→                    }`}>
+  1085→                      {lc.status === 'live' ? <Video className="h-5 w-5 text-red-600 dark:text-red-400" /> :
+  1086→                       lc.status === 'scheduled' ? <Clock className="h-5 w-5 text-emerald-600 dark:text-emerald-400" /> :
+  1087→                       <CheckCircle className="h-5 w-5 text-muted-foreground" />}
+  1088→                    </div>
+  1089→                    <div>
+  1090→                      <h4 className="font-semibold text-sm">{lc.title}</h4>
+  1091→                      <p className="text-xs text-muted-foreground">{lc.course?.title || 'Unknown Course'}</p>
+  1092→                      <p className="text-xs text-muted-foreground mt-0.5">
+  1093→                        {new Date(lc.startTime).toLocaleDateString()} at {new Date(lc.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+  1094→                      </p>
+  1095→                    </div>
+  1096→                  </div>
+  1097→                  <div className="flex items-center gap-2">
+  1098→                    <Badge className={
+  1099→                      lc.status === 'live' ? 'bg-red-500' :
+  1100→                      lc.status === 'scheduled' ? 'bg-emerald-600' :
+  1101→                      lc.status === 'ended' ? 'bg-gray-500' : 'bg-yellow-500'
+  1102→                    }>
+  1103→                      {lc.status === 'live' ? '🔴 Live' : lc.status.charAt(0).toUpperCase() + lc.status.slice(1)}
+  1104→                    </Badge>
+  1105→                    {lc.status === 'scheduled' && (
+  1106→                      <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 gap-1" onClick={() => startClass(lc.id)}>
+  1107→                        <Video className="h-3 w-3" /> Start
+  1108→                      </Button>
+  1109→                    )}
+  1110→                    {lc.status === 'ended' && lc.recordingUrl && (
+  1111→                      <Button variant="outline" size="sm" className="gap-1">
+  1112→                        <Video className="h-3 w-3" /> Recording
+  1113→                      </Button>
+  1114→                    )}
+  1115→                  </div>
+  1116→                </div>
+  1117→              </CardContent>
+  1118→            </Card>
+  1119→          ))
+  1120→        )}
+  1121→      </div>
+  1122→    </div>
+  1123→  )
+  1124→
+  1125→  // ─── 5. STUDENTS ───────────────────────────────────────────────────────────
+  1126→  const [studentsFilter, setStudentsFilter] = useState('')
+  1127→  const [selectedStudent, setSelectedStudent] = useState<EnrollmentItem | null>(null)
+  1128→
+  1129→  const filteredEnrollments = enrollments.filter(
+  1130→    (en) =>
+  1131→      (!studentsFilter || en.course?.title?.toLowerCase().includes(studentsFilter.toLowerCase())) &&
+  1132→      en.student?.name
+  1133→  )
+  1134→
+  1135→  const StudentsTab = () => (
+  1136→    <div className="space-y-6">
+  1137→      <h2 className="text-2xl font-bold">Students</h2>
+  1138→
+  1139→      {/* Filters */}
+  1140→      <div className="flex flex-col sm:flex-row gap-3">
+  1141→        <Input className="sm:max-w-xs" placeholder="Search by course..." value={studentsFilter} onChange={(e) => setStudentsFilter(e.target.value)} />
+  1142→        <Select value={studentsFilter} onValueChange={setStudentsFilter}>
+  1143→          <SelectTrigger className="sm:max-w-xs"><SelectValue placeholder="Filter by course" /></SelectTrigger>
+  1144→          <SelectContent>
+  1145→            <SelectItem value="">All Courses</SelectItem>
+  1146→            {courses.map((c) => (
+  1147→              <SelectItem key={c.id} value={c.title}>{c.title}</SelectItem>
+  1148→            ))}
+  1149→          </SelectContent>
+  1150→        </Select>
+  1151→      </div>
+  1152→
+  1153→      {/* Students Table */}
+  1154→      <Card>
+  1155→        <CardContent className="p-0">
+  1156→          {loading ? (
+  1157→            <div className="p-6 space-y-3">
+  1158→              {[1, 2, 3, 4].map((i) => (
+  1159→                <Skeleton key={i} className="h-12 w-full rounded-lg" />
+  1160→              ))}
+  1161→            </div>
+  1162→          ) : filteredEnrollments.length === 0 ? (
+  1163→            <div className="py-16 text-center">
+  1164→              <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+  1165→              <h3 className="text-lg font-semibold mb-2">No students found</h3>
+  1166→              <p className="text-muted-foreground">Students enrolled in your courses will appear here.</p>
+  1167→            </div>
+  1168→          ) : (
+  1169→            <div className="overflow-x-auto">
+  1170→              <Table>
+  1171→                <TableHeader>
+  1172→                  <TableRow>
+  1173→                    <TableHead>Name</TableHead>
+  1174→                    <TableHead>Email</TableHead>
+  1175→                    <TableHead>Course</TableHead>
+  1176→                    <TableHead>Progress</TableHead>
+  1177→                    <TableHead>Status</TableHead>
+  1178→                    <TableHead>Enrolled</TableHead>
+  1179→                  </TableRow>
+  1180→                </TableHeader>
+  1181→                <TableBody>
+  1182→                  {filteredEnrollments.map((en) => (
+  1183→                    <TableRow key={en.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setSelectedStudent(en)}>
+  1184→                      <TableCell className="font-medium">
+  1185→                        <div className="flex items-center gap-2">
+  1186→                          <div className="h-7 w-7 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-700 dark:text-emerald-300 font-semibold text-xs">
+  1187→                            {en.student?.name?.charAt(0) || 'S'}
+  1188→                          </div>
+  1189→                          {en.student?.name || 'Student'}
+  1190→                        </div>
+  1191→                      </TableCell>
+  1192→                      <TableCell className="text-muted-foreground text-sm">{en.student?.email || '—'}</TableCell>
+  1193→                      <TableCell className="text-sm">{en.course?.title || '—'}</TableCell>
+  1194→                      <TableCell>
+  1195→                        <div className="flex items-center gap-2">
+  1196→                          <Progress value={en.progress} className="w-16 h-2" />
+  1197→                          <span className="text-xs text-muted-foreground">{Math.round(en.progress)}%</span>
+  1198→                        </div>
+  1199→                      </TableCell>
+  1200→                      <TableCell>
+  1201→                        <Badge variant={en.status === 'completed' ? 'default' : 'secondary'} className="text-xs">
+  1202→                          {en.status}
+  1203→                        </Badge>
+  1204→                      </TableCell>
+  1205→                      <TableCell className="text-xs text-muted-foreground">{new Date(en.enrolledAt).toLocaleDateString()}</TableCell>
+  1206→                    </TableRow>
+  1207→                  ))}
+  1208→                </TableBody>
+  1209→              </Table>
+  1210→            </div>
+  1211→          )}
+  1212→        </CardContent>
+  1213→      </Card>
+  1214→
+  1215→      {/* Student Detail Dialog */}
+  1216→      <Dialog open={!!selectedStudent} onOpenChange={() => setSelectedStudent(null)}>
+  1217→        <DialogContent>
+  1218→          <DialogHeader>
+  1219→            <DialogTitle>Student Progress</DialogTitle>
+  1220→          </DialogHeader>
+  1221→          {selectedStudent && (
+  1222→            <div className="space-y-4 py-2">
+  1223→              <div className="flex items-center gap-3">
+  1224→                <div className="h-12 w-12 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-700 dark:text-emerald-300 font-bold text-lg">
+  1225→                  {selectedStudent.student?.name?.charAt(0) || 'S'}
+  1226→                </div>
+  1227→                <div>
+  1228→                  <p className="font-semibold">{selectedStudent.student?.name}</p>
+  1229→                  <p className="text-sm text-muted-foreground">{selectedStudent.student?.email}</p>
+  1230→                </div>
+  1231→              </div>
+  1232→              <Separator />
+  1233→              <div>
+  1234→                <p className="text-sm text-muted-foreground">Course</p>
+  1235→                <p className="font-medium">{selectedStudent.course?.title}</p>
+  1236→              </div>
+  1237→              <div>
+  1238→                <p className="text-sm text-muted-foreground mb-2">Progress</p>
+  1239→                <Progress value={selectedStudent.progress} className="h-3" />
+  1240→                <p className="text-sm mt-1">{Math.round(selectedStudent.progress)}% complete</p>
+  1241→              </div>
+  1242→              <div className="grid grid-cols-2 gap-4">
+  1243→                <div>
+  1244→                  <p className="text-sm text-muted-foreground">Status</p>
+  1245→                  <Badge variant={selectedStudent.status === 'completed' ? 'default' : 'secondary'}>{selectedStudent.status}</Badge>
+  1246→                </div>
+  1247→                <div>
+  1248→                  <p className="text-sm text-muted-foreground">Enrolled</p>
+  1249→                  <p className="text-sm">{new Date(selectedStudent.enrolledAt).toLocaleDateString()}</p>
+  1250→                </div>
+  1251→              </div>
+  1252→            </div>
+  1253→          )}
+  1254→        </DialogContent>
+  1255→      </Dialog>
+  1256→    </div>
+  1257→  )
+  1258→
+  1259→  // ─── 6. EARNINGS ───────────────────────────────────────────────────────────
+  1260→  const thisMonthEarnings = monthlyEarnings[new Date().getMonth()]?.earnings || 0
+  1261→  const pendingPayouts = payouts.filter((p) => p.status === 'pending').reduce((s, p) => s + p.amount, 0)
+  1262→  const completedPayouts = payouts.filter((p) => p.status === 'completed').reduce((s, p) => s + p.amount, 0)
+  1263→  const availableForWithdrawal = totalEarnings - completedPayouts - pendingPayouts
+  1264→
+  1265→  const [requestingPayout, setRequestingPayout] = useState(false)
+  1266→  const [payoutAmount, setPayoutAmount] = useState('')
+  1267→
+  1268→  const handleRequestPayout = async () => {
+  1269→    if (!teacherProfileId || !payoutAmount) return
+  1270→    setRequestingPayout(true)
+  1271→    try {
+  1272→      const res = await fetch('/api/payouts', {
+  1273→        method: 'POST',
+  1274→        headers: { 'Content-Type': 'application/json' },
+  1275→        body: JSON.stringify({ teacherId: teacherProfileId, amount: parseFloat(payoutAmount) }),
+  1276→      })
+  1277→      const data = await res.json()
+  1278→      if (data.payout) {
+  1279→        setPayoutAmount('')
+  1280→        fetchPayouts()
+  1281→      }
+  1282→    } catch {
+  1283→      // silently fail
+  1284→    } finally {
+  1285→      setRequestingPayout(false)
+  1286→    }
+  1287→  }
+  1288→
+  1289→  const EarningsTab = () => (
+  1290→    <div className="space-y-6">
+  1291→      <h2 className="text-2xl font-bold">Earnings</h2>
+  1292→
+  1293→      {/* Earnings Cards */}
+  1294→      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  1295→        <StatCard title="Total Earnings" value={`₹${totalEarnings.toLocaleString()}`} icon={<DollarSign className="h-5 w-5" />} color="emerald" />
+  1296→        <StatCard title="This Month" value={`₹${thisMonthEarnings.toLocaleString()}`} icon={<TrendingUp className="h-5 w-5" />} color="teal" />
+  1297→        <StatCard title="Pending Payout" value={`₹${pendingPayouts.toLocaleString()}`} icon={<Clock className="h-5 w-5" />} color="emerald" />
+  1298→        <StatCard title="Available" value={`₹${Math.max(0, availableForWithdrawal).toLocaleString()}`} icon={<Wallet className="h-5 w-5" />} color="teal" />
+  1299→      </div>
+  1300→
+  1301→      {/* Earnings Chart */}
+  1302→      <Card>
+  1303→        <CardHeader>
+  1304→          <CardTitle className="flex items-center gap-2">
+  1305→            <BarChart3 className="h-5 w-5 text-emerald-600" />
+  1306→            Monthly Earnings
+  1307→          </CardTitle>
+  1308→        </CardHeader>
+  1309→        <CardContent>
+  1310→          <div className="h-72">
+  1311→            <ResponsiveContainer width="100%" height="100%">
+  1312→              <BarChart data={monthlyEarnings}>
+  1313→                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+  1314→                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+  1315→                <YAxis tick={{ fontSize: 12 }} />
+  1316→                <Tooltip
+  1317→                  formatter={(value: number) => [`₹${value.toLocaleString()}`, 'Earnings']}
+  1318→                  contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb' }}
+  1319→                />
+  1320→                <Bar dataKey="earnings" radius={[4, 4, 0, 0]} fill="#10b981" />
+  1321→              </BarChart>
+  1322→            </ResponsiveContainer>
+  1323→          </div>
+  1324→        </CardContent>
+  1325→      </Card>
+  1326→
+  1327→      {/* Request Payout */}
+  1328→      <Card>
+  1329→        <CardHeader><CardTitle>Request Payout</CardTitle></CardHeader>
+  1330→        <CardContent>
+  1331→          <div className="flex flex-col sm:flex-row gap-3">
+  1332→            <Input type="number" value={payoutAmount} onChange={(e) => setPayoutAmount(e.target.value)} placeholder="Amount (₹)" className="sm:max-w-xs" />
+  1333→            <Button className="bg-emerald-600 hover:bg-emerald-700 gap-2" onClick={handleRequestPayout} disabled={requestingPayout || !payoutAmount}>
+  1334→              {requestingPayout ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
+  1335→              Request Payout
+  1336→            </Button>
+  1337→          </div>
+  1338→        </CardContent>
+  1339→      </Card>
+  1340→
+  1341→      {/* Payout History */}
+  1342→      <Card>
+  1343→        <CardHeader><CardTitle>Payout History</CardTitle></CardHeader>
+  1344→        <CardContent className="p-0">
+  1345→          {payouts.length === 0 ? (
+  1346→            <p className="text-muted-foreground text-sm text-center py-8">No payout history yet.</p>
+  1347→          ) : (
+  1348→            <div className="overflow-x-auto">
+  1349→              <Table>
+  1350→                <TableHeader>
+  1351→                  <TableRow>
+  1352→                    <TableHead>Date</TableHead>
+  1353→                    <TableHead>Amount</TableHead>
+  1354→                    <TableHead>Status</TableHead>
+  1355→                    <TableHead>Transaction ID</TableHead>
+  1356→                  </TableRow>
+  1357→                </TableHeader>
+  1358→                <TableBody>
+  1359→                  {payouts.map((p) => (
+  1360→                    <TableRow key={p.id}>
+  1361→                      <TableCell className="text-sm">{new Date(p.createdAt).toLocaleDateString()}</TableCell>
+  1362→                      <TableCell className="font-medium">₹{p.amount.toLocaleString()}</TableCell>
+  1363→                      <TableCell>
+  1364→                        <Badge className={
+  1365→                          p.status === 'completed' ? 'bg-emerald-600' :
+  1366→                          p.status === 'pending' ? 'bg-yellow-500' : 'bg-red-500'
+  1367→                        }>
+  1368→                          {p.status}
+  1369→                        </Badge>
+  1370→                      </TableCell>
+  1371→                      <TableCell className="text-sm text-muted-foreground">{p.transactionId || '—'}</TableCell>
+  1372→                    </TableRow>
+  1373→                  ))}
+  1374→                </TableBody>
+  1375→              </Table>
+  1376→            </div>
+  1377→          )}
+  1378→        </CardContent>
+  1379→      </Card>
+  1380→    </div>
+  1381→  )
+  1382→
+  1383→  // ─── 7. PROFILE ────────────────────────────────────────────────────────────
+  1384→  const [profileName, setProfileName] = useState(currentUser?.name || '')
+  1385→  const [profileBio, setProfileBio] = useState(currentUser?.teacherProfile?.bio || '')
+  1386→  const [profileQualification, setProfileQualification] = useState(currentUser?.teacherProfile?.qualification || '')
+  1387→  const [profileExperience, setProfileExperience] = useState(currentUser?.teacherProfile?.experience || '')
+  1388→  const [profileSpecialization, setProfileSpecialization] = useState(currentUser?.teacherProfile?.specialization || '')
+  1389→  const [savingProfile, setSavingProfile] = useState(false)
+  1390→
+  1391→  // Verification state
+  1392→  const [verificationDocs, setVerificationDocs] = useState<Record<string, { status: string; file?: string; reason?: string }>>({
+  1393→    aadhaar: { status: currentUser?.teacherProfile?.aadhaarVerified ? 'verified' : 'not_submitted' },
+  1394→    pan: { status: currentUser?.teacherProfile?.panVerified ? 'verified' : 'not_submitted' },
+  1395→    addressProof: { status: 'not_submitted' },
+  1396→    bankDetails: { status: currentUser?.teacherProfile?.bankVerified ? 'verified' : 'not_submitted' },
+  1397→  })
+  1398→  const [bankForm, setBankForm] = useState({
+  1399→    accountNumber: currentUser?.teacherProfile?.bankAccount || '',
+  1400→    ifscCode: currentUser?.teacherProfile?.ifscCode || '',
+  1401→    bankName: currentUser?.teacherProfile?.bankName || '',
+  1402→  })
+  1403→  const [submittingVerification, setSubmittingVerification] = useState(false)
+  1404→  const [savingBank, setSavingBank] = useState(false)
+  1405→
+  1406→  const currentVerificationStatus = currentUser?.teacherProfile?.verificationStatus || 'pending'
+  1407→
+  1408→  const handleSaveProfile = async () => {
+  1409→    setSavingProfile(true)
+  1410→    await new Promise((r) => setTimeout(r, 1000))
+  1411→    setSavingProfile(false)
+  1412→  }
+  1413→
+  1414→  const handleDocUpload = (docType: string) => {
+  1415→    // Mock upload
+  1416→    setVerificationDocs(prev => ({
+  1417→      ...prev,
+  1418→      [docType]: { status: 'pending' }
+  1419→    }))
+  1420→  }
+  1421→
+  1422→  const handleSubmitVerification = async () => {
+  1423→    setSubmittingVerification(true)
+  1424→    try {
+  1425→      await fetch('/api/teacher-verification', {
+  1426→        method: 'POST',
+  1427→        headers: { 'Content-Type': 'application/json' },
+  1428→        body: JSON.stringify({
+  1429→          teacherId: currentUser?.teacherProfile?.id,
+  1430→          documents: verificationDocs,
+  1431→          bankDetails: bankForm,
+  1432→        }),
+  1433→      })
+  1434→    } catch { /* silent */ }
+  1435→    setSubmittingVerification(false)
+  1436→  }
+  1437→
+  1438→  const handleSaveBank = async () => {
+  1439→    setSavingBank(true)
+  1440→    await new Promise((r) => setTimeout(r, 1000))
+  1441→    setVerificationDocs(prev => ({
+  1442→      ...prev,
+  1443→      bankDetails: { status: 'pending' }
+  1444→    }))
+  1445→    setSavingBank(false)
+  1446→  }
+  1447→
+  1448→  const allDocsUploaded = Object.values(verificationDocs).every(d => d.status !== 'not_submitted')
+  1449→
+  1450→  const docTypeConfig = [
+  1451→    { key: 'aadhaar', label: 'Aadhaar / National ID', icon: <Shield className="h-5 w-5 text-emerald-600" /> },
+  1452→    { key: 'pan', label: 'PAN Card', icon: <FileText className="h-5 w-5 text-teal-600" /> },
+  1453→    { key: 'addressProof', label: 'Address Proof', icon: <CreditCard className="h-5 w-5 text-cyan-600" /> },
+  1454→    { key: 'bankDetails', label: 'Bank Details', icon: <Wallet className="h-5 w-5 text-amber-600" /> },
+  1455→  ]
+  1456→
+  1457→  const getDocStatusBadge = (status: string) => {
+  1458→    switch (status) {
+  1459→      case 'verified': return <Badge className="bg-emerald-600">Verified</Badge>
+  1460→      case 'pending': return <Badge className="bg-amber-500">Pending</Badge>
+  1461→      case 'rejected': return <Badge className="bg-rose-600">Rejected</Badge>
+  1462→      default: return <Badge variant="secondary">Not Submitted</Badge>
+  1463→    }
+  1464→  }
+  1465→
+  1466→  const ProfileTab = () => (
+  1467→    <div className="space-y-6">
+  1468→      <h2 className="text-2xl font-bold">Profile</h2>
+  1469→
+  1470→      {/* Verification Status Banner */}
+  1471→      {currentVerificationStatus === 'verified' ? (
+  1472→        <Alert className="border-emerald-300 bg-emerald-50 dark:bg-emerald-950/50">
+  1473→          <CheckCircle className="h-4 w-4 text-emerald-600" />
+  1474→          <AlertDescription className="text-emerald-700 dark:text-emerald-300 font-medium">
+  1475→            Verified Teacher ✓
+  1476→          </AlertDescription>
+  1477→        </Alert>
+  1478→      ) : currentVerificationStatus === 'submitted' ? (
+  1479→        <Alert className="border-cyan-300 bg-cyan-50 dark:bg-cyan-950/50">
+  1480→          <Clock className="h-4 w-4 text-cyan-600" />
+  1481→          <AlertDescription className="text-cyan-700 dark:text-cyan-300 font-medium">
+  1482→            Documents Submitted — Under Review
+  1483→          </AlertDescription>
+  1484→        </Alert>
+  1485→      ) : currentVerificationStatus === 'rejected' ? (
+  1486→        <Alert className="border-rose-300 bg-rose-50 dark:bg-rose-950/50">
+  1487→          <XCircle className="h-4 w-4 text-rose-600" />
+  1488→          <AlertDescription className="text-rose-700 dark:text-rose-300 font-medium">
+  1489→            Verification Rejected — {currentUser?.teacherProfile?.rejectionReason || 'Please resubmit your documents'}
+  1490→          </AlertDescription>
+  1491→        </Alert>
+  1492→      ) : (
+  1493→        <Alert className="border-amber-300 bg-amber-50 dark:bg-amber-950/50">
+  1494→          <AlertTriangle className="h-4 w-4 text-amber-600" />
+  1495→          <AlertDescription className="text-amber-700 dark:text-amber-300 font-medium">
+  1496→            Verification Pending — Submit your documents to start teaching
+  1497→          </AlertDescription>
+  1498→        </Alert>
+  1499→      )}
+  1500→
+  1501→      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  1502→        {/* Profile Form */}
+  1503→        <Card className="lg:col-span-2">
+  1504→          <CardHeader><CardTitle>Professional Details</CardTitle></CardHeader>
+  1505→          <CardContent className="space-y-4">
+  1506→            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  1507→              <div className="space-y-2">
+  1508→                <Label>Full Name</Label>
+  1509→                <Input value={profileName} onChange={(e) => setProfileName(e.target.value)} />
+  1510→              </div>
+  1511→              <div className="space-y-2">
+  1512→                <Label>Specialization</Label>
+  1513→                <Input value={profileSpecialization} onChange={(e) => setProfileSpecialization(e.target.value)} placeholder="e.g. Web Development" />
+  1514→              </div>
+  1515→            </div>
+  1516→            <div className="space-y-2">
+  1517→              <Label>Bio</Label>
+  1518→              <Textarea value={profileBio} onChange={(e) => setProfileBio(e.target.value)} placeholder="Tell students about yourself..." rows={4} />
+  1519→            </div>
+  1520→            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  1521→              <div className="space-y-2">
+  1522→                <Label>Qualification</Label>
+  1523→                <Input value={profileQualification} onChange={(e) => setProfileQualification(e.target.value)} placeholder="e.g. M.Tech Computer Science" />
+  1524→              </div>
+  1525→              <div className="space-y-2">
+  1526→                <Label>Experience</Label>
+  1527→                <Input value={profileExperience} onChange={(e) => setProfileExperience(e.target.value)} placeholder="e.g. 10 years" />
+  1528→              </div>
+  1529→            </div>
+  1530→            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  1531→              <div className="space-y-2">
+  1532→                <Label>Email</Label>
+  1533→                <Input value={currentUser?.email || ''} disabled className="bg-muted" />
+  1534→              </div>
+  1535→              <div className="space-y-2">
+  1536→                <Label>Phone</Label>
+  1537→                <Input value={currentUser?.phone || ''} disabled className="bg-muted" />
+  1538→              </div>
+  1539→            </div>
+  1540→            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSaveProfile} disabled={savingProfile}>
+  1541→              {savingProfile ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}Save Profile
+  1542→            </Button>
+  1543→          </CardContent>
+  1544→        </Card>
+  1545→
+  1546→        {/* Stats */}
+  1547→        <div className="space-y-4">
+  1548→          <Card>
+  1549→            <CardHeader><CardTitle>Teacher Stats</CardTitle></CardHeader>
+  1550→            <CardContent className="space-y-3">
+  1551→              <div className="flex justify-between text-sm">
+  1552→                <span className="text-muted-foreground">Total Courses</span>
+  1553→                <span className="font-semibold">{courses.length}</span>
+  1554→              </div>
+  1555→              <div className="flex justify-between text-sm">
+  1556→                <span className="text-muted-foreground">Total Students</span>
+  1557→                <span className="font-semibold">{totalStudents}</span>
+  1558→              </div>
+  1559→              <div className="flex justify-between text-sm">
+  1560→                <span className="text-muted-foreground">Rating</span>
+  1561→                <span className="font-semibold flex items-center gap-1"><Star className="h-3 w-3 text-yellow-500" />{avgRating.toFixed(1)}</span>
+  1562→              </div>
+  1563→              <div className="flex justify-between text-sm">
+  1564→                <span className="text-muted-foreground">Total Earnings</span>
+  1565→                <span className="font-semibold">₹{totalEarnings.toLocaleString()}</span>
+  1566→              </div>
+  1567→            </CardContent>
+  1568→          </Card>
+  1569→        </div>
+  1570→      </div>
+  1571→
+  1572→      {/* Document Upload Section */}
+  1573→      <Card>
+  1574→        <CardHeader>
+  1575→          <CardTitle className="flex items-center gap-2">
+  1576→            <Shield className="h-5 w-5 text-emerald-600" />
+  1577→            Document Verification
+  1578→          </CardTitle>
+  1579→          <CardDescription>Upload your documents for verification to start teaching on the platform</CardDescription>
+  1580→        </CardHeader>
+  1581→        <CardContent>
+  1582→          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  1583→            {docTypeConfig.map((doc) => (
+  1584→              <div key={doc.key} className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30">
+  1585→                <div className="p-2 rounded-lg bg-white dark:bg-gray-800 shadow-sm">
+  1586→                  {doc.icon}
+  1587→                </div>
+  1588→                <div className="flex-1 min-w-0">
+  1589→                  <div className="flex items-center justify-between mb-1">
+  1590→                    <p className="font-medium text-sm">{doc.label}</p>
+  1591→                    {getDocStatusBadge(verificationDocs[doc.key]?.status || 'not_submitted')}
+  1592→                  </div>
+  1593→                  {verificationDocs[doc.key]?.status === 'rejected' && verificationDocs[doc.key]?.reason && (
+  1594→                    <p className="text-xs text-rose-600 mt-1">Reason: {verificationDocs[doc.key].reason}</p>
+  1595→                  )}
+  1596→                  {verificationDocs[doc.key]?.status === 'not_submitted' || verificationDocs[doc.key]?.status === 'rejected' ? (
+  1597→                    <Button
+  1598→                      variant="outline"
+  1599→                      size="sm"
+  1600→                      className="mt-2 gap-1 text-xs"
+  1601→                      onClick={() => handleDocUpload(doc.key)}
+  1602→                    >
+  1603→                      <Upload className="h-3 w-3" />
+  1604→                      {verificationDocs[doc.key]?.status === 'rejected' ? 'Resubmit' : 'Upload'}
+  1605→                    </Button>
+  1606→                  ) : null}
+  1607→                </div>
+  1608→              </div>
+  1609→            ))}
+  1610→          </div>
+  1611→          <div className="mt-6 flex items-center gap-3">
+  1612→            <Button
+  1613→              className="bg-emerald-600 hover:bg-emerald-700"
+  1614→              disabled={!allDocsUploaded || submittingVerification || currentVerificationStatus === 'submitted' || currentVerificationStatus === 'verified'}
+  1615→              onClick={handleSubmitVerification}
+  1616→            >
+  1617→              {submittingVerification ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Shield className="h-4 w-4 mr-1" />}
+  1618→              Submit for Verification
+  1619→            </Button>
+  1620→            {!allDocsUploaded && (
+  1621→              <span className="text-xs text-muted-foreground">Upload all documents to submit</span>
+  1622→            )}
+  1623→          </div>
+  1624→        </CardContent>
+  1625→      </Card>
+  1626→
+  1627→      {/* Bank Details Section */}
+  1628→      <Card>
+  1629→        <CardHeader>
+  1630→          <CardTitle className="flex items-center gap-2">
+  1631→            <CreditCard className="h-5 w-5 text-emerald-600" />
+  1632→            Bank Details
+  1633→          </CardTitle>
+  1634→          <CardDescription>Provide your bank account for receiving payouts</CardDescription>
+  1635→        </CardHeader>
+  1636→        <CardContent className="space-y-4">
+  1637→          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+  1638→            <div className="space-y-2">
+  1639→              <Label>Bank Account Number</Label>
+  1640→              <Input
+  1641→                value={bankForm.accountNumber}
+  1642→                onChange={(e) => setBankForm(p => ({ ...p, accountNumber: e.target.value }))}
+  1643→                placeholder="Enter account number"
+  1644→              />
+  1645→            </div>
+  1646→            <div className="space-y-2">
+  1647→              <Label>IFSC Code</Label>
+  1648→              <Input
+  1649→                value={bankForm.ifscCode}
+  1650→                onChange={(e) => setBankForm(p => ({ ...p, ifscCode: e.target.value }))}
+  1651→                placeholder="Enter IFSC code"
+  1652→              />
+  1653→            </div>
+  1654→            <div className="space-y-2">
+  1655→              <Label>Bank Name</Label>
+  1656→              <Input
+  1657→                value={bankForm.bankName}
+  1658→                onChange={(e) => setBankForm(p => ({ ...p, bankName: e.target.value }))}
+  1659→                placeholder="Enter bank name"
+  1660→              />
+  1661→            </div>
+  1662→          </div>
+  1663→          <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSaveBank} disabled={savingBank}>
+  1664→            {savingBank ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}Save Bank Details
+  1665→          </Button>
+  1666→        </CardContent>
+  1667→      </Card>
+  1668→    </div>
+  1669→  )
+  1670→
+  1671→  const renderTab = () => {
+  1672→    switch (currentTab) {
+  1673→      case 'dashboard': return <DashboardTab />
+  1674→      case 'my-courses': return <MyCoursesTab />
+  1675→      case 'course-builder': return <CourseBuilderTab />
+  1676→      case 'live-classes': return <LiveClassesTab />
+  1677→      case 'students': return <StudentsTab />
+  1678→      case 'earnings': return <EarningsTab />
+  1679→      case 'profile': return <ProfileTab />
+  1680→      default: return <DashboardTab />
+  1681→    }
+  1682→  }
+  1683→
+  1684→  return (
+  1685→    <div className="w-full transition-opacity duration-200 ease-in-out">
+  1686→      <style jsx>{`
+  1687→        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+  1688→        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  1689→        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+  1690→        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+  1691→      `}</style>
+  1692→
+  1693→      {renderTab()}
+  1694→    </div>
+  1695→  )
+  1696→}
+  1697→
+  1698→// ═════════════════════════════════════════════════════════════════════════════
+  1699→// Sub-components
+  1700→// ═════════════════════════════════════════════════════════════════════════════
+  1701→
+  1702→function StatCard({ title, value, icon, color }: { title: string; value: string | number; icon: React.ReactNode; color: 'emerald' | 'teal' }) {
+  1703→  return (
+  1704→    <Card>
+  1705→      <CardContent className="p-4 flex items-center gap-4">
+  1706→        <div className={`h-11 w-11 rounded-lg flex items-center justify-center ${
+  1707→          color === 'emerald'
+  1708→            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
+  1709→            : 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300'
+  1710→        }`}>
+  1711→          {icon}
+  1712→        </div>
+  1713→        <div>
+  1714→          <p className="text-sm text-muted-foreground">{title}</p>
+  1715→          <p className="text-xl font-bold">{value}</p>
+  1716→        </div>
+  1717→      </CardContent>
+  1718→    </Card>
+  1719→  )
+  1720→}
+  1721→

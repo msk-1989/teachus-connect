@@ -1,0 +1,1421 @@
+     1→'use client'
+     2→
+     3→import { useAppStore } from '@/store/useAppStore'
+     4→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+     5→import { Button } from '@/components/ui/button'
+     6→import { Badge } from '@/components/ui/badge'
+     7→import { Progress } from '@/components/ui/progress'
+     8→import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+     9→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+    10→import { Input } from '@/components/ui/input'
+    11→import { Label } from '@/components/ui/label'
+    12→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    13→import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+    14→import { Textarea } from '@/components/ui/textarea'
+    15→import { Separator } from '@/components/ui/separator'
+    16→import { Skeleton } from '@/components/ui/skeleton'
+    17→import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+    18→import { Alert, AlertDescription } from '@/components/ui/alert'
+    19→import {
+    20→  GraduationCap, Users, Wallet, TrendingUp, BookOpen, Calendar, CreditCard,
+    21→  Plus, Search, Upload, Settings, DollarSign, BarChart3, Clock, CheckCircle,
+    22→  AlertCircle, Eye, Edit, Trash2, UserPlus, BookMarked, Layers, Bell,
+    23→  MessageSquare, Shield, FileText, XCircle, AlertTriangle, Star, Loader2
+    24→} from 'lucide-react'
+    25→import { useEffect, useState, useMemo, useRef } from 'react'
+    26→import {
+    27→  ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid,
+    28→  Tooltip as RechartsTooltip, AreaChart, Area
+    29→} from 'recharts'
+    30→
+    31→// ─── Types ───────────────────────────────────────────────────────────────────
+    32→interface StudentInfo {
+    33→  id: string
+    34→  userId: string
+    35→  grade?: string
+    36→  schoolName?: string
+    37→  createdAt: string
+    38→  user?: { id: string; name: string; email: string; phone?: string; avatar?: string; isVerified: boolean; createdAt: string }
+    39→  parent?: { id: string; user?: { name: string; email: string; phone?: string } }
+    40→  institutes?: { instituteId: string; enrolledAt: string; batchId?: string; institute: { id: string; name: string } }[]
+    41→}
+    42→
+    43→interface TeacherInfo {
+    44→  id: string
+    45→  userId: string
+    46→  specialization?: string
+    47→  qualification?: string
+    48→  bio?: string
+    49→  verificationStatus: string
+    50→  rating: number
+    51→  totalStudents: number
+    52→  totalCourses: number
+    53→  totalEarnings: number
+    54→  user?: { id: string; name: string; email: string; phone?: string; avatar?: string; isVerified: boolean }
+    55→  courses?: { id: string; title: string; category?: string; level: string; price: number; rating: number; totalEnrolled: number; isPublished: boolean }[]
+    56→  institutes?: { instituteId: string; role: string; institute: { id: string; name: string } }[]
+    57→}
+    58→
+    59→interface FeeRecord {
+    60→  id: string
+    61→  instituteId: string
+    62→  studentId?: string
+    63→  amount: number
+    64→  currency: string
+    65→  type: string
+    66→  status: string
+    67→  dueDate: string
+    68→  paidDate?: string
+    69→  transactionId?: string
+    70→  institute?: { id: string; name: string }
+    71→}
+    72→
+    73→interface PayoutRecord {
+    74→  id: string
+    75→  teacherId: string
+    76→  amount: number
+    77→  currency: string
+    78→  status: string
+    79→  transactionId?: string
+    80→  createdAt: string
+    81→}
+    82→
+    83→// ─── Helpers ─────────────────────────────────────────────────────────────────
+    84→const currencySymbol = (c: string) => c === 'INR' ? '₹' : c === 'USD' ? '$' : c
+    85→
+    86→function formatCurrency(amount: number, currency = 'INR') {
+    87→  return `${currencySymbol(currency)}${amount.toLocaleString('en-IN')}`
+    88→}
+    89→
+    90→function formatDate(dateStr: string) {
+    91→  if (!dateStr) return '—'
+    92→  return new Date(dateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+    93→}
+    94→
+    95→// ─── Shared data type for sub-components ─────────────────────────────────────
+    96→interface InstituteData {
+    97→  students: StudentInfo[]
+    98→  teachers: TeacherInfo[]
+    99→  fees: FeeRecord[]
+   100→  payouts: PayoutRecord[]
+   101→  courses: any[]
+   102→  loading: Record<string, boolean>
+   103→  searchStudents: string
+   104→  setSearchStudents: (v: string) => void
+   105→  searchTeachers: string
+   106→  setSearchTeachers: (v: string) => void
+   107→  academicSubTab: string
+   108→  setAcademicSubTab: (v: string) => void
+   109→  addStudentOpen: boolean
+   110→  setAddStudentOpen: (v: boolean) => void
+   111→  addTeacherOpen: boolean
+   112→  setAddTeacherOpen: (v: boolean) => void
+   113→  createFeeOpen: boolean
+   114→  setCreateFeeOpen: (v: boolean) => void
+   115→  importOpen: boolean
+   116→  setImportOpen: (v: boolean) => void
+   117→  newStudent: { name: string; email: string; phone: string; grade: string }
+   118→  setNewStudent: React.Dispatch<React.SetStateAction<{ name: string; email: string; phone: string; grade: string }>>
+   119→  newTeacher: { name: string; email: string; phone: string; specialization: string; qualification: string }
+   120→  setNewTeacher: React.Dispatch<React.SetStateAction<{ name: string; email: string; phone: string; specialization: string; qualification: string }>>
+   121→  newFee: { studentId: string; amount: string; type: string; dueDate: string }
+   122→  setNewFee: React.Dispatch<React.SetStateAction<{ studentId: string; amount: string; type: string; dueDate: string }>>
+   123→  settingsForm: { name: string; description: string; address: string; phone: string; email: string; website: string }
+   124→  setSettingsForm: React.Dispatch<React.SetStateAction<{ name: string; description: string; address: string; phone: string; email: string; website: string }>>
+   125→  instituteProfile: any
+   126→  instituteId: string
+   127→  currentUser: any
+   128→  setCurrentTab: (tab: string) => void
+   129→}
+   130→
+   131→// ─── Sub-components (defined OUTSIDE main component) ─────────────────────────
+   132→
+   133→function DashboardTab({ data }: { data: InstituteData }) {
+   134→  const { students, teachers, courses, fees, payouts, instituteProfile, currentUser, setCurrentTab, setAddStudentOpen, setAddTeacherOpen, setAcademicSubTab } = data
+   135→
+   136→  const totalRevenue = useMemo(() => fees.filter(f => f.status === 'paid').reduce((s, f) => s + f.amount, 0), [fees])
+   137→  const enrollmentTrend = useMemo(() => [
+   138→    { month: 'Jan', students: Math.round(students.length * 0.4) },
+   139→    { month: 'Feb', students: Math.round(students.length * 0.5) },
+   140→    { month: 'Mar', students: Math.round(students.length * 0.55) },
+   141→    { month: 'Apr', students: Math.round(students.length * 0.65) },
+   142→    { month: 'May', students: Math.round(students.length * 0.7) },
+   143→    { month: 'Jun', students: Math.round(students.length * 0.8) },
+   144→    { month: 'Jul', students: Math.round(students.length * 0.85) },
+   145→    { month: 'Aug', students: Math.round(students.length * 0.9) },
+   146→    { month: 'Sep', students: students.length },
+   147→  ], [students.length])
+   148→
+   149→  return (
+   150→    <div className="space-y-6">
+   151→      <div>
+   152→        <h2 className="text-2xl font-bold tracking-tight">Welcome, {instituteProfile?.name || currentUser?.name || 'Institute'}! 🏫</h2>
+   153→        <p className="text-muted-foreground mt-1">Here&apos;s what&apos;s happening at your institute today.</p>
+   154→      </div>
+   155→
+   156→      {/* Stats */}
+   157→      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   158→        <Card className="border-l-4 border-l-emerald-500"><CardContent className="p-4">
+   159→          <div className="flex items-center gap-3">
+   160→            <div className="p-2 bg-emerald-100 dark:bg-emerald-950 rounded-lg"><GraduationCap className="h-5 w-5 text-emerald-600" /></div>
+   161→            <div><p className="text-xs text-muted-foreground">Total Students</p><p className="text-2xl font-bold">{students.length}</p></div>
+   162→          </div>
+   163→        </CardContent></Card>
+   164→        <Card className="border-l-4 border-l-teal-500"><CardContent className="p-4">
+   165→          <div className="flex items-center gap-3">
+   166→            <div className="p-2 bg-teal-100 dark:bg-teal-950 rounded-lg"><Users className="h-5 w-5 text-teal-600" /></div>
+   167→            <div><p className="text-xs text-muted-foreground">Total Teachers</p><p className="text-2xl font-bold">{teachers.length}</p></div>
+   168→          </div>
+   169→        </CardContent></Card>
+   170→        <Card className="border-l-4 border-l-cyan-500"><CardContent className="p-4">
+   171→          <div className="flex items-center gap-3">
+   172→            <div className="p-2 bg-cyan-100 dark:bg-cyan-950 rounded-lg"><BookOpen className="h-5 w-5 text-cyan-600" /></div>
+   173→            <div><p className="text-xs text-muted-foreground">Total Courses</p><p className="text-2xl font-bold">{courses.length}</p></div>
+   174→          </div>
+   175→        </CardContent></Card>
+   176→        <Card className="border-l-4 border-l-amber-500"><CardContent className="p-4">
+   177→          <div className="flex items-center gap-3">
+   178→            <div className="p-2 bg-amber-100 dark:bg-amber-950 rounded-lg"><DollarSign className="h-5 w-5 text-amber-600" /></div>
+   179→            <div><p className="text-xs text-muted-foreground">Monthly Revenue</p><p className="text-2xl font-bold">{formatCurrency(totalRevenue)}</p></div>
+   180→          </div>
+   181→        </CardContent></Card>
+   182→      </div>
+   183→
+   184→      {/* Charts Row */}
+   185→      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+   186→        <Card>
+   187→          <CardHeader><CardTitle className="text-base">Enrollment Trend</CardTitle><CardDescription>Student enrollment over time</CardDescription></CardHeader>
+   188→          <CardContent>
+   189→            <div className="h-64">
+   190→              <ResponsiveContainer width="100%" height="100%">
+   191→                <LineChart data={enrollmentTrend}>
+   192→                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+   193→                  <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+   194→                  <YAxis tick={{ fontSize: 12 }} />
+   195→                  <RechartsTooltip />
+   196→                  <Line type="monotone" dataKey="students" stroke="#10b981" strokeWidth={2.5} dot={{ fill: '#10b981', r: 4 }} />
+   197→                </LineChart>
+   198→              </ResponsiveContainer>
+   199→            </div>
+   200→          </CardContent>
+   201→        </Card>
+   202→
+   203→        <Card>
+   204→          <CardHeader><CardTitle className="text-base">Recent Activities</CardTitle></CardHeader>
+   205→          <CardContent>
+   206→            <div className="space-y-4">
+   207→              {[
+   208→                { icon: UserPlus, text: 'New student Arjun Mehta enrolled', time: '2 hours ago', color: 'text-emerald-600 bg-emerald-100 dark:bg-emerald-950' },
+   209→                { icon: BookOpen, text: 'New course "Advanced Physics" created', time: '5 hours ago', color: 'text-teal-600 bg-teal-100 dark:bg-teal-950' },
+   210→                { icon: CreditCard, text: 'Fee payment of ₹5,000 received', time: '1 day ago', color: 'text-amber-600 bg-amber-100 dark:bg-amber-950' },
+   211→                { icon: Users, text: 'Teacher Dr. Sharma verified', time: '2 days ago', color: 'text-cyan-600 bg-cyan-100 dark:bg-cyan-950' },
+   212→                { icon: CheckCircle, text: 'Batch A attendance marked', time: '2 days ago', color: 'text-emerald-600 bg-emerald-100 dark:bg-emerald-950' },
+   213→              ].map((activity, i) => (
+   214→                <div key={i} className="flex items-center gap-3">
+   215→                  <div className={`p-2 rounded-lg ${activity.color}`}><activity.icon className="h-4 w-4" /></div>
+   216→                  <div className="flex-1 min-w-0">
+   217→                    <p className="text-sm font-medium truncate">{activity.text}</p>
+   218→                    <p className="text-xs text-muted-foreground">{activity.time}</p>
+   219→                  </div>
+   220→                </div>
+   221→              ))}
+   222→            </div>
+   223→          </CardContent>
+   224→        </Card>
+   225→      </div>
+   226→
+   227→      {/* Quick Actions */}
+   228→      <div>
+   229→        <h3 className="text-lg font-semibold mb-4">Quick Actions</h3>
+   230→        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+   231→          <Card className="hover:shadow-md transition-shadow cursor-pointer group"
+   232→            onClick={() => { setCurrentTab('students'); setAddStudentOpen(true) }}>
+   233→            <CardContent className="p-5 flex items-center gap-4">
+   234→              <div className="p-3 bg-emerald-100 dark:bg-emerald-950 rounded-xl group-hover:scale-110 transition-transform">
+   235→                <UserPlus className="h-6 w-6 text-emerald-600" />
+   236→              </div>
+   237→              <div><h4 className="font-semibold">Add Student</h4><p className="text-sm text-muted-foreground">Enroll a new student</p></div>
+   238→            </CardContent>
+   239→          </Card>
+   240→          <Card className="hover:shadow-md transition-shadow cursor-pointer group"
+   241→            onClick={() => { setCurrentTab('teachers'); setAddTeacherOpen(true) }}>
+   242→            <CardContent className="p-5 flex items-center gap-4">
+   243→              <div className="p-3 bg-teal-100 dark:bg-teal-950 rounded-xl group-hover:scale-110 transition-transform">
+   244→                <Users className="h-6 w-6 text-teal-600" />
+   245→              </div>
+   246→              <div><h4 className="font-semibold">Add Teacher</h4><p className="text-sm text-muted-foreground">Register a new teacher</p></div>
+   247→            </CardContent>
+   248→          </Card>
+   249→          <Card className="hover:shadow-md transition-shadow cursor-pointer group"
+   250→            onClick={() => { setCurrentTab('academic'); setAcademicSubTab('courses') }}>
+   251→            <CardContent className="p-5 flex items-center gap-4">
+   252→              <div className="p-3 bg-cyan-100 dark:bg-cyan-950 rounded-xl group-hover:scale-110 transition-transform">
+   253→                <BookOpen className="h-6 w-6 text-cyan-600" />
+   254→              </div>
+   255→              <div><h4 className="font-semibold">Create Course</h4><p className="text-sm text-muted-foreground">Add a new course</p></div>
+   256→            </CardContent>
+   257→          </Card>
+   258→        </div>
+   259→      </div>
+   260→    </div>
+   261→  )
+   262→}
+   263→
+   264→function StudentsTab({ data }: { data: InstituteData }) {
+   265→  const { students, searchStudents, setSearchStudents, loading, addStudentOpen, setAddStudentOpen, importOpen, setImportOpen, newStudent, setNewStudent } = data
+   266→
+   267→  const filteredStudents = useMemo(() => {
+   268→    if (!searchStudents) return students
+   269→    const q = searchStudents.toLowerCase()
+   270→    return students.filter(s =>
+   271→      s.user?.name?.toLowerCase().includes(q) ||
+   272→      s.user?.email?.toLowerCase().includes(q) ||
+   273→      s.grade?.toLowerCase().includes(q)
+   274→    )
+   275→  }, [students, searchStudents])
+   276→
+   277→  return (
+   278→    <div className="space-y-6">
+   279→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+   280→        <div>
+   281→          <h2 className="text-2xl font-bold tracking-tight">Students</h2>
+   282→          <p className="text-muted-foreground mt-1">{students.length} students enrolled</p>
+   283→        </div>
+   284→        <div className="flex items-center gap-2">
+   285→          <div className="relative flex-1 sm:flex-none">
+   286→            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   287→            <Input placeholder="Search students..." value={searchStudents} onChange={e => setSearchStudents(e.target.value)}
+   288→              className="pl-9 w-full sm:w-64" />
+   289→          </div>
+   290→          <Dialog open={importOpen} onOpenChange={setImportOpen}>
+   291→            <DialogTrigger asChild>
+   292→              <Button variant="outline" size="sm"><Upload className="h-4 w-4 mr-1" /> Import</Button>
+   293→            </DialogTrigger>
+   294→            <DialogContent>
+   295→              <DialogHeader><DialogTitle>Import Students</DialogTitle></DialogHeader>
+   296→              <div className="space-y-4 pt-4">
+   297→                <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-8 text-center">
+   298→                  <Upload className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+   299→                  <p className="text-sm text-muted-foreground mb-2">Upload a CSV or Excel file</p>
+   300→                  <Button variant="outline" size="sm">Choose File</Button>
+   301→                </div>
+   302→                <p className="text-xs text-muted-foreground">Supported formats: .csv, .xlsx. Max 500 students per import.</p>
+   303→              </div>
+   304→            </DialogContent>
+   305→          </Dialog>
+   306→          <Dialog open={addStudentOpen} onOpenChange={setAddStudentOpen}>
+   307→            <DialogTrigger asChild>
+   308→              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white">
+   309→                <Plus className="h-4 w-4 mr-1" /> Add Student
+   310→              </Button>
+   311→            </DialogTrigger>
+   312→            <DialogContent>
+   313→              <DialogHeader><DialogTitle>Add New Student</DialogTitle></DialogHeader>
+   314→              <div className="space-y-4 pt-4">
+   315→                <div className="space-y-2"><Label>Full Name</Label><Input placeholder="Enter student name" value={newStudent.name} onChange={e => setNewStudent(p => ({ ...p, name: e.target.value }))} /></div>
+   316→                <div className="space-y-2"><Label>Email</Label><Input type="email" placeholder="Enter email" value={newStudent.email} onChange={e => setNewStudent(p => ({ ...p, email: e.target.value }))} /></div>
+   317→                <div className="grid grid-cols-2 gap-4">
+   318→                  <div className="space-y-2"><Label>Phone</Label><Input placeholder="Phone number" value={newStudent.phone} onChange={e => setNewStudent(p => ({ ...p, phone: e.target.value }))} /></div>
+   319→                  <div className="space-y-2">
+   320→                    <Label>Grade</Label>
+   321→                    <Select value={newStudent.grade} onValueChange={v => setNewStudent(p => ({ ...p, grade: v }))}>
+   322→                      <SelectTrigger><SelectValue placeholder="Select grade" /></SelectTrigger>
+   323→                      <SelectContent>
+   324→                        {['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th'].map(g => (
+   325→                          <SelectItem key={g} value={g}>{g}</SelectItem>
+   326→                        ))}
+   327→                      </SelectContent>
+   328→                    </Select>
+   329→                  </div>
+   330→                </div>
+   331→                <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setAddStudentOpen(false)}>Add Student</Button>
+   332→              </div>
+   333→            </DialogContent>
+   334→          </Dialog>
+   335→        </div>
+   336→      </div>
+   337→
+   338→      <Card>
+   339→        <CardContent className="p-0">
+   340→          {loading.students ? (
+   341→            <div className="p-4 space-y-3">{[1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   342→          ) : filteredStudents.length === 0 ? (
+   343→            <div className="p-8 text-center">
+   344→              <GraduationCap className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+   345→              <p className="text-muted-foreground">No students found</p>
+   346→            </div>
+   347→          ) : (
+   348→            <div className="overflow-x-auto">
+   349→              <Table>
+   350→                <TableHeader>
+   351→                  <TableRow>
+   352→                    <TableHead>Name</TableHead>
+   353→                    <TableHead className="hidden md:table-cell">Email</TableHead>
+   354→                    <TableHead>Grade</TableHead>
+   355→                    <TableHead className="hidden lg:table-cell">Batch</TableHead>
+   356→                    <TableHead className="hidden sm:table-cell">Enrolled</TableHead>
+   357→                    <TableHead>Status</TableHead>
+   358→                    <TableHead className="text-right">Actions</TableHead>
+   359→                  </TableRow>
+   360→                </TableHeader>
+   361→                <TableBody>
+   362→                  {filteredStudents.map(s => (
+   363→                    <TableRow key={s.id} className="hover:bg-muted/50">
+   364→                      <TableCell>
+   365→                        <div className="flex items-center gap-3">
+   366→                          <Avatar className="h-8 w-8">
+   367→                            <AvatarFallback className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 text-xs">
+   368→                              {s.user?.name?.split(' ').map(n => n[0]).join('').toUpperCase() || 'S'}
+   369→                            </AvatarFallback>
+   370→                          </Avatar>
+   371→                          <div>
+   372→                            <p className="font-medium text-sm">{s.user?.name || 'Unknown'}</p>
+   373→                            <p className="text-xs text-muted-foreground md:hidden">{s.user?.email}</p>
+   374→                          </div>
+   375→                        </div>
+   376→                      </TableCell>
+   377→                      <TableCell className="hidden md:table-cell text-sm text-muted-foreground">{s.user?.email}</TableCell>
+   378→                      <TableCell><Badge variant="outline" className="text-xs">{s.grade || 'N/A'}</Badge></TableCell>
+   379→                      <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
+   380→                        {s.institutes?.[0]?.batchId ? `Batch ${s.institutes[0].batchId.substring(0, 6)}` : 'Unassigned'}
+   381→                      </TableCell>
+   382→                      <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
+   383→                        {s.institutes?.[0]?.enrolledAt ? formatDate(s.institutes[0].enrolledAt) : formatDate(s.createdAt)}
+   384→                      </TableCell>
+   385→                      <TableCell>
+   386→                        <Badge className={s.user?.isVerified ? 'bg-emerald-600' : 'bg-amber-500'}>
+   387→                          {s.user?.isVerified ? 'Active' : 'Pending'}
+   388→                        </Badge>
+   389→                      </TableCell>
+   390→                      <TableCell className="text-right">
+   391→                        <div className="flex items-center justify-end gap-1">
+   392→                          <Button variant="ghost" size="sm"><Eye className="h-4 w-4" /></Button>
+   393→                          <Button variant="ghost" size="sm"><Edit className="h-4 w-4" /></Button>
+   394→                        </div>
+   395→                      </TableCell>
+   396→                    </TableRow>
+   397→                  ))}
+   398→                </TableBody>
+   399→              </Table>
+   400→            </div>
+   401→          )}
+   402→        </CardContent>
+   403→      </Card>
+   404→    </div>
+   405→  )
+   406→}
+   407→
+   408→function TeachersTab({ data }: { data: InstituteData }) {
+   409→  const { teachers, searchTeachers, setSearchTeachers, loading, addTeacherOpen, setAddTeacherOpen, newTeacher, setNewTeacher } = data
+   410→
+   411→  const filteredTeachers = useMemo(() => {
+   412→    if (!searchTeachers) return teachers
+   413→    const q = searchTeachers.toLowerCase()
+   414→    return teachers.filter(t =>
+   415→      t.user?.name?.toLowerCase().includes(q) ||
+   416→      t.specialization?.toLowerCase().includes(q) ||
+   417→      t.qualification?.toLowerCase().includes(q)
+   418→    )
+   419→  }, [teachers, searchTeachers])
+   420→
+   421→  return (
+   422→    <div className="space-y-6">
+   423→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+   424→        <div>
+   425→          <h2 className="text-2xl font-bold tracking-tight">Teachers</h2>
+   426→          <p className="text-muted-foreground mt-1">{teachers.length} teachers registered</p>
+   427→        </div>
+   428→        <div className="flex items-center gap-2">
+   429→          <div className="relative flex-1 sm:flex-none">
+   430→            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   431→            <Input placeholder="Search teachers..." value={searchTeachers} onChange={e => setSearchTeachers(e.target.value)}
+   432→              className="pl-9 w-full sm:w-64" />
+   433→          </div>
+   434→          <Dialog open={addTeacherOpen} onOpenChange={setAddTeacherOpen}>
+   435→            <DialogTrigger asChild>
+   436→              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white">
+   437→                <Plus className="h-4 w-4 mr-1" /> Add Teacher
+   438→              </Button>
+   439→            </DialogTrigger>
+   440→            <DialogContent>
+   441→              <DialogHeader><DialogTitle>Add New Teacher</DialogTitle></DialogHeader>
+   442→              <div className="space-y-4 pt-4">
+   443→                <div className="space-y-2"><Label>Full Name</Label><Input placeholder="Enter teacher name" value={newTeacher.name} onChange={e => setNewTeacher(p => ({ ...p, name: e.target.value }))} /></div>
+   444→                <div className="space-y-2"><Label>Email</Label><Input type="email" placeholder="Enter email" value={newTeacher.email} onChange={e => setNewTeacher(p => ({ ...p, email: e.target.value }))} /></div>
+   445→                <div className="grid grid-cols-2 gap-4">
+   446→                  <div className="space-y-2"><Label>Specialization</Label><Input placeholder="e.g., Mathematics" value={newTeacher.specialization} onChange={e => setNewTeacher(p => ({ ...p, specialization: e.target.value }))} /></div>
+   447→                  <div className="space-y-2"><Label>Qualification</Label><Input placeholder="e.g., M.Sc, B.Ed" value={newTeacher.qualification} onChange={e => setNewTeacher(p => ({ ...p, qualification: e.target.value }))} /></div>
+   448→                </div>
+   449→                <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setAddTeacherOpen(false)}>Add Teacher</Button>
+   450→              </div>
+   451→            </DialogContent>
+   452→          </Dialog>
+   453→        </div>
+   454→      </div>
+   455→
+   456→      <Card>
+   457→        <CardContent className="p-0">
+   458→          {loading.teachers ? (
+   459→            <div className="p-4 space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   460→          ) : filteredTeachers.length === 0 ? (
+   461→            <div className="p-8 text-center">
+   462→              <Users className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+   463→              <p className="text-muted-foreground">No teachers found</p>
+   464→            </div>
+   465→          ) : (
+   466→            <div className="overflow-x-auto">
+   467→              <Table>
+   468→                <TableHeader>
+   469→                  <TableRow>
+   470→                    <TableHead>Name</TableHead>
+   471→                    <TableHead>Subject</TableHead>
+   472→                    <TableHead className="hidden md:table-cell">Classes</TableHead>
+   473→                    <TableHead className="hidden sm:table-cell">Students</TableHead>
+   474→                    <TableHead>Rating</TableHead>
+   475→                    <TableHead>Status</TableHead>
+   476→                    <TableHead className="text-right">Actions</TableHead>
+   477→                  </TableRow>
+   478→                </TableHeader>
+   479→                <TableBody>
+   480→                  {filteredTeachers.map(t => (
+   481→                    <TableRow key={t.id} className="hover:bg-muted/50">
+   482→                      <TableCell>
+   483→                        <div className="flex items-center gap-3">
+   484→                          <Avatar className="h-8 w-8">
+   485→                            <AvatarFallback className="bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300 text-xs">
+   486→                              {t.user?.name?.split(' ').map(n => n[0]).join('').toUpperCase() || 'T'}
+   487→                            </AvatarFallback>
+   488→                          </Avatar>
+   489→                          <div>
+   490→                            <p className="font-medium text-sm">{t.user?.name || 'Unknown'}</p>
+   491→                            <p className="text-xs text-muted-foreground">{t.qualification || 'N/A'}</p>
+   492→                          </div>
+   493→                        </div>
+   494→                      </TableCell>
+   495→                      <TableCell className="text-sm">{t.specialization || 'N/A'}</TableCell>
+   496→                      <TableCell className="hidden md:table-cell"><Badge variant="outline" className="text-xs">{t.courses?.length || 0} courses</Badge></TableCell>
+   497→                      <TableCell className="hidden sm:table-cell text-sm">{t.totalStudents}</TableCell>
+   498→                      <TableCell>
+   499→                        <div className="flex items-center gap-1">
+   500→                          <span className="text-sm font-medium">{t.rating?.toFixed(1)}</span>
+   501→                          <span className="text-amber-500 text-xs">★</span>
+   502→                        </div>
+   503→                      </TableCell>
+   504→                      <TableCell>
+   505→                        <Badge className={t.verificationStatus === 'verified' ? 'bg-emerald-600' : t.verificationStatus === 'rejected' ? 'bg-rose-600' : 'bg-amber-500'}>
+   506→                          {t.verificationStatus}
+   507→                        </Badge>
+   508→                      </TableCell>
+   509→                      <TableCell className="text-right">
+   510→                        <div className="flex items-center justify-end gap-1">
+   511→                          <Button variant="ghost" size="sm"><Eye className="h-4 w-4" /></Button>
+   512→                          <Button variant="ghost" size="sm" title="Assign Subject"><BookMarked className="h-4 w-4" /></Button>
+   513→                        </div>
+   514→                      </TableCell>
+   515→                    </TableRow>
+   516→                  ))}
+   517→                </TableBody>
+   518→              </Table>
+   519→            </div>
+   520→          )}
+   521→        </CardContent>
+   522→      </Card>
+   523→    </div>
+   524→  )
+   525→}
+   526→
+   527→function AcademicTab({ data }: { data: InstituteData }) {
+   528→  const { courses, loading, academicSubTab, setAcademicSubTab } = data
+   529→
+   530→  const timetableData = useMemo(() => {
+   531→    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+   532→    const periods = ['9:00-10:00', '10:00-11:00', '11:00-12:00', '12:00-1:00', '2:00-3:00', '3:00-4:00']
+   533→    const subjects = ['Mathematics', 'Physics', 'Chemistry', 'English', 'Biology', 'Computer Science', 'History', 'Physical Ed', 'Art']
+   534→    return days.map(day => ({
+   535→      day,
+   536→      periods: periods.map((time, i) => ({
+   537→        time,
+   538→        subject: day === 'Saturday' && i > 3 ? '—' : subjects[(days.indexOf(day) * 6 + i) % subjects.length],
+   539→        teacher: ['Dr. Sharma', 'Ms. Patel', 'Mr. Kumar', 'Mrs. Singh', 'Dr. Gupta', 'Mr. Rao'][i]
+   540→      }))
+   541→    }))
+   542→  }, [])
+   543→
+   544→  const batches = useMemo(() => [
+   545→    { id: '1', name: 'Batch A - Morning', course: 'Mathematics', studentCount: 25, maxStudents: 30, timing: '9:00 AM - 12:00 PM' },
+   546→    { id: '2', name: 'Batch B - Afternoon', course: 'Physics', studentCount: 20, maxStudents: 30, timing: '2:00 PM - 5:00 PM' },
+   547→    { id: '3', name: 'Batch C - Evening', course: 'Chemistry', studentCount: 18, maxStudents: 25, timing: '5:00 PM - 7:00 PM' },
+   548→    { id: '4', name: 'Weekend Batch', course: 'English', studentCount: 30, maxStudents: 40, timing: '10:00 AM - 1:00 PM' },
+   549→  ], [])
+   550→
+   551→  return (
+   552→    <div className="space-y-6">
+   553→      <div>
+   554→        <h2 className="text-2xl font-bold tracking-tight">Academic</h2>
+   555→        <p className="text-muted-foreground mt-1">Manage courses, timetables, and batches.</p>
+   556→      </div>
+   557→
+   558→      <Tabs value={academicSubTab} onValueChange={setAcademicSubTab}>
+   559→        <TabsList className="bg-muted/50">
+   560→          <TabsTrigger value="courses" className="data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
+   561→            <BookOpen className="h-4 w-4 mr-1" /> Courses
+   562→          </TabsTrigger>
+   563→          <TabsTrigger value="timetable" className="data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
+   564→            <Calendar className="h-4 w-4 mr-1" /> Timetable
+   565→          </TabsTrigger>
+   566→          <TabsTrigger value="batches" className="data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
+   567→            <Layers className="h-4 w-4 mr-1" /> Batches
+   568→          </TabsTrigger>
+   569→        </TabsList>
+   570→
+   571→        {/* Courses */}
+   572→        <TabsContent value="courses" className="space-y-4 mt-4">
+   573→          <div className="flex items-center justify-between">
+   574→            <p className="text-sm text-muted-foreground">{courses.length} courses</p>
+   575→            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white"><Plus className="h-4 w-4 mr-1" /> Add Course</Button>
+   576→          </div>
+   577→          {loading.courses ? (
+   578→            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+   579→              {[1, 2, 3].map(i => (
+   580→                <Card key={i}><CardContent className="p-4"><div className="space-y-2">
+   581→                  <Skeleton className="h-4 w-32" /><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-20" />
+   582→                </div></CardContent></Card>
+   583→              ))}
+   584→            </div>
+   585→          ) : courses.length === 0 ? (
+   586→            <Card><CardContent className="p-8 text-center">
+   587→              <BookOpen className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+   588→              <p className="text-muted-foreground">No courses yet. Create your first course!</p>
+   589→            </CardContent></Card>
+   590→          ) : (
+   591→            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+   592→              {courses.map((course: any) => (
+   593→                <Card key={course.id} className="hover:shadow-md transition-shadow">
+   594→                  <CardContent className="p-4">
+   595→                    <div className="flex items-start justify-between mb-2">
+   596→                      <div className="p-2 bg-emerald-100 dark:bg-emerald-950 rounded-lg"><BookOpen className="h-4 w-4 text-emerald-600" /></div>
+   597→                      <Badge variant={course.isPublished ? 'default' : 'outline'} className={course.isPublished ? 'bg-emerald-600' : ''}>
+   598→                        {course.isPublished ? 'Published' : 'Draft'}
+   599→                      </Badge>
+   600→                    </div>
+   601→                    <h4 className="font-semibold text-sm mt-2 line-clamp-2">{course.title}</h4>
+   602→                    <p className="text-xs text-muted-foreground mt-1 capitalize">{course.level} · {course.category || 'General'}</p>
+   603→                    <Separator className="my-3" />
+   604→                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+   605→                      <span>{course.totalLessons} lessons</span>
+   606→                      <span>{course.totalEnrolled} enrolled</span>
+   607→                      <span>{course.isFree ? 'Free' : formatCurrency(course.price, course.currency)}</span>
+   608→                    </div>
+   609→                    <div className="flex items-center gap-1 mt-2">
+   610→                      <Button variant="ghost" size="sm" className="text-xs h-7"><Edit className="h-3 w-3 mr-1" /> Edit</Button>
+   611→                      <Button variant="ghost" size="sm" className="text-xs h-7 text-rose-600"><Trash2 className="h-3 w-3 mr-1" /> Delete</Button>
+   612→                    </div>
+   613→                  </CardContent>
+   614→                </Card>
+   615→              ))}
+   616→            </div>
+   617→          )}
+   618→        </TabsContent>
+   619→
+   620→        {/* Timetable */}
+   621→        <TabsContent value="timetable" className="mt-4">
+   622→          <Card>
+   623→            <CardHeader>
+   624→              <div className="flex items-center justify-between">
+   625→                <CardTitle className="text-base">Weekly Schedule</CardTitle>
+   626→                <Button size="sm" variant="outline"><Edit className="h-4 w-4 mr-1" /> Edit Timetable</Button>
+   627→              </div>
+   628→            </CardHeader>
+   629→            <CardContent className="overflow-x-auto">
+   630→              <Table>
+   631→                <TableHeader>
+   632→                  <TableRow>
+   633→                    <TableHead className="w-28">Time</TableHead>
+   634→                    {timetableData.map(d => (
+   635→                      <TableHead key={d.day} className="text-center min-w-28">{d.day}</TableHead>
+   636→                    ))}
+   637→                  </TableRow>
+   638→                </TableHeader>
+   639→                <TableBody>
+   640→                  {timetableData[0]?.periods.map((_, periodIdx) => (
+   641→                    <TableRow key={periodIdx}>
+   642→                      <TableCell className="font-medium text-xs text-muted-foreground whitespace-nowrap">
+   643→                        {timetableData[0].periods[periodIdx].time}
+   644→                      </TableCell>
+   645→                      {timetableData.map(day => (
+   646→                        <TableCell key={day.day} className="text-center p-1">
+   647→                          {day.periods[periodIdx].subject === '—' ? (
+   648→                            <span className="text-muted-foreground/50 text-xs">—</span>
+   649→                          ) : (
+   650→                            <div className="p-1.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-center">
+   651→                              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">{day.periods[periodIdx].subject}</p>
+   652→                              <p className="text-[10px] text-muted-foreground">{day.periods[periodIdx].teacher}</p>
+   653→                            </div>
+   654→                          )}
+   655→                        </TableCell>
+   656→                      ))}
+   657→                    </TableRow>
+   658→                  ))}
+   659→                </TableBody>
+   660→              </Table>
+   661→            </CardContent>
+   662→          </Card>
+   663→        </TabsContent>
+   664→
+   665→        {/* Batches */}
+   666→        <TabsContent value="batches" className="space-y-4 mt-4">
+   667→          <div className="flex items-center justify-between">
+   668→            <p className="text-sm text-muted-foreground">{batches.length} batches</p>
+   669→            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white"><Plus className="h-4 w-4 mr-1" /> Add Batch</Button>
+   670→          </div>
+   671→          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   672→            {batches.map(batch => (
+   673→              <Card key={batch.id} className="hover:shadow-sm transition-shadow">
+   674→                <CardContent className="p-4">
+   675→                  <div className="flex items-start justify-between mb-3">
+   676→                    <div>
+   677→                      <h4 className="font-semibold text-sm">{batch.name}</h4>
+   678→                      <p className="text-xs text-muted-foreground">{batch.course} · {batch.timing}</p>
+   679→                    </div>
+   680→                    <Badge variant="outline" className="text-xs">{batch.studentCount}/{batch.maxStudents}</Badge>
+   681→                  </div>
+   682→                  <Progress value={(batch.studentCount / batch.maxStudents) * 100} className="h-2" />
+   683→                  <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
+   684→                    <span>{batch.studentCount} students</span>
+   685→                    <span>{batch.maxStudents - batch.studentCount} seats left</span>
+   686→                  </div>
+   687→                </CardContent>
+   688→              </Card>
+   689→            ))}
+   690→          </div>
+   691→        </TabsContent>
+   692→      </Tabs>
+   693→    </div>
+   694→  )
+   695→}
+   696→
+   697→function FinanceTab({ data }: { data: InstituteData }) {
+   698→  const { fees, payouts, loading, createFeeOpen, setCreateFeeOpen, students, newFee, setNewFee } = data
+   699→
+   700→  const totalRevenue = useMemo(() => fees.filter(f => f.status === 'paid').reduce((s, f) => s + f.amount, 0), [fees])
+   701→  const pendingFees = useMemo(() => fees.filter(f => f.status === 'pending').reduce((s, f) => s + f.amount, 0), [fees])
+   702→  const totalPayouts = useMemo(() => payouts.filter(p => p.status === 'completed').reduce((s, p) => s + p.amount, 0), [payouts])
+   703→  const netIncome = useMemo(() => totalRevenue - totalPayouts, [totalRevenue, totalPayouts])
+   704→
+   705→  const revenueChart = useMemo(() => {
+   706→    const base = totalRevenue / 6
+   707→    return [
+   708→      { month: 'Jan', revenue: Math.round(base * 0.6), payouts: Math.round(totalPayouts * 0.4) },
+   709→      { month: 'Feb', revenue: Math.round(base * 0.8), payouts: Math.round(totalPayouts * 0.5) },
+   710→      { month: 'Mar', revenue: Math.round(base * 0.9), payouts: Math.round(totalPayouts * 0.6) },
+   711→      { month: 'Apr', revenue: Math.round(base * 1.1), payouts: Math.round(totalPayouts * 0.7) },
+   712→      { month: 'May', revenue: Math.round(base * 1.0), payouts: Math.round(totalPayouts * 0.8) },
+   713→      { month: 'Jun', revenue: totalRevenue, payouts: totalPayouts },
+   714→    ]
+   715→  }, [totalRevenue, totalPayouts])
+   716→
+   717→  return (
+   718→    <div className="space-y-6">
+   719→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+   720→        <div>
+   721→          <h2 className="text-2xl font-bold tracking-tight">Finance</h2>
+   722→          <p className="text-muted-foreground mt-1">Track revenue, fees, and payouts.</p>
+   723→        </div>
+   724→        <Dialog open={createFeeOpen} onOpenChange={setCreateFeeOpen}>
+   725→          <DialogTrigger asChild>
+   726→            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white"><Plus className="h-4 w-4 mr-1" /> Create Fee</Button>
+   727→          </DialogTrigger>
+   728→          <DialogContent>
+   729→            <DialogHeader><DialogTitle>Create Fee Record</DialogTitle></DialogHeader>
+   730→            <div className="space-y-4 pt-4">
+   731→              <div className="space-y-2">
+   732→                <Label>Student</Label>
+   733→                <Select value={newFee.studentId} onValueChange={v => setNewFee(p => ({ ...p, studentId: v }))}>
+   734→                  <SelectTrigger><SelectValue placeholder="Select student" /></SelectTrigger>
+   735→                  <SelectContent>
+   736→                    {students.map(s => (
+   737→                      <SelectItem key={s.id} value={s.id}>{s.user?.name || s.id}</SelectItem>
+   738→                    ))}
+   739→                  </SelectContent>
+   740→                </Select>
+   741→              </div>
+   742→              <div className="grid grid-cols-2 gap-4">
+   743→                <div className="space-y-2"><Label>Amount (₹)</Label><Input type="number" placeholder="Enter amount" value={newFee.amount} onChange={e => setNewFee(p => ({ ...p, amount: e.target.value }))} /></div>
+   744→                <div className="space-y-2">
+   745→                  <Label>Type</Label>
+   746→                  <Select value={newFee.type} onValueChange={v => setNewFee(p => ({ ...p, type: v }))}>
+   747→                    <SelectTrigger><SelectValue /></SelectTrigger>
+   748→                    <SelectContent>
+   749→                      <SelectItem value="tuition">Tuition</SelectItem>
+   750→                      <SelectItem value="exam">Exam</SelectItem>
+   751→                      <SelectItem value="library">Library</SelectItem>
+   752→                      <SelectItem value="lab">Lab</SelectItem>
+   753→                      <SelectItem value="other">Other</SelectItem>
+   754→                    </SelectContent>
+   755→                  </Select>
+   756→                </div>
+   757→              </div>
+   758→              <div className="space-y-2"><Label>Due Date</Label><Input type="date" value={newFee.dueDate} onChange={e => setNewFee(p => ({ ...p, dueDate: e.target.value }))} /></div>
+   759→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setCreateFeeOpen(false)}>Create Fee</Button>
+   760→            </div>
+   761→          </DialogContent>
+   762→        </Dialog>
+   763→      </div>
+   764→
+   765→      {/* Financial Overview */}
+   766→      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   767→        <Card className="border-l-4 border-l-emerald-500"><CardContent className="p-4">
+   768→          <div className="flex items-center gap-3">
+   769→            <div className="p-2 bg-emerald-100 dark:bg-emerald-950 rounded-lg"><TrendingUp className="h-5 w-5 text-emerald-600" /></div>
+   770→            <div><p className="text-xs text-muted-foreground">Total Revenue</p><p className="text-lg font-bold">{formatCurrency(totalRevenue)}</p></div>
+   771→          </div>
+   772→        </CardContent></Card>
+   773→        <Card className="border-l-4 border-l-amber-500"><CardContent className="p-4">
+   774→          <div className="flex items-center gap-3">
+   775→            <div className="p-2 bg-amber-100 dark:bg-amber-950 rounded-lg"><Clock className="h-5 w-5 text-amber-600" /></div>
+   776→            <div><p className="text-xs text-muted-foreground">Pending Fees</p><p className="text-lg font-bold">{formatCurrency(pendingFees)}</p></div>
+   777→          </div>
+   778→        </CardContent></Card>
+   779→        <Card className="border-l-4 border-l-rose-500"><CardContent className="p-4">
+   780→          <div className="flex items-center gap-3">
+   781→            <div className="p-2 bg-rose-100 dark:bg-rose-950 rounded-lg"><CreditCard className="h-5 w-5 text-rose-600" /></div>
+   782→            <div><p className="text-xs text-muted-foreground">Total Payouts</p><p className="text-lg font-bold">{formatCurrency(totalPayouts)}</p></div>
+   783→          </div>
+   784→        </CardContent></Card>
+   785→        <Card className="border-l-4 border-l-teal-500"><CardContent className="p-4">
+   786→          <div className="flex items-center gap-3">
+   787→            <div className="p-2 bg-teal-100 dark:bg-teal-950 rounded-lg"><DollarSign className="h-5 w-5 text-teal-600" /></div>
+   788→            <div><p className="text-xs text-muted-foreground">Net Income</p><p className="text-lg font-bold">{formatCurrency(netIncome)}</p></div>
+   789→          </div>
+   790→        </CardContent></Card>
+   791→      </div>
+   792→
+   793→      {/* Revenue Chart */}
+   794→      <Card>
+   795→        <CardHeader><CardTitle className="text-base">Revenue & Payouts</CardTitle><CardDescription>Monthly financial overview</CardDescription></CardHeader>
+   796→        <CardContent>
+   797→          <div className="h-72">
+   798→            <ResponsiveContainer width="100%" height="100%">
+   799→              <AreaChart data={revenueChart}>
+   800→                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+   801→                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+   802→                <YAxis tick={{ fontSize: 12 }} />
+   803→                <RechartsTooltip />
+   804→                <Area type="monotone" dataKey="revenue" stroke="#10b981" fill="#10b981" fillOpacity={0.2} strokeWidth={2} />
+   805→                <Area type="monotone" dataKey="payouts" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.1} strokeWidth={2} />
+   806→              </AreaChart>
+   807→            </ResponsiveContainer>
+   808→          </div>
+   809→        </CardContent>
+   810→      </Card>
+   811→
+   812→      {/* Fee Collection */}
+   813→      <Card>
+   814→        <CardHeader><CardTitle className="text-base">Fee Collection</CardTitle></CardHeader>
+   815→        <CardContent className="p-0">
+   816→          {loading.fees ? (
+   817→            <div className="p-4 space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-10 w-full" />)}</div>
+   818→          ) : fees.length === 0 ? (
+   819→            <div className="p-8 text-center"><CreditCard className="h-12 w-12 mx-auto text-muted-foreground mb-3" /><p className="text-muted-foreground">No fee records</p></div>
+   820→          ) : (
+   821→            <div className="overflow-x-auto">
+   822→              <Table>
+   823→                <TableHeader>
+   824→                  <TableRow>
+   825→                    <TableHead>Type</TableHead>
+   826→                    <TableHead>Student</TableHead>
+   827→                    <TableHead>Amount</TableHead>
+   828→                    <TableHead>Due Date</TableHead>
+   829→                    <TableHead>Status</TableHead>
+   830→                  </TableRow>
+   831→                </TableHeader>
+   832→                <TableBody>
+   833→                  {fees.slice(0, 15).map(fee => (
+   834→                    <TableRow key={fee.id}>
+   835→                      <TableCell className="capitalize font-medium text-sm">{fee.type}</TableCell>
+   836→                      <TableCell className="text-sm text-muted-foreground">{fee.studentId ? fee.studentId.substring(0, 12) + '...' : 'General'}</TableCell>
+   837→                      <TableCell className="font-medium">{formatCurrency(fee.amount, fee.currency)}</TableCell>
+   838→                      <TableCell className="text-sm text-muted-foreground">{formatDate(fee.dueDate)}</TableCell>
+   839→                      <TableCell>
+   840→                        <Badge className={fee.status === 'paid' ? 'bg-emerald-600' : fee.status === 'overdue' ? 'bg-rose-600' : 'bg-amber-500'}>{fee.status}</Badge>
+   841→                      </TableCell>
+   842→                    </TableRow>
+   843→                  ))}
+   844→                </TableBody>
+   845→              </Table>
+   846→            </div>
+   847→          )}
+   848→        </CardContent>
+   849→      </Card>
+   850→
+   851→      {/* Payout History */}
+   852→      <Card>
+   853→        <CardHeader><CardTitle className="text-base">Payout History</CardTitle></CardHeader>
+   854→        <CardContent className="p-0">
+   855→          {loading.payouts ? (
+   856→            <div className="p-4 space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-10 w-full" />)}</div>
+   857→          ) : payouts.length === 0 ? (
+   858→            <div className="p-8 text-center"><Wallet className="h-12 w-12 mx-auto text-muted-foreground mb-3" /><p className="text-muted-foreground">No payout records</p></div>
+   859→          ) : (
+   860→            <div className="overflow-x-auto">
+   861→              <Table>
+   862→                <TableHeader>
+   863→                  <TableRow>
+   864→                    <TableHead>Date</TableHead>
+   865→                    <TableHead>Teacher</TableHead>
+   866→                    <TableHead>Amount</TableHead>
+   867→                    <TableHead>Transaction ID</TableHead>
+   868→                    <TableHead>Status</TableHead>
+   869→                  </TableRow>
+   870→                </TableHeader>
+   871→                <TableBody>
+   872→                  {payouts.slice(0, 10).map(payout => (
+   873→                    <TableRow key={payout.id}>
+   874→                      <TableCell className="text-sm">{formatDate(payout.createdAt)}</TableCell>
+   875→                      <TableCell className="text-sm text-muted-foreground">{payout.teacherId.substring(0, 12)}...</TableCell>
+   876→                      <TableCell className="font-medium">{formatCurrency(payout.amount, payout.currency)}</TableCell>
+   877→                      <TableCell className="font-mono text-xs text-muted-foreground">{payout.transactionId || 'N/A'}</TableCell>
+   878→                      <TableCell>
+   879→                        <Badge className={payout.status === 'completed' ? 'bg-emerald-600' : payout.status === 'failed' ? 'bg-rose-600' : 'bg-amber-500'}>
+   880→                          {payout.status}
+   881→                        </Badge>
+   882→                      </TableCell>
+   883→                    </TableRow>
+   884→                  ))}
+   885→                </TableBody>
+   886→              </Table>
+   887→            </div>
+   888→          )}
+   889→        </CardContent>
+   890→      </Card>
+   891→    </div>
+   892→  )
+   893→}
+   894→
+   895→function SettingsTab({ data }: { data: InstituteData }) {
+   896→  const { students, teachers, courses, instituteProfile, settingsForm, setSettingsForm } = data
+   897→  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false)
+   898→  const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
+   899→  const [upgrading, setUpgrading] = useState(false)
+   900→
+   901→  // Verification state
+   902→  const [verificationDocs, setVerificationDocs] = useState<Record<string, { status: string; reason?: string }>>({
+   903→    registrationCert: { status: 'not_submitted' },
+   904→    taxDocument: { status: 'not_submitted' },
+   905→  })
+   906→  const [submittingVerification, setSubmittingVerification] = useState(false)
+   907→
+   908→  const currentVerificationStatus = instituteProfile?.verificationStatus || 'pending'
+   909→  const currentPlan = instituteProfile?.subscriptionPlan || 'free'
+   910→
+   911→  const plans = [
+   912→    {
+   913→      id: 'free',
+   914→      name: 'Free',
+   915→      price: '$0',
+   916→      priceSubtext: '/mo',
+   917→      maxStudents: 100,
+   918→      maxTeachers: 10,
+   919→      maxCourses: 10,
+   920→      features: ['Up to 100 students', 'Up to 10 teachers', 'Basic analytics', 'Email support'],
+   921→    },
+   922→    {
+   923→      id: 'starter',
+   924→      name: 'Starter',
+   925→      price: '$29',
+   926→      priceSubtext: '/mo',
+   927→      maxStudents: 500,
+   928→      maxTeachers: 25,
+   929→      maxCourses: 50,
+   930→      features: ['Up to 500 students', 'Up to 25 teachers', 'Advanced analytics', 'Priority support', 'Custom branding'],
+   931→    },
+   932→    {
+   933→      id: 'professional',
+   934→      name: 'Professional',
+   935→      price: '$99',
+   936→      priceSubtext: '/mo',
+   937→      maxStudents: 2000,
+   938→      maxTeachers: 100,
+   939→      maxCourses: 200,
+   940→      features: ['Up to 2,000 students', 'Up to 100 teachers', 'Full analytics suite', '24/7 support', 'API access', 'Custom domain'],
+   941→    },
+   942→    {
+   943→      id: 'enterprise',
+   944→      name: 'Enterprise',
+   945→      price: '$299',
+   946→      priceSubtext: '/mo',
+   947→      maxStudents: -1,
+   948→      maxTeachers: -1,
+   949→      maxCourses: -1,
+   950→      features: ['Unlimited students', 'Unlimited teachers', 'White-label solution', 'Dedicated account manager', 'SLA guarantee', 'Custom integrations'],
+   951→    },
+   952→  ]
+   953→
+   954→  const handleDocUpload = (docType: string) => {
+   955→    setVerificationDocs(prev => ({
+   956→      ...prev,
+   957→      [docType]: { status: 'pending' }
+   958→    }))
+   959→  }
+   960→
+   961→  const handleSubmitVerification = async () => {
+   962→    setSubmittingVerification(true)
+   963→    try {
+   964→      await fetch('/api/teacher-verification', {
+   965→        method: 'POST',
+   966→        headers: { 'Content-Type': 'application/json' },
+   967→        body: JSON.stringify({
+   968→          instituteId: instituteProfile?.id,
+   969→          documents: verificationDocs,
+   970→          type: 'institute',
+   971→        }),
+   972→      })
+   973→    } catch { /* silent */ }
+   974→    setSubmittingVerification(false)
+   975→  }
+   976→
+   977→  const handleUpgrade = async (planId: string) => {
+   978→    setUpgrading(true)
+   979→    try {
+   980→      await fetch('/api/subscription-plans', {
+   981→        method: 'POST',
+   982→        headers: { 'Content-Type': 'application/json' },
+   983→        body: JSON.stringify({
+   984→          instituteId: instituteProfile?.id,
+   985→          planId,
+   986→        }),
+   987→      })
+   988→    } catch { /* silent */ }
+   989→    setUpgrading(false)
+   990→    setUpgradeDialogOpen(false)
+   991→    setSelectedPlan(null)
+   992→  }
+   993→
+   994→  const allDocsUploaded = Object.values(verificationDocs).every(d => d.status !== 'not_submitted')
+   995→
+   996→  const currentPlanData = plans.find(p => p.id === currentPlan) || plans[0]
+   997→
+   998→  return (
+   999→    <div className="space-y-6">
+  1000→      <div>
+  1001→        <h2 className="text-2xl font-bold tracking-tight">Settings</h2>
+  1002→        <p className="text-muted-foreground mt-1">Manage your institute settings and preferences.</p>
+  1003→      </div>
+  1004→
+  1005→      {/* Institute Info */}
+  1006→      <Card>
+  1007→        <CardHeader>
+  1008→          <CardTitle className="text-base">Institute Information</CardTitle>
+  1009→          <CardDescription>Update your institute details</CardDescription>
+  1010→        </CardHeader>
+  1011→        <CardContent className="space-y-4">
+  1012→          <div className="flex items-center gap-4 mb-4">
+  1013→            <Avatar className="h-20 w-20">
+  1014→              <AvatarFallback className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 text-2xl">
+  1015→                {(settingsForm.name || 'I').split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2)}
+  1016→              </AvatarFallback>
+  1017→            </Avatar>
+  1018→            <div>
+  1019→              <Button variant="outline" size="sm">Upload Logo</Button>
+  1020→              <p className="text-xs text-muted-foreground mt-1">PNG, JPG up to 2MB</p>
+  1021→            </div>
+  1022→          </div>
+  1023→          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  1024→            <div className="space-y-2"><Label>Institute Name</Label><Input value={settingsForm.name} onChange={e => setSettingsForm(p => ({ ...p, name: e.target.value }))} /></div>
+  1025→            <div className="space-y-2"><Label>Phone</Label><Input value={settingsForm.phone} onChange={e => setSettingsForm(p => ({ ...p, phone: e.target.value }))} /></div>
+  1026→            <div className="space-y-2"><Label>Email</Label><Input type="email" value={settingsForm.email} onChange={e => setSettingsForm(p => ({ ...p, email: e.target.value }))} /></div>
+  1027→            <div className="space-y-2"><Label>Website</Label><Input value={settingsForm.website} onChange={e => setSettingsForm(p => ({ ...p, website: e.target.value }))} /></div>
+  1028→            <div className="space-y-2 md:col-span-2"><Label>Description</Label><Textarea value={settingsForm.description} onChange={e => setSettingsForm(p => ({ ...p, description: e.target.value }))} rows={3} /></div>
+  1029→            <div className="space-y-2 md:col-span-2"><Label>Address</Label><Textarea value={settingsForm.address} onChange={e => setSettingsForm(p => ({ ...p, address: e.target.value }))} rows={2} /></div>
+  1030→          </div>
+  1031→          <Button className="bg-emerald-600 hover:bg-emerald-700 text-white">Save Changes</Button>
+  1032→        </CardContent>
+  1033→      </Card>
+  1034→
+  1035→      {/* Subscription Plan Section */}
+  1036→      <Card>
+  1037→        <CardHeader>
+  1038→          <CardTitle className="text-base flex items-center gap-2">
+  1039→            <CreditCard className="h-5 w-5 text-emerald-600" />
+  1040→            Subscription Plan
+  1041→          </CardTitle>
+  1042→          <CardDescription>Your current plan and usage</CardDescription>
+  1043→        </CardHeader>
+  1044→        <CardContent>
+  1045→          {/* Current plan display with usage stats */}
+  1046→          <div className="p-4 bg-emerald-50 dark:bg-emerald-950/50 rounded-lg mb-6">
+  1047→            <div className="flex items-center justify-between mb-4">
+  1048→              <div>
+  1049→                <Badge className="bg-emerald-600 mb-2 text-sm">{currentPlanData.name} Plan</Badge>
+  1050→                <p className="text-sm text-muted-foreground">{currentPlanData.price}{currentPlanData.priceSubtext}</p>
+  1051→              </div>
+  1052→              <div className="text-right">
+  1053→                <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">{currentPlanData.price}</p>
+  1054→                <p className="text-xs text-muted-foreground">{currentPlanData.priceSubtext.replace('/', 'per ')}</p>
+  1055→              </div>
+  1056→            </div>
+  1057→            <div className="grid grid-cols-3 gap-4">
+  1058→              <div>
+  1059→                <p className="text-sm text-muted-foreground mb-1">Students</p>
+  1060→                <div className="flex items-center gap-2">
+  1061→                  <Progress value={currentPlanData.maxStudents === -1 ? 10 : (students.length / currentPlanData.maxStudents) * 100} className="h-2 flex-1" />
+  1062→                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+  1063→                    {students.length}/{currentPlanData.maxStudents === -1 ? '∞' : currentPlanData.maxStudents}
+  1064→                  </span>
+  1065→                </div>
+  1066→              </div>
+  1067→              <div>
+  1068→                <p className="text-sm text-muted-foreground mb-1">Teachers</p>
+  1069→                <div className="flex items-center gap-2">
+  1070→                  <Progress value={currentPlanData.maxTeachers === -1 ? 10 : (teachers.length / currentPlanData.maxTeachers) * 100} className="h-2 flex-1" />
+  1071→                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+  1072→                    {teachers.length}/{currentPlanData.maxTeachers === -1 ? '∞' : currentPlanData.maxTeachers}
+  1073→                  </span>
+  1074→                </div>
+  1075→              </div>
+  1076→              <div>
+  1077→                <p className="text-sm text-muted-foreground mb-1">Courses</p>
+  1078→                <div className="flex items-center gap-2">
+  1079→                  <Progress value={currentPlanData.maxCourses === -1 ? 10 : (courses.length / currentPlanData.maxCourses) * 100} className="h-2 flex-1" />
+  1080→                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+  1081→                    {courses.length}/{currentPlanData.maxCourses === -1 ? '∞' : currentPlanData.maxCourses}
+  1082→                  </span>
+  1083→                </div>
+  1084→              </div>
+  1085→            </div>
+  1086→          </div>
+  1087→
+  1088→          {/* Plan Cards Grid */}
+  1089→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  1090→            {plans.map((plan) => (
+  1091→              <div
+  1092→                key={plan.id}
+  1093→                className={`relative rounded-lg border-2 p-4 transition-all ${
+  1094→                  plan.id === currentPlan
+  1095→                    ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/30'
+  1096→                    : 'border-gray-200 dark:border-gray-700 hover:border-emerald-300'
+  1097→                }`}
+  1098→              >
+  1099→                {plan.id === currentPlan && (
+  1100→                  <div className="absolute -top-2 left-4">
+  1101→                    <Badge className="bg-emerald-600 text-xs">Current</Badge>
+  1102→                  </div>
+  1103→                )}
+  1104→                <div className="mb-3">
+  1105→                  <h3 className="font-semibold">{plan.name}</h3>
+  1106→                  <div className="flex items-baseline gap-1">
+  1107→                    <span className="text-2xl font-bold">{plan.price}</span>
+  1108→                    <span className="text-xs text-muted-foreground">{plan.priceSubtext}</span>
+  1109→                  </div>
+  1110→                </div>
+  1111→                <ul className="space-y-1.5 mb-4">
+  1112→                  {plan.features.map((f, i) => (
+  1113→                    <li key={i} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+  1114→                      <CheckCircle className="h-3 w-3 text-emerald-600 flex-shrink-0" />
+  1115→                      {f}
+  1116→                    </li>
+  1117→                  ))}
+  1118→                </ul>
+  1119→                {plan.id === currentPlan ? (
+  1120→                  <Button variant="outline" size="sm" className="w-full" disabled>Current Plan</Button>
+  1121→                ) : (
+  1122→                  <Button
+  1123→                    size="sm"
+  1124→                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
+  1125→                    onClick={() => { setSelectedPlan(plan.id); setUpgradeDialogOpen(true) }}
+  1126→                  >
+  1127→                    Upgrade
+  1128→                  </Button>
+  1129→                )}
+  1130→              </div>
+  1131→            ))}
+  1132→          </div>
+  1133→
+  1134→          {/* Upgrade Confirmation Dialog */}
+  1135→          <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+  1136→            <DialogContent>
+  1137→              <DialogHeader>
+  1138→                <DialogTitle>Confirm Plan Upgrade</DialogTitle>
+  1139→              </DialogHeader>
+  1140→              <div className="space-y-4 pt-4">
+  1141→                <p className="text-sm text-muted-foreground">
+  1142→                  You are about to upgrade to the <span className="font-semibold text-foreground">{plans.find(p => p.id === selectedPlan)?.name}</span> plan
+  1143→                  ({plans.find(p => p.id === selectedPlan)?.price}{plans.find(p => p.id === selectedPlan)?.priceSubtext}).
+  1144→                </p>
+  1145→                <div className="flex items-center gap-3">
+  1146→                  <Button
+  1147→                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
+  1148→                    onClick={() => handleUpgrade(selectedPlan || 'free')}
+  1149→                    disabled={upgrading}
+  1150→                  >
+  1151→                    {upgrading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+  1152→                    Confirm Upgrade
+  1153→                  </Button>
+  1154→                  <Button variant="outline" onClick={() => setUpgradeDialogOpen(false)}>Cancel</Button>
+  1155→                </div>
+  1156→              </div>
+  1157→            </DialogContent>
+  1158→          </Dialog>
+  1159→        </CardContent>
+  1160→      </Card>
+  1161→
+  1162→      {/* Verification Section */}
+  1163→      <Card>
+  1164→        <CardHeader>
+  1165→          <CardTitle className="text-base flex items-center gap-2">
+  1166→            <Shield className="h-5 w-5 text-emerald-600" />
+  1167→            Institute Verification
+  1168→          </CardTitle>
+  1169→          <CardDescription>Verify your institute to unlock all features</CardDescription>
+  1170→        </CardHeader>
+  1171→        <CardContent className="space-y-4">
+  1172→          {/* Status Banner */}
+  1173→          {currentVerificationStatus === 'verified' ? (
+  1174→            <Alert className="border-emerald-300 bg-emerald-50 dark:bg-emerald-950/50">
+  1175→              <CheckCircle className="h-4 w-4 text-emerald-600" />
+  1176→              <AlertDescription className="text-emerald-700 dark:text-emerald-300 font-medium">
+  1177→                Institute Verified ✓
+  1178→              </AlertDescription>
+  1179→            </Alert>
+  1180→          ) : currentVerificationStatus === 'submitted' ? (
+  1181→            <Alert className="border-cyan-300 bg-cyan-50 dark:bg-cyan-950/50">
+  1182→              <Clock className="h-4 w-4 text-cyan-600" />
+  1183→              <AlertDescription className="text-cyan-700 dark:text-cyan-300 font-medium">
+  1184→                Documents Submitted — Under Review
+  1185→              </AlertDescription>
+  1186→            </Alert>
+  1187→          ) : currentVerificationStatus === 'rejected' ? (
+  1188→            <Alert className="border-rose-300 bg-rose-50 dark:bg-rose-950/50">
+  1189→              <XCircle className="h-4 w-4 text-rose-600" />
+  1190→              <AlertDescription className="text-rose-700 dark:text-rose-300 font-medium">
+  1191→                Verification Rejected — {instituteProfile?.rejectionReason || 'Please resubmit your documents'}
+  1192→              </AlertDescription>
+  1193→            </Alert>
+  1194→          ) : (
+  1195→            <Alert className="border-amber-300 bg-amber-50 dark:bg-amber-950/50">
+  1196→              <AlertTriangle className="h-4 w-4 text-amber-600" />
+  1197→              <AlertDescription className="text-amber-700 dark:text-amber-300 font-medium">
+  1198→                Verification Pending — Submit your documents to get verified
+  1199→              </AlertDescription>
+  1200→            </Alert>
+  1201→          )}
+  1202→
+  1203→          {/* Document Uploads */}
+  1204→          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  1205→            {[
+  1206→              { key: 'registrationCert', label: 'Registration Certificate', icon: <FileText className="h-5 w-5 text-emerald-600" /> },
+  1207→              { key: 'taxDocument', label: 'Tax Document', icon: <FileText className="h-5 w-5 text-teal-600" /> },
+  1208→            ].map((doc) => (
+  1209→              <div key={doc.key} className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30">
+  1210→                <div className="p-2 rounded-lg bg-white dark:bg-gray-800 shadow-sm">
+  1211→                  {doc.icon}
+  1212→                </div>
+  1213→                <div className="flex-1 min-w-0">
+  1214→                  <div className="flex items-center justify-between mb-1">
+  1215→                    <p className="font-medium text-sm">{doc.label}</p>
+  1216→                    <Badge className={
+  1217→                      verificationDocs[doc.key]?.status === 'verified' ? 'bg-emerald-600' :
+  1218→                      verificationDocs[doc.key]?.status === 'pending' ? 'bg-amber-500' :
+  1219→                      verificationDocs[doc.key]?.status === 'rejected' ? 'bg-rose-600' :
+  1220→                      'bg-gray-100 text-gray-600'
+  1221→                    }>
+  1222→                      {verificationDocs[doc.key]?.status === 'verified' ? 'Verified' :
+  1223→                       verificationDocs[doc.key]?.status === 'pending' ? 'Pending' :
+  1224→                       verificationDocs[doc.key]?.status === 'rejected' ? 'Rejected' :
+  1225→                       'Not Submitted'}
+  1226→                    </Badge>
+  1227→                  </div>
+  1228→                  {verificationDocs[doc.key]?.status === 'rejected' && verificationDocs[doc.key]?.reason && (
+  1229→                    <p className="text-xs text-rose-600 mt-1">Reason: {verificationDocs[doc.key].reason}</p>
+  1230→                  )}
+  1231→                  {(verificationDocs[doc.key]?.status === 'not_submitted' || verificationDocs[doc.key]?.status === 'rejected') && (
+  1232→                    <Button variant="outline" size="sm" className="mt-2 gap-1 text-xs" onClick={() => handleDocUpload(doc.key)}>
+  1233→                      <Upload className="h-3 w-3" />
+  1234→                      {verificationDocs[doc.key]?.status === 'rejected' ? 'Resubmit' : 'Upload'}
+  1235→                    </Button>
+  1236→                  )}
+  1237→                </div>
+  1238→              </div>
+  1239→            ))}
+  1240→          </div>
+  1241→
+  1242→          <div className="flex items-center gap-3">
+  1243→            <Button
+  1244→              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+  1245→              disabled={!allDocsUploaded || submittingVerification || currentVerificationStatus === 'submitted' || currentVerificationStatus === 'verified'}
+  1246→              onClick={handleSubmitVerification}
+  1247→            >
+  1248→              {submittingVerification ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Shield className="h-4 w-4 mr-1" />}
+  1249→              Submit for Verification
+  1250→            </Button>
+  1251→            {!allDocsUploaded && (
+  1252→              <span className="text-xs text-muted-foreground">Upload all documents to submit</span>
+  1253→            )}
+  1254→          </div>
+  1255→        </CardContent>
+  1256→      </Card>
+  1257→
+  1258→      {/* Integration Settings */}
+  1259→      <Card>
+  1260→        <CardHeader>
+  1261→          <CardTitle className="text-base">Integration Settings</CardTitle>
+  1262→          <CardDescription>Connect third-party services</CardDescription>
+  1263→        </CardHeader>
+  1264→        <CardContent className="space-y-4">
+  1265→          {[
+  1266→            { name: 'Stripe', desc: 'Payment processing', connected: true, icon: CreditCard },
+  1267→            { name: 'Agora', desc: 'Live video classes', connected: false, icon: MessageSquare },
+  1268→            { name: 'Firebase', desc: 'Push notifications', connected: false, icon: Bell },
+  1269→            { name: 'Google Classroom', desc: 'Sync assignments', connected: false, icon: BookOpen },
+  1270→          ].map((integration, i) => (
+  1271→            <div key={i} className="flex items-center justify-between py-3">
+  1272→              <div className="flex items-center gap-3">
+  1273→                <div className="p-2 bg-muted rounded-lg"><integration.icon className="h-5 w-5 text-muted-foreground" /></div>
+  1274→                <div>
+  1275→                  <p className="font-medium text-sm">{integration.name}</p>
+  1276→                  <p className="text-xs text-muted-foreground">{integration.desc}</p>
+  1277→                </div>
+  1278→              </div>
+  1279→              <Button variant={integration.connected ? 'outline' : 'default'} size="sm"
+  1280→                className={integration.connected ? '' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}>
+  1281→                {integration.connected ? 'Connected' : 'Connect'}
+  1282→              </Button>
+  1283→            </div>
+  1284→          ))}
+  1285→        </CardContent>
+  1286→      </Card>
+  1287→    </div>
+  1288→  )
+  1289→}
+  1290→
+  1291→// ─── Main Component ─────────────────────────────────────────────────────────
+  1292→export function InstitutePortal() {
+  1293→  const { currentUser, currentTab, setCurrentTab } = useAppStore()
+  1294→  const [students, setStudents] = useState<StudentInfo[]>([])
+  1295→  const [teachers, setTeachers] = useState<TeacherInfo[]>([])
+  1296→  const [fees, setFees] = useState<FeeRecord[]>([])
+  1297→  const [payouts, setPayouts] = useState<PayoutRecord[]>([])
+  1298→  const [courses, setCourses] = useState<any[]>([])
+  1299→  const [loading, setLoading] = useState<Record<string, boolean>>({})
+  1300→  const [searchStudents, setSearchStudents] = useState('')
+  1301→  const [searchTeachers, setSearchTeachers] = useState('')
+  1302→  const [academicSubTab, setAcademicSubTab] = useState('courses')
+  1303→  const [addStudentOpen, setAddStudentOpen] = useState(false)
+  1304→  const [addTeacherOpen, setAddTeacherOpen] = useState(false)
+  1305→  const [createFeeOpen, setCreateFeeOpen] = useState(false)
+  1306→  const [importOpen, setImportOpen] = useState(false)
+  1307→  const [newStudent, setNewStudent] = useState({ name: '', email: '', phone: '', grade: '' })
+  1308→  const [newTeacher, setNewTeacher] = useState({ name: '', email: '', phone: '', specialization: '', qualification: '' })
+  1309→  const [newFee, setNewFee] = useState({ studentId: '', amount: '', type: 'tuition', dueDate: '' })
+  1310→  const instituteProfile = currentUser?.instituteProfile
+  1311→  const instituteId = instituteProfile?.id || currentUser?.instituteId || ''
+  1312→
+  1313→  const [settingsForm, setSettingsForm] = useState(() => ({
+  1314→    name: instituteProfile?.name || '',
+  1315→    description: instituteProfile?.description || '',
+  1316→    address: instituteProfile?.address || '',
+  1317→    phone: instituteProfile?.phone || '',
+  1318→    email: instituteProfile?.email || '',
+  1319→    website: instituteProfile?.website || '',
+  1320→  }))
+  1321→
+  1322→  // Fetch students
+  1323→  useEffect(() => {
+  1324→    const fetchStudents = async () => {
+  1325→      setLoading(p => ({ ...p, students: true }))
+  1326→      try {
+  1327→        const res = await fetch(`/api/students?instituteId=${instituteId}&limit=100`)
+  1328→        const data = await res.json()
+  1329→        if (data.students) setStudents(data.students)
+  1330→      } catch { /* silent */ }
+  1331→      setLoading(p => ({ ...p, students: false }))
+  1332→    }
+  1333→    if (instituteId) fetchStudents()
+  1334→  }, [instituteId])
+  1335→
+  1336→  // Fetch teachers
+  1337→  useEffect(() => {
+  1338→    const fetchTeachers = async () => {
+  1339→      setLoading(p => ({ ...p, teachers: true }))
+  1340→      try {
+  1341→        const res = await fetch('/api/teachers?limit=100')
+  1342→        const data = await res.json()
+  1343→        if (data.teachers) setTeachers(data.teachers)
+  1344→      } catch { /* silent */ }
+  1345→      setLoading(p => ({ ...p, teachers: false }))
+  1346→    }
+  1347→    fetchTeachers()
+  1348→  }, [])
+  1349→
+  1350→  // Fetch fees
+  1351→  useEffect(() => {
+  1352→    const fetchFees = async () => {
+  1353→      setLoading(p => ({ ...p, fees: true }))
+  1354→      try {
+  1355→        const res = await fetch(`/api/fees?instituteId=${instituteId}&limit=100`)
+  1356→        const data = await res.json()
+  1357→        if (data.fees) setFees(data.fees)
+  1358→      } catch { /* silent */ }
+  1359→      setLoading(p => ({ ...p, fees: false }))
+  1360→    }
+  1361→    if (instituteId) fetchFees()
+  1362→  }, [instituteId])
+  1363→
+  1364→  // Fetch payouts
+  1365→  useEffect(() => {
+  1366→    const fetchPayouts = async () => {
+  1367→      setLoading(p => ({ ...p, payouts: true }))
+  1368→      try {
+  1369→        const res = await fetch('/api/payouts?limit=50')
+  1370→        const data = await res.json()
+  1371→        if (data.payouts) setPayouts(data.payouts)
+  1372→      } catch { /* silent */ }
+  1373→      setLoading(p => ({ ...p, payouts: false }))
+  1374→    }
+  1375→    fetchPayouts()
+  1376→  }, [])
+  1377→
+  1378→  // Fetch courses
+  1379→  useEffect(() => {
+  1380→    const fetchCourses = async () => {
+  1381→      setLoading(p => ({ ...p, courses: true }))
+  1382→      try {
+  1383→        const res = await fetch(`/api/courses?instituteId=${instituteId}&limit=100`)
+  1384→        const data = await res.json()
+  1385→        if (data.courses) setCourses(data.courses)
+  1386→      } catch { /* silent */ }
+  1387→      setLoading(p => ({ ...p, courses: false }))
+  1388→    }
+  1389→    if (instituteId) fetchCourses()
+  1390→  }, [instituteId])
+  1391→
+  1392→  const data: InstituteData = {
+  1393→    students, teachers, fees, payouts, courses, loading,
+  1394→    searchStudents, setSearchStudents, searchTeachers, setSearchTeachers,
+  1395→    academicSubTab, setAcademicSubTab,
+  1396→    addStudentOpen, setAddStudentOpen, addTeacherOpen, setAddTeacherOpen,
+  1397→    createFeeOpen, setCreateFeeOpen, importOpen, setImportOpen,
+  1398→    newStudent, setNewStudent, newTeacher, setNewTeacher, newFee, setNewFee,
+  1399→    settingsForm, setSettingsForm,
+  1400→    instituteProfile, instituteId, currentUser, setCurrentTab,
+  1401→  }
+  1402→
+  1403→  const renderTab = () => {
+  1404→    switch (currentTab) {
+  1405→      case 'dashboard': return <DashboardTab data={data} />
+  1406→      case 'students': return <StudentsTab data={data} />
+  1407→      case 'teachers': return <TeachersTab data={data} />
+  1408→      case 'academic': return <AcademicTab data={data} />
+  1409→      case 'finance': return <FinanceTab data={data} />
+  1410→      case 'settings': return <SettingsTab data={data} />
+  1411→      default: return <DashboardTab data={data} />
+  1412→    }
+  1413→  }
+  1414→
+  1415→  return (
+  1416→    <div className="transition-opacity duration-200 ease-in-out">
+  1417→      {renderTab()}
+  1418→    </div>
+  1419→  )
+  1420→}
+  1421→
