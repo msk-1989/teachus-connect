@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { triggerPusherEvent } from '@/lib/pusher';
 
 // GET /api/messages - Get messages between two users
 export async function GET(request: NextRequest) {
@@ -146,6 +147,10 @@ export async function POST(request: NextRequest) {
         link: `/messages?user=${senderId}`,
       },
     });
+
+    // Trigger Pusher event for real-time delivery
+    const channelId = [senderId, receiverId].sort().join('-')
+    await triggerPusherEvent(`private-chat-${channelId}`, 'new-message', message)
 
     return NextResponse.json({ message }, { status: 201 });
   } catch (error) {

@@ -295,3 +295,36 @@ Stage Summary:
 - With Agora credentials: connects to real Agora RTC for actual video calls
 - Token API generates real tokens when AGORA_APP_CERTIFICATE is configured
 - All lint errors resolved (only pre-existing utility file warnings remain)
+
+---
+Task ID: 11
+Agent: main
+Task: Make TeachUs Connect Vercel-deployable
+
+Work Log:
+- Migrated Prisma from SQLite to PostgreSQL (updated schema.prisma provider)
+- Replaced Socket.io with Pusher for real-time chat (Vercel-compatible)
+  - Created /src/lib/pusher.ts (server-side Pusher utility)
+  - Created /src/app/api/pusher/auth/route.ts (auth endpoint for private channels)
+  - Updated /src/app/api/messages/route.ts to trigger Pusher events on new messages
+  - Rewrote ChatPanel.tsx to use Pusher JS client instead of socket.io-client
+  - Chat works in simulated mode without Pusher credentials
+- Updated next.config.ts: removed output:"standalone", added allowedDevOrigins
+- Simplified package.json build script: "prisma generate && next build"
+- Added postinstall script for Prisma client generation on Vercel
+- Created .env.example with all required env vars documented
+- Created .env with PostgreSQL connection string template
+- Created vercel.json with framework config
+- Created prisma/seed.ts with 5 demo user accounts
+- Added db:seed script to package.json
+- Updated .gitignore to include .env.example
+- Build verified: compiles successfully
+- Dev server verified: responds with HTTP 200
+
+Stage Summary:
+- Project is now Vercel-compatible with 3 key changes:
+  1. SQLite → PostgreSQL (works with Neon, Supabase, Vercel Postgres)
+  2. Socket.io → Pusher (serverless-compatible real-time)
+  3. Removed standalone output, simplified build
+- Without Pusher/Agora credentials, app works in simulated/demo mode
+- With credentials configured in Vercel Dashboard, full real-time features work

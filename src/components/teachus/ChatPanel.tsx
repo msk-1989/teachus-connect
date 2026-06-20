@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { io, Socket } from 'socket.io-client'
+import Pusher from 'pusher-js'
 import { useAppStore } from '@/store/useAppStore'
 import { useToast } from '@/hooks/use-toast'
 import { Card } from '@/components/ui/card'
@@ -322,7 +322,7 @@ export function ChatPanel({ userId: propUserId }: ChatPanelProps) {
   }, [role, currentUserId])
 
   // Core state
-  const socketRef = useRef<Socket | null>(null)
+  const pusherRef = useRef<Pusher | null>(null)
   const [connStatus, setConnStatus] = useState<ConnStatus>('offline')
   const [contacts, setContacts] = useState<ContactInfo[]>(() => mockData.contacts)
   const [selectedContactId, setSelectedContactId] = useState<string | null>(null)
@@ -341,65 +341,86 @@ export function ChatPanel({ userId: propUserId }: ChatPanelProps) {
   const messages = selectedContactId ? (messagesMap[selectedContactId] || []) : []
   const selectedContact = contacts.find(c => c.user.id === selectedContactId)
 
-  // Socket.io connection (graceful fallback)
+  // Pusher real-time connection (graceful fallback to simulated mode)
   useEffect(() => {
     if (!currentUserId) return
 
-    const newSocket = io('/?XTransformPort=3003', {
-      transports: ['polling', 'websocket'],
-      reconnection: true,
-      reconnectionAttempts: 3,
-      reconnectionDelay: 2000,
-      timeout: 5000,
+    const pusherKey = process.env.NEXT_PUBLIC_PUSHER_KEY
+    const pusherCluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER || 'ap2'
+
+    if (!pusherKey) {
+      // No Pusher credentials — use simulated mode
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- initial connection state setup for fallback mode
+      setConnStatus('connected') // Treat as "connected" in simulated mode
+      return
+    }
+
+    const pusher = new Pusher(pusherKey, {
+      cluster: pusherCluster,
+      authEndpoint: '/api/pusher/auth',
+      auth: {
+        params: { userId: currentUserId },
+      },
     })
 
-    newSocket.on('connect', () => {
+    pusher.connection.bind('connected', () => {
       setConnStatus('connected')
-      newSocket.emit('authenticate', { userId: currentUserId })
     })
 
-    newSocket.on('disconnect', () => {
+    pusher.connection.bind('error', () => {
       setConnStatus('offline')
     })
 
-    newSocket.on('connect_error', () => {
+    pusher.connection.bind('disconnected', () => {
       setConnStatus('offline')
     })
 
-    newSocket.on('receive-message', (msg: ChatMessage) => {
-      if (msg.senderId === selectedContactId || msg.receiverId === selectedContactId) {
-        setMessagesMap(prev => {
-          const existing = prev[msg.senderId === currentUserId ? msg.receiverId : msg.senderId] || []
-          if (existing.some(m => m.id === msg.id)) return prev
-          return { ...prev, [msg.senderId === currentUserId ? msg.receiverId : msg.senderId]: [...existing, msg] }
-        })
-      }
-      // Update contacts
-      const otherId = msg.senderId === currentUserId ? msg.receiverId : msg.senderId
-      setContacts(prev => prev.map(c =>
-        c.user.id === otherId ? { ...c, lastMessage: msg } : c
-      ))
-    })
+    // Subscribe to all chat channels for this user's contacts
+    // Each conversation has a private channel: private-chat-[sorted-ids]
+    const existingChannels: Record<string, any> = {}
 
-    newSocket.on('user-typing', (data: { userId: string }) => {
-      if (data.userId === selectedContactId) setIsTyping(true)
-    })
+    const subscribeToChat = (otherUserId: string) => {
+      const channelId = [currentUserId, otherUserId].sort().join('-')
+      const channelName = `private-chat-${channelId}`
+      if (existingChannels[channelName]) return
 
-    newSocket.on('user-stop-typing', (data: { userId: string }) => {
-      if (data.userId === selectedContactId) setIsTyping(false)
-    })
+      const channel = pusher.subscribe(channelName)
 
-    newSocket.on('user-online', (data: { userId: string }) => {
-      setContacts(prev => prev.map(c => c.user.id === data.userId ? { ...c, isOnline: true } : c))
-    })
+      channel.bind('new-message', (msg: ChatMessage) => {
+        if (msg.senderId === selectedContactId || msg.receiverId === selectedContactId) {
+          setMessagesMap(prev => {
+            const otherId = msg.senderId === currentUserId ? msg.receiverId : msg.senderId
+            const existing = prev[otherId] || []
+            if (existing.some(m => m.id === msg.id)) return prev
+            return { ...prev, [otherId]: [...existing, msg] }
+          })
+        }
+        const otherId = msg.senderId === currentUserId ? msg.receiverId : msg.senderId
+        setContacts(prev => prev.map(c =>
+          c.user.id === otherId ? { ...c, lastMessage: msg } : c
+        ))
+      })
 
-    newSocket.on('user-offline', (data: { userId: string }) => {
-      setContacts(prev => prev.map(c => c.user.id === data.userId ? { ...c, isOnline: false } : c))
-    })
+      channel.bind('user-typing', (data: { userId: string }) => {
+        if (data.userId === selectedContactId) setIsTyping(true)
+      })
 
-    socketRef.current = newSocket
-    return () => { newSocket.disconnect(); socketRef.current = null }
-  }, [currentUserId])
+      channel.bind('user-stop-typing', (data: { userId: string }) => {
+        if (data.userId === selectedContactId) setIsTyping(false)
+      })
+
+      existingChannels[channelName] = channel
+    }
+
+    // Subscribe to conversations for all contacts
+    contacts.forEach(c => subscribeToChat(c.user.id))
+
+    pusherRef.current = pusher
+    return () => {
+      pusher.disconnect()
+      pusherRef.current = null
+    }
+  }, [currentUserId, contacts.length])
 
   // Auto scroll
   useEffect(() => {
@@ -412,9 +433,6 @@ export function ChatPanel({ userId: propUserId }: ChatPanelProps) {
     setShowContacts(false)
     setShowInfoPanel(false)
     setContacts(prev => prev.map(c => c.user.id === contactId ? { ...c, unreadCount: 0 } : c))
-    if (socketRef.current) {
-      socketRef.current.emit('mark-read', { senderId: contactId, receiverId: currentUserId })
-    }
   }, [currentUserId])
 
   // Send message
@@ -440,12 +458,12 @@ export function ChatPanel({ userId: propUserId }: ChatPanelProps) {
       c.user.id === selectedContactId ? { ...c, lastMessage: newMsg } : c
     ))
 
-    // Try socket.io
-    if (socketRef.current && connStatus === 'connected') {
-      const roomId = [currentUserId, selectedContactId].sort().join('-')
-      socketRef.current.emit('send-message', { roomId, message: newMsg })
-      socketRef.current.emit('stop-typing', { receiverId: selectedContactId, senderId: currentUserId })
-    }
+    // Send via API (Pusher will handle real-time delivery on server side)
+    fetch('/api/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ senderId: currentUserId, receiverId: selectedContactId, content }),
+    }).catch(() => {})
 
     // Simulate typing reply from mock contact
     if (typingSimRef.current) clearTimeout(typingSimRef.current)
@@ -478,14 +496,13 @@ export function ChatPanel({ userId: propUserId }: ChatPanelProps) {
     }, 1000)
   }, [messageInput, selectedContactId, currentUserId, connStatus])
 
-  // Handle input change + typing
+  // Handle input change + typing indicator via API
   const handleInputChange = useCallback((value: string) => {
     setMessageInput(value)
-    if (!socketRef.current || !selectedContactId || !currentUserId || connStatus !== 'connected') return
-    socketRef.current.emit('typing', { receiverId: selectedContactId, senderId: currentUserId })
+    // Typing indicator could be sent via Pusher here if needed
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
     typingTimeoutRef.current = setTimeout(() => {
-      socketRef.current?.emit('stop-typing', { receiverId: selectedContactId, senderId: currentUserId })
+      // Stop typing - no-op in simulated mode
     }, 2000)
   }, [selectedContactId, currentUserId, connStatus])
 

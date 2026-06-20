@@ -1,0 +1,856 @@
+     1→'use client'
+     2→
+     3→import React, { useState, useEffect, useRef, useCallback } from 'react'
+     4→import { io, Socket } from 'socket.io-client'
+     5→import { useAppStore } from '@/store/useAppStore'
+     6→import { useToast } from '@/hooks/use-toast'
+     7→import { Card } from '@/components/ui/card'
+     8→import { Input } from '@/components/ui/input'
+     9→import { Button } from '@/components/ui/button'
+    10→import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+    11→import { Badge } from '@/components/ui/badge'
+    12→import { ScrollArea } from '@/components/ui/scroll-area'
+    13→import {
+    14→  Send, Paperclip, Mic, Search, MoreVertical, Circle,
+    15→  Phone, Video, ArrowLeft, FileText, MessageSquare, Smile,
+    16→  Image as ImageIcon,
+    17→} from 'lucide-react'
+    18→
+    19→/* ── Types ──────────────────────────────────────────────────── */
+    20→
+    21→interface ChatUser {
+    22→  id: string
+    23→  name: string
+    24→  email: string
+    25→  avatar?: string
+    26→  isOnline?: boolean
+    27→  role?: string
+    28→  subject?: string
+    29→}
+    30→
+    31→interface ChatMessage {
+    32→  id: string
+    33→  senderId: string
+    34→  receiverId: string
+    35→  content: string
+    36→  type: 'text' | 'image' | 'pdf' | 'file'
+    37→  fileName?: string
+    38→  fileUrl?: string
+    39→  createdAt: string
+    40→  readAt?: string | null
+    41→}
+    42→
+    43→interface ContactInfo {
+    44→  user: ChatUser
+    45→  lastMessage?: ChatMessage
+    46→  unreadCount: number
+    47→  isOnline: boolean
+    48→}
+    49→
+    50→interface ChatPanelProps {
+    51→  userId?: string
+    52→}
+    53→
+    54→/* ── Helpers ────────────────────────────────────────────────── */
+    55→
+    56→function getInitials(name: string): string {
+    57→  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+    58→}
+    59→
+    60→function smartTime(dateStr: string): string {
+    61→  try {
+    62→    const d = new Date(dateStr)
+    63→    const now = new Date()
+    64→    const diff = now.getTime() - d.getTime()
+    65→    const mins = Math.floor(diff / 60000)
+    66→    if (mins < 1) return 'Just now'
+    67→    if (mins < 60) return `${mins}m ago`
+    68→    const hrs = Math.floor(mins / 60)
+    69→    if (hrs < 24 && d.getDate() === now.getDate()) {
+    70→      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    71→    }
+    72→    if (diff < 172800000) return 'Yesterday'
+    73→    if (diff < 604800000) return d.toLocaleDateString([], { weekday: 'short' })
+    74→    return d.toLocaleDateString([], { month: 'short', day: 'numeric' })
+    75→  } catch { return '' }
+    76→}
+    77→
+    78→function msgTime(dateStr: string): string {
+    79→  try {
+    80→    const d = new Date(dateStr)
+    81→    const now = new Date()
+    82→    const diff = now.getTime() - d.getTime()
+    83→    const mins = Math.floor(diff / 60000)
+    84→    if (mins < 1) return 'Just now'
+    85→    if (mins < 60) return `${mins}m ago`
+    86→    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    87→  } catch { return '' }
+    88→}
+    89→
+    90→function ts(offsetMin: number): string {
+    91→  return new Date(Date.now() - offsetMin * 60000).toISOString()
+    92→}
+    93→
+    94→let _msgId = 1
+    95→function nextId(): string { return `mock-${_msgId++}` }
+    96→
+    97→/* ── Mock Data Generators ───────────────────────────────────── */
+    98→
+    99→const AVATAR_COLORS = [
+   100→  'bg-emerald-100 text-emerald-700',
+   101→  'bg-teal-100 text-teal-700',
+   102→  'bg-amber-100 text-amber-700',
+   103→  'bg-rose-100 text-rose-700',
+   104→  'bg-violet-100 text-violet-700',
+   105→  'bg-cyan-100 text-cyan-700',
+   106→]
+   107→
+   108→function buildMockContacts(role: string, uid: string): ContactInfo[] {
+   109→  const contacts: ContactInfo[] = []
+   110→
+   111→  if (role === 'student') {
+   112→    contacts.push(
+   113→      { user: { id: 't1', name: 'Dr. Vikram Singh', email: 'vikram@teachus.com', isOnline: true, role: 'teacher', subject: 'Mathematics' }, unreadCount: 2, isOnline: true },
+   114→      { user: { id: 't2', name: 'Prof. Ananya Iyer', email: 'ananya@teachus.com', isOnline: false, role: 'teacher', subject: 'Physics' }, unreadCount: 0, isOnline: false },
+   115→      { user: { id: 't3', name: 'Mrs. Kavita Joshi', email: 'kavita@teachus.com', isOnline: true, role: 'teacher', subject: 'Chemistry' }, unreadCount: 1, isOnline: true },
+   116→      { user: { id: 's1', name: 'Priya Patel', email: 'priya@teachus.com', isOnline: true, role: 'student' }, unreadCount: 0, isOnline: true },
+   117→      { user: { id: 's2', name: 'Rohan Mehta', email: 'rohan@teachus.com', isOnline: false, role: 'student' }, unreadCount: 3, isOnline: false },
+   118→      { user: { id: 's3', name: 'Ananya Sharma', email: 'ananya.s@teachus.com', isOnline: true, role: 'student' }, unreadCount: 0, isOnline: true },
+   119→    )
+   120→  } else if (role === 'teacher') {
+   121→    contacts.push(
+   122→      { user: { id: 's10', name: 'Aarav Kumar', email: 'aarav@teachus.com', isOnline: true, role: 'student' }, unreadCount: 1, isOnline: true },
+   123→      { user: { id: 's11', name: 'Neha Gupta', email: 'neha@teachus.com', isOnline: false, role: 'student' }, unreadCount: 0, isOnline: false },
+   124→      { user: { id: 's12', name: 'Arjun Reddy', email: 'arjun@teachus.com', isOnline: true, role: 'student' }, unreadCount: 2, isOnline: true },
+   125→      { user: { id: 't10', name: 'Prof. Meera Nair', email: 'meera@teachus.com', isOnline: true, role: 'teacher', subject: 'Biology' }, unreadCount: 0, isOnline: true },
+   126→      { user: { id: 'p1', name: 'Suresh Sharma', email: 'suresh@teachus.com', isOnline: false, role: 'parent' }, unreadCount: 1, isOnline: false },
+   127→      { user: { id: 'p2', name: 'Ramesh Verma', email: 'ramesh@teachus.com', isOnline: true, role: 'parent' }, unreadCount: 0, isOnline: true },
+   128→    )
+   129→  } else if (role === 'parent') {
+   130→    contacts.push(
+   131→      { user: { id: 't20', name: 'Dr. Vikram Singh', email: 'vikram@teachus.com', isOnline: true, role: 'teacher', subject: 'Mathematics' }, unreadCount: 1, isOnline: true },
+   132→      { user: { id: 't21', name: 'Mrs. Kavita Joshi', email: 'kavita@teachus.com', isOnline: false, role: 'teacher', subject: 'Chemistry' }, unreadCount: 0, isOnline: false },
+   133→      { user: { id: 'p10', name: 'Rajesh Kapoor', email: 'rajesh@teachus.com', isOnline: true, role: 'parent' }, unreadCount: 0, isOnline: true },
+   134→      { user: { id: 'p11', name: 'Sunita Devi', email: 'sunita@teachus.com', isOnline: false, role: 'parent' }, unreadCount: 2, isOnline: false },
+   135→    )
+   136→  } else if (role === 'institute') {
+   137→    contacts.push(
+   138→      { user: { id: 't30', name: 'Dr. Vikram Singh', email: 'vikram@teachus.com', isOnline: true, role: 'teacher', subject: 'Mathematics' }, unreadCount: 3, isOnline: true },
+   139→      { user: { id: 't31', name: 'Prof. Ananya Iyer', email: 'ananya@teachus.com', isOnline: false, role: 'teacher', subject: 'Physics' }, unreadCount: 0, isOnline: false },
+   140→      { user: { id: 'p20', name: 'Suresh Sharma', email: 'suresh@teachus.com', isOnline: true, role: 'parent' }, unreadCount: 1, isOnline: true },
+   141→      { user: { id: 'p21', name: 'Meena Agarwal', email: 'meena@teachus.com', isOnline: false, role: 'parent' }, unreadCount: 0, isOnline: false },
+   142→    )
+   143→  } else {
+   144→    contacts.push(
+   145→      { user: { id: 'g1', name: 'Support Team', email: 'support@teachus.com', isOnline: true, role: 'admin' }, unreadCount: 1, isOnline: true },
+   146→    )
+   147→  }
+   148→
+   149→  return contacts
+   150→}
+   151→
+   152→function buildMockMessages(role: string, uid: string, contactId: string): ChatMessage[] {
+   153→  const m: ChatMessage[] = []
+   154→
+   155→  const conversationData: Record<string, ChatMessage[]> = {
+   156→    // Student conversations
+   157→    't1': [
+   158→      { id: nextId(), senderId: 't1', receiverId: uid, content: 'Aarav, your calculus assignment is due tomorrow. Please submit it on time.', type: 'text', createdAt: ts(4320) },
+   159→      { id: nextId(), senderId: uid, receiverId: 't1', content: 'Yes sir, I am almost done. Just finishing the integration problems.', type: 'text', createdAt: ts(4200) },
+   160→      { id: nextId(), senderId: 't1', receiverId: uid, content: 'Good. I have attached additional reference material for chapter 5.', type: 'text', createdAt: ts(180) },
+   161→      { id: nextId(), senderId: 't1', receiverId: uid, content: 'Ch5_Reference_Notes.pdf', type: 'pdf', fileName: 'Ch5_Reference_Notes.pdf', fileUrl: '#', createdAt: ts(178) },
+   162→      { id: nextId(), senderId: uid, receiverId: 't1', content: 'Thank you sir! This will be very helpful.', type: 'text', createdAt: ts(170) },
+   163→      { id: nextId(), senderId: 't1', receiverId: uid, content: 'Also, the class test has been rescheduled to Friday 10 AM.', type: 'text', createdAt: ts(5) },
+   164→    ],
+   165→    't2': [
+   166→      { id: nextId(), senderId: uid, receiverId: 't2', content: 'Prof. Iyer, I had a doubt about the wave interference experiment.', type: 'text', createdAt: ts(1440) },
+   167→      { id: nextId(), senderId: 't2', receiverId: uid, content: 'Sure Aarav, what is your question?', type: 'text', createdAt: ts(1380) },
+   168→      { id: nextId(), senderId: uid, receiverId: 't2', content: 'In Young\'s double slit experiment, how does changing the slit width affect fringe pattern?', type: 'text', createdAt: ts(1370) },
+   169→      { id: nextId(), senderId: 't2', receiverId: uid, content: 'Increasing slit width decreases diffraction, so fringes become sharper but fewer in number. I will share a diagram tomorrow.', type: 'text', createdAt: ts(1360) },
+   170→      { id: nextId(), senderId: uid, receiverId: 't2', content: 'That makes sense! Thanks professor.', type: 'text', createdAt: ts(1350) },
+   171→    ],
+   172→    't3': [
+   173→      { id: nextId(), senderId: 't3', receiverId: uid, content: 'Lab report for organic chemistry is due next Monday.', type: 'text', createdAt: ts(60) },
+   174→      { id: nextId(), senderId: uid, receiverId: 't3', content: 'Mrs. Joshi, can we submit it as a group?', type: 'text', createdAt: ts(55) },
+   175→      { id: nextId(), senderId: 't3', receiverId: uid, content: 'Yes, groups of 3 maximum. Make sure everyone contributes.', type: 'text', createdAt: ts(45) },
+   176→      { id: nextId(), senderId: 't3', receiverId: uid, content: 'Here is the lab manual for reference.', type: 'text', createdAt: ts(30) },
+   177→      { id: nextId(), senderId: 't3', receiverId: uid, content: 'Lab_Manual_OrgChem.pdf', type: 'pdf', fileName: 'Lab_Manual_OrgChem.pdf', fileUrl: '#', createdAt: ts(28) },
+   178→      { id: nextId(), senderId: uid, receiverId: 't3', content: 'Got it, thank you!', type: 'text', createdAt: ts(20) },
+   179→    ],
+   180→    's1': [
+   181→      { id: nextId(), senderId: 's1', receiverId: uid, content: 'Hey! Are you coming to the study group today?', type: 'text', createdAt: ts(120) },
+   182→      { id: nextId(), senderId: uid, receiverId: 's1', content: 'Yes! Which topic are we covering?', type: 'text', createdAt: ts(115) },
+   183→      { id: nextId(), senderId: 's1', receiverId: uid, content: 'Thermodynamics. I found some great notes online.', type: 'text', createdAt: ts(110) },
+   184→      { id: nextId(), senderId: uid, receiverId: 's1', content: 'Perfect, that is exactly what I need help with.', type: 'text', createdAt: ts(105) },
+   185→      { id: nextId(), senderId: 's1', receiverId: uid, content: 'See you at the library at 5 PM then! 📚', type: 'text', createdAt: ts(100) },
+   186→    ],
+   187→    's2': [
+   188→      { id: nextId(), senderId: 's2', receiverId: uid, content: 'Bhai, did you get the maths homework?', type: 'text', createdAt: ts(300) },
+   189→      { id: nextId(), senderId: uid, receiverId: 's2', content: 'Yeah, problem set 7. It is tough!', type: 'text', createdAt: ts(290) },
+   190→      { id: nextId(), senderId: 's2', receiverId: uid, content: 'Can you share your solution for Q3?', type: 'text', createdAt: ts(280) },
+   191→      { id: nextId(), senderId: uid, receiverId: 's2', content: 'Sure, I will send it tonight.', type: 'text', createdAt: ts(270) },
+   192→      { id: nextId(), senderId: 's2', receiverId: uid, content: 'Thanks dude! Also check this meme about exams 😂', type: 'text', createdAt: ts(15) },
+   193→      { id: nextId(), senderId: 's2', receiverId: uid, content: 'exam_meme.jpg', type: 'image', fileName: 'exam_meme.jpg', fileUrl: '#', createdAt: ts(14) },
+   194→    ],
+   195→    's3': [
+   196→      { id: nextId(), senderId: uid, receiverId: 's3', content: 'Ananya, did you understand the biology lecture today?', type: 'text', createdAt: ts(200) },
+   197→      { id: nextId(), senderId: 's3', receiverId: uid, content: 'The genetics part was confusing, but I made notes.', type: 'text', createdAt: ts(190) },
+   198→      { id: nextId(), senderId: uid, receiverId: 's3', content: 'Can you share them?', type: 'text', createdAt: ts(185) },
+   199→      { id: nextId(), senderId: 's3', receiverId: uid, content: 'Of course! I will send after dinner.', type: 'text', createdAt: ts(180) },
+   200→    ],
+   201→    // Teacher conversations
+   202→    's10': [
+   203→      { id: nextId(), senderId: 's10', receiverId: uid, content: 'Sir, I have a doubt in the integration technique you taught today.', type: 'text', createdAt: ts(60) },
+   204→      { id: nextId(), senderId: uid, receiverId: 's10', content: 'Sure Aarav, which part exactly?', type: 'text', createdAt: ts(55) },
+   205→      { id: nextId(), senderId: 's10', receiverId: uid, content: 'The substitution method for definite integrals.', type: 'text', createdAt: ts(50) },
+   206→      { id: nextId(), senderId: uid, receiverId: 's10', content: 'I will cover it again in tomorrow\'s revision class. Come prepared with your notebook.', type: 'text', createdAt: ts(40) },
+   207→      { id: nextId(), senderId: 's10', receiverId: uid, content: 'Thank you sir! I will be there.', type: 'text', createdAt: ts(35) },
+   208→    ],
+   209→    's11': [
+   210→      { id: nextId(), senderId: uid, receiverId: 's11', content: 'Neha, your project submission is incomplete. Please submit by Friday.', type: 'text', createdAt: ts(4320) },
+   211→      { id: nextId(), senderId: 's11', receiverId: uid, content: 'Sorry sir, I was unwell. I will submit tomorrow.', type: 'text', createdAt: ts(4200) },
+   212→      { id: nextId(), senderId: uid, receiverId: 's11', content: 'Make sure it is complete. Check the guidelines I shared earlier.', type: 'text', createdAt: ts(4150) },
+   213→    ],
+   214→    's12': [
+   215→      { id: nextId(), senderId: 's12', receiverId: uid, content: 'Sir, I completed the extra credit assignment!', type: 'text', createdAt: ts(120) },
+   216→      { id: nextId(), senderId: uid, receiverId: 's12', content: 'Great Arjun! Submit it through the portal.', type: 'text', createdAt: ts(110) },
+   217→      { id: nextId(), senderId: 's12', receiverId: uid, content: 'Already done. Also, here is the project file.', type: 'text', createdAt: ts(100) },
+   218→      { id: nextId(), senderId: 's12', receiverId: uid, content: 'ExtraCredit_Project.pdf', type: 'pdf', fileName: 'ExtraCredit_Project.pdf', fileUrl: '#', createdAt: ts(98) },
+   219→      { id: nextId(), senderId: uid, receiverId: 's12', content: 'Received. I will review it this week.', type: 'text', createdAt: ts(90) },
+   220→      { id: nextId(), senderId: 's12', receiverId: uid, content: 'Thank you sir! Looking forward to your feedback.', type: 'text', createdAt: ts(10) },
+   221→    ],
+   222→    't10': [
+   223→      { id: nextId(), senderId: 't10', receiverId: uid, content: 'Vikram, the science fair schedule needs to be finalized.', type: 'text', createdAt: ts(180) },
+   224→      { id: nextId(), senderId: uid, receiverId: 't10', content: 'I agree. Can we meet after lunch to discuss?', type: 'text', createdAt: ts(170) },
+   225→      { id: nextId(), senderId: 't10', receiverId: uid, content: 'Sure, I will bring the proposal document.', type: 'text', createdAt: ts(160) },
+   226→      { id: nextId(), senderId: uid, receiverId: 't10', content: 'Perfect. Let us also decide on the judging criteria.', type: 'text', createdAt: ts(150) },
+   227→    ],
+   228→    'p1': [
+   229→      { id: nextId(), senderId: 'p1', receiverId: uid, content: 'Sir, how is Aarav performing in mathematics?', type: 'text', createdAt: ts(1440) },
+   230→      { id: nextId(), senderId: uid, receiverId: 'p1', content: 'He is doing well, but needs to focus more on calculus fundamentals.', type: 'text', createdAt: ts(1400) },
+   231→      { id: nextId(), senderId: 'p1', receiverId: uid, content: 'I will make sure he practices at home. Thank you for the feedback.', type: 'text', createdAt: ts(1380) },
+   232→    ],
+   233→    'p2': [
+   234→      { id: nextId(), senderId: uid, receiverId: 'p2', content: 'Mr. Verma, parent-teacher meeting is scheduled for next Saturday.', type: 'text', createdAt: ts(300) },
+   235→      { id: nextId(), senderId: 'p2', receiverId: uid, content: 'Thank you for informing. I will attend.', type: 'text', createdAt: ts(280) },
+   236→      { id: nextId(), senderId: uid, receiverId: 'p2', content: 'Here is the meeting agenda.', type: 'text', createdAt: ts(250) },
+   237→      { id: nextId(), senderId: uid, receiverId: 'p2', content: 'PTM_Agenda.pdf', type: 'pdf', fileName: 'PTM_Agenda.pdf', fileUrl: '#', createdAt: ts(248) },
+   238→    ],
+   239→    // Parent conversations
+   240→    't20': [
+   241→      { id: nextId(), senderId: uid, receiverId: 't20', content: 'Dr. Singh, I wanted to discuss my son\'s progress in mathematics.', type: 'text', createdAt: ts(200) },
+   242→      { id: nextId(), senderId: 't20', receiverId: uid, content: 'Of course Mr. Sharma. He is improving but needs more practice on integration.', type: 'text', createdAt: ts(180) },
+   243→      { id: nextId(), senderId: uid, receiverId: 't20', content: 'I will ensure he gets extra coaching at home.', type: 'text', createdAt: ts(170) },
+   244→      { id: nextId(), senderId: 't20', receiverId: uid, content: 'Here are some recommended practice books.', type: 'text', createdAt: ts(20) },
+   245→      { id: nextId(), senderId: 't20', receiverId: uid, content: 'Recommended_Books.pdf', type: 'pdf', fileName: 'Recommended_Books.pdf', fileUrl: '#', createdAt: ts(18) },
+   246→    ],
+   247→    't21': [
+   248→      { id: nextId(), senderId: uid, receiverId: 't21', content: 'Mrs. Joshi, my daughter mentioned the chemistry lab is exciting.', type: 'text', createdAt: ts(4320) },
+   249→      { id: nextId(), senderId: 't21', receiverId: uid, content: 'Yes! The students are really enjoying the practical sessions.', type: 'text', createdAt: ts(4200) },
+   250→      { id: nextId(), senderId: uid, receiverId: 't21', content: 'That is wonderful to hear. Thank you for your efforts.', type: 'text', createdAt: ts(4100) },
+   251→    ],
+   252→    'p10': [
+   253→      { id: nextId(), senderId: 'p10', receiverId: uid, content: 'Suresh ji, are you attending the annual day function?', type: 'text', createdAt: ts(1440) },
+   254→      { id: nextId(), senderId: uid, receiverId: 'p10', content: 'Yes Rajesh, we should go. Our kids are performing.', type: 'text', createdAt: ts(1400) },
+   255→      { id: nextId(), senderId: 'p10', receiverId: uid, content: 'Exactly! My daughter has a dance performance.', type: 'text', createdAt: ts(1380) },
+   256→    ],
+   257→    'p11': [
+   258→      { id: nextId(), senderId: 'p11', receiverId: uid, content: 'Sharma ji, have you paid the school fees for this quarter?', type: 'text', createdAt: ts(300) },
+   259→      { id: nextId(), senderId: uid, receiverId: 'p11', content: 'Not yet, I will do it this week.', type: 'text', createdAt: ts(280) },
+   260→      { id: nextId(), senderId: 'p11', receiverId: uid, content: 'The deadline is Friday. Don\'t forget!', type: 'text', createdAt: ts(260) },
+   261→      { id: nextId(), senderId: 'p11', receiverId: uid, content: 'Also, here is the fee structure for reference.', type: 'text', createdAt: ts(10) },
+   262→      { id: nextId(), senderId: 'p11', receiverId: uid, content: 'Fee_Structure_Q4.pdf', type: 'pdf', fileName: 'Fee_Structure_Q4.pdf', fileUrl: '#', createdAt: ts(8) },
+   263→    ],
+   264→    // Institute conversations
+   265→    't30': [
+   266→      { id: nextId(), senderId: 't30', receiverId: uid, content: 'The new curriculum proposal is ready for review.', type: 'text', createdAt: ts(120) },
+   267→      { id: nextId(), senderId: uid, receiverId: 't30', content: 'Great, please share it by end of day.', type: 'text', createdAt: ts(110) },
+   268→      { id: nextId(), senderId: 't30', receiverId: uid, content: 'Curriculum_2025_Proposal.pdf', type: 'pdf', fileName: 'Curriculum_2025_Proposal.pdf', fileUrl: '#', createdAt: ts(105) },
+   269→      { id: nextId(), senderId: uid, receiverId: 't30', content: 'Received. I will review and get back to you.', type: 'text', createdAt: ts(90) },
+   270→      { id: nextId(), senderId: 't30', receiverId: uid, content: 'Also, we need to discuss the lab equipment budget.', type: 'text', createdAt: ts(15) },
+   271→      { id: nextId(), senderId: 't30', receiverId: uid, content: 'Lab_Equipment_Photos.png', type: 'image', fileName: 'Lab_Equipment_Photos.png', fileUrl: '#', createdAt: ts(12) },
+   272→    ],
+   273→    't31': [
+   274→      { id: nextId(), senderId: uid, receiverId: 't31', content: 'Prof. Iyer, the physics department needs more teaching assistants.', type: 'text', createdAt: ts(4320) },
+   275→      { id: nextId(), senderId: 't31', receiverId: uid, content: 'I agree. I have shortlisted 3 candidates from the post-grad program.', type: 'text', createdAt: ts(4200) },
+   276→      { id: nextId(), senderId: uid, receiverId: 't31', content: 'Please send me their profiles by Monday.', type: 'text', createdAt: ts(4100) },
+   277→    ],
+   278→    'p20': [
+   279→      { id: nextId(), senderId: 'p20', receiverId: uid, content: 'I have concerns about the school bus route changes.', type: 'text', createdAt: ts(300) },
+   280→      { id: nextId(), senderId: uid, receiverId: 'p20', content: 'We are reviewing the routes. Can you share specific issues?', type: 'text', createdAt: ts(280) },
+   281→      { id: nextId(), senderId: 'p20', receiverId: uid, content: 'The new route adds 30 minutes to the commute. Our area is not covered well.', type: 'text', createdAt: ts(260) },
+   282→      { id: nextId(), senderId: uid, receiverId: 'p20', content: 'I understand. We will add a stop near your locality. Details soon.', type: 'text', createdAt: ts(240) },
+   283→    ],
+   284→    'p21': [
+   285→      { id: nextId(), senderId: uid, receiverId: 'p21', content: 'Mrs. Agarwal, the fee payment deadline has been extended to next Friday.', type: 'text', createdAt: ts(1440) },
+   286→      { id: nextId(), senderId: 'p21', receiverId: uid, content: 'Thank you for the extension. I will pay this week.', type: 'text', createdAt: ts(1400) },
+   287→    ],
+   288→  }
+   289→
+   290→  return conversationData[contactId] || [
+   291→    { id: nextId(), senderId: contactId, receiverId: uid, content: 'Hello! How can I help you?', type: 'text', createdAt: ts(60) },
+   292→    { id: nextId(), senderId: uid, receiverId: contactId, content: 'Hi! I just wanted to connect.', type: 'text', createdAt: ts(55) },
+   293→    { id: nextId(), senderId: contactId, receiverId: uid, content: 'Great, feel free to reach out anytime!', type: 'text', createdAt: ts(50) },
+   294→  ]
+   295→}
+   296→
+   297→/* ── Connection Status ──────────────────────────────────────── */
+   298→
+   299→type ConnStatus = 'connected' | 'connecting' | 'offline'
+   300→
+   301→/* ── Main Component ─────────────────────────────────────────── */
+   302→
+   303→export function ChatPanel({ userId: propUserId }: ChatPanelProps) {
+   304→  const { currentUser } = useAppStore()
+   305→  const { toast } = useToast()
+   306→
+   307→  const currentUserId = propUserId || currentUser?.id || 'student-1'
+   308→  const role = currentUser?.role || 'student'
+   309→
+   310→  // Compute mock data once (stable across renders)
+   311→  const mockData = useMemo(() => {
+   312→    const mockContacts = buildMockContacts(role, currentUserId)
+   313→    const mockMap: Record<string, ChatMessage[]> = {}
+   314→    for (const c of mockContacts) {
+   315→      const msgs = buildMockMessages(role, currentUserId, c.user.id)
+   316→      mockMap[c.user.id] = msgs
+   317→      if (msgs.length > 0) {
+   318→        c.lastMessage = msgs[msgs.length - 1]
+   319→      }
+   320→    }
+   321→    return { contacts: mockContacts, messagesMap: mockMap }
+   322→  }, [role, currentUserId])
+   323→
+   324→  // Core state
+   325→  const socketRef = useRef<Socket | null>(null)
+   326→  const [connStatus, setConnStatus] = useState<ConnStatus>('offline')
+   327→  const [contacts, setContacts] = useState<ContactInfo[]>(() => mockData.contacts)
+   328→  const [selectedContactId, setSelectedContactId] = useState<string | null>(null)
+   329→  const [messagesMap, setMessagesMap] = useState<Record<string, ChatMessage[]>>(() => mockData.messagesMap)
+   330→  const [messageInput, setMessageInput] = useState('')
+   331→  const [isTyping, setIsTyping] = useState(false)
+   332→  const [searchQuery, setSearchQuery] = useState('')
+   333→  const [showContacts, setShowContacts] = useState(true)
+   334→  const [showInfoPanel, setShowInfoPanel] = useState(false)
+   335→
+   336→  const messagesEndRef = useRef<HTMLDivElement>(null)
+   337→  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+   338→  const typingSimRef = useRef<NodeJS.Timeout | null>(null)
+   339→  const fileInputRef = useRef<HTMLInputElement>(null)
+   340→
+   341→  const messages = selectedContactId ? (messagesMap[selectedContactId] || []) : []
+   342→  const selectedContact = contacts.find(c => c.user.id === selectedContactId)
+   343→
+   344→  // Socket.io connection (graceful fallback)
+   345→  useEffect(() => {
+   346→    if (!currentUserId) return
+   347→
+   348→    const newSocket = io('/?XTransformPort=3003', {
+   349→      transports: ['polling', 'websocket'],
+   350→      reconnection: true,
+   351→      reconnectionAttempts: 3,
+   352→      reconnectionDelay: 2000,
+   353→      timeout: 5000,
+   354→    })
+   355→
+   356→    newSocket.on('connect', () => {
+   357→      setConnStatus('connected')
+   358→      newSocket.emit('authenticate', { userId: currentUserId })
+   359→    })
+   360→
+   361→    newSocket.on('disconnect', () => {
+   362→      setConnStatus('offline')
+   363→    })
+   364→
+   365→    newSocket.on('connect_error', () => {
+   366→      setConnStatus('offline')
+   367→    })
+   368→
+   369→    newSocket.on('receive-message', (msg: ChatMessage) => {
+   370→      if (msg.senderId === selectedContactId || msg.receiverId === selectedContactId) {
+   371→        setMessagesMap(prev => {
+   372→          const existing = prev[msg.senderId === currentUserId ? msg.receiverId : msg.senderId] || []
+   373→          if (existing.some(m => m.id === msg.id)) return prev
+   374→          return { ...prev, [msg.senderId === currentUserId ? msg.receiverId : msg.senderId]: [...existing, msg] }
+   375→        })
+   376→      }
+   377→      // Update contacts
+   378→      const otherId = msg.senderId === currentUserId ? msg.receiverId : msg.senderId
+   379→      setContacts(prev => prev.map(c =>
+   380→        c.user.id === otherId ? { ...c, lastMessage: msg } : c
+   381→      ))
+   382→    })
+   383→
+   384→    newSocket.on('user-typing', (data: { userId: string }) => {
+   385→      if (data.userId === selectedContactId) setIsTyping(true)
+   386→    })
+   387→
+   388→    newSocket.on('user-stop-typing', (data: { userId: string }) => {
+   389→      if (data.userId === selectedContactId) setIsTyping(false)
+   390→    })
+   391→
+   392→    newSocket.on('user-online', (data: { userId: string }) => {
+   393→      setContacts(prev => prev.map(c => c.user.id === data.userId ? { ...c, isOnline: true } : c))
+   394→    })
+   395→
+   396→    newSocket.on('user-offline', (data: { userId: string }) => {
+   397→      setContacts(prev => prev.map(c => c.user.id === data.userId ? { ...c, isOnline: false } : c))
+   398→    })
+   399→
+   400→    socketRef.current = newSocket
+   401→    return () => { newSocket.disconnect(); socketRef.current = null }
+   402→  }, [currentUserId])
+   403→
+   404→  // Auto scroll
+   405→  useEffect(() => {
+   406→    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+   407→  }, [messages])
+   408→
+   409→  // Select contact
+   410→  const handleSelectContact = useCallback((contactId: string) => {
+   411→    setSelectedContactId(contactId)
+   412→    setShowContacts(false)
+   413→    setShowInfoPanel(false)
+   414→    setContacts(prev => prev.map(c => c.user.id === contactId ? { ...c, unreadCount: 0 } : c))
+   415→    if (socketRef.current) {
+   416→      socketRef.current.emit('mark-read', { senderId: contactId, receiverId: currentUserId })
+   417→    }
+   418→  }, [currentUserId])
+   419→
+   420→  // Send message
+   421→  const handleSend = useCallback(() => {
+   422→    if (!messageInput.trim() || !selectedContactId || !currentUserId) return
+   423→    const content = messageInput.trim()
+   424→    setMessageInput('')
+   425→
+   426→    const newMsg: ChatMessage = {
+   427→      id: `local-${Date.now()}`,
+   428→      senderId: currentUserId,
+   429→      receiverId: selectedContactId,
+   430→      content,
+   431→      type: 'text',
+   432→      createdAt: new Date().toISOString(),
+   433→    }
+   434→
+   435→    setMessagesMap(prev => ({
+   436→      ...prev,
+   437→      [selectedContactId]: [...(prev[selectedContactId] || []), newMsg],
+   438→    }))
+   439→    setContacts(prev => prev.map(c =>
+   440→      c.user.id === selectedContactId ? { ...c, lastMessage: newMsg } : c
+   441→    ))
+   442→
+   443→    // Try socket.io
+   444→    if (socketRef.current && connStatus === 'connected') {
+   445→      const roomId = [currentUserId, selectedContactId].sort().join('-')
+   446→      socketRef.current.emit('send-message', { roomId, message: newMsg })
+   447→      socketRef.current.emit('stop-typing', { receiverId: selectedContactId, senderId: currentUserId })
+   448→    }
+   449→
+   450→    // Simulate typing reply from mock contact
+   451→    if (typingSimRef.current) clearTimeout(typingSimRef.current)
+   452→    typingSimRef.current = setTimeout(() => {
+   453→      setIsTyping(true)
+   454→      const replyDelay = 2000 + Math.random() * 3000
+   455→      setTimeout(() => {
+   456→        setIsTyping(false)
+   457→        const replies = [
+   458→          'Got it, thanks!', 'Sure, I will check.', 'That sounds good!',
+   459→          'Let me get back to you on this.', 'Noted! 👍', 'I will look into it.',
+   460→          'Great, thanks for letting me know.', 'Okay, will do!',
+   461→        ]
+   462→        const reply: ChatMessage = {
+   463→          id: `reply-${Date.now()}`,
+   464→          senderId: selectedContactId,
+   465→          receiverId: currentUserId,
+   466→          content: replies[Math.floor(Math.random() * replies.length)],
+   467→          type: 'text',
+   468→          createdAt: new Date().toISOString(),
+   469→        }
+   470→        setMessagesMap(prev => ({
+   471→          ...prev,
+   472→          [selectedContactId]: [...(prev[selectedContactId] || []), reply],
+   473→        }))
+   474→        setContacts(prev => prev.map(c =>
+   475→          c.user.id === selectedContactId ? { ...c, lastMessage: reply } : c
+   476→        ))
+   477→      }, replyDelay)
+   478→    }, 1000)
+   479→  }, [messageInput, selectedContactId, currentUserId, connStatus])
+   480→
+   481→  // Handle input change + typing
+   482→  const handleInputChange = useCallback((value: string) => {
+   483→    setMessageInput(value)
+   484→    if (!socketRef.current || !selectedContactId || !currentUserId || connStatus !== 'connected') return
+   485→    socketRef.current.emit('typing', { receiverId: selectedContactId, senderId: currentUserId })
+   486→    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
+   487→    typingTimeoutRef.current = setTimeout(() => {
+   488→      socketRef.current?.emit('stop-typing', { receiverId: selectedContactId, senderId: currentUserId })
+   489→    }, 2000)
+   490→  }, [selectedContactId, currentUserId, connStatus])
+   491→
+   492→  // File attachment
+   493→  const handleFileAttach = useCallback(() => {
+   494→    fileInputRef.current?.click()
+   495→  }, [])
+   496→
+   497→  const handleFileSelected = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+   498→    const file = e.target.files?.[0]
+   499→    if (!file || !selectedContactId) return
+   500→    const isImage = file.type.startsWith('image/')
+   501→    const isPdf = file.type === 'application/pdf'
+   502→    const fileMsg: ChatMessage = {
+   503→      id: `file-${Date.now()}`,
+   504→      senderId: currentUserId,
+   505→      receiverId: selectedContactId,
+   506→      content: isPdf ? `📄 ${file.name}` : isImage ? `🖼️ ${file.name}` : `📎 ${file.name}`,
+   507→      type: isImage ? 'image' : isPdf ? 'pdf' : 'file',
+   508→      fileName: file.name,
+   509→      fileUrl: '#',
+   510→      createdAt: new Date().toISOString(),
+   511→    }
+   512→    setMessagesMap(prev => ({
+   513→      ...prev,
+   514→      [selectedContactId]: [...(prev[selectedContactId] || []), fileMsg],
+   515→    }))
+   516→    setContacts(prev => prev.map(c =>
+   517→      c.user.id === selectedContactId ? { ...c, lastMessage: fileMsg } : c
+   518→    ))
+   519→    toast({ title: 'File attached', description: `${file.name} sent successfully` })
+   520→    if (fileInputRef.current) fileInputRef.current.value = ''
+   521→  }, [selectedContactId, currentUserId, toast])
+   522→
+   523→  // Filter contacts
+   524→  const filteredContacts = contacts.filter(c =>
+   525→    c.user.name.toLowerCase().includes(searchQuery.toLowerCase())
+   526→  )
+   527→
+   528→  // Total unread
+   529→  const totalUnread = contacts.reduce((sum, c) => sum + c.unreadCount, 0)
+   530→
+   531→  // Render message
+   532→  const renderMessage = (msg: ChatMessage) => {
+   533→    const isSent = msg.senderId === currentUserId
+   534→
+   535→    if (msg.type === 'image') {
+   536→      return (
+   537→        <div className={`flex ${isSent ? 'justify-end' : 'justify-start'}`}>
+   538→          <div className={`max-w-[75%] rounded-2xl px-3 py-2.5 ${isSent ? 'bg-emerald-600 text-white rounded-br-md' : 'bg-slate-100 text-slate-900 rounded-bl-md'}`}>
+   539→            <div className="flex items-center gap-2 rounded-lg bg-white/10 px-2 py-1.5 mb-1">
+   540→              <ImageIcon className="h-4 w-4 flex-shrink-0" />
+   541→              <span className="text-sm truncate">{msg.fileName || 'Image'}</span>
+   542→            </div>
+   543→            {msg.content && !msg.fileName?.startsWith('🖼️') && <p className="text-sm">{msg.content}</p>}
+   544→            <p className={`text-[10px] mt-1 ${isSent ? 'text-emerald-200' : 'text-slate-400'}`}>{msgTime(msg.createdAt)}</p>
+   545→          </div>
+   546→        </div>
+   547→      )
+   548→    }
+   549→
+   550→    if (msg.type === 'pdf' || msg.type === 'file') {
+   551→      return (
+   552→        <div className={`flex ${isSent ? 'justify-end' : 'justify-start'}`}>
+   553→          <div className={`max-w-[75%] rounded-2xl px-3 py-2.5 ${isSent ? 'bg-emerald-600 text-white rounded-br-md' : 'bg-slate-100 text-slate-900 rounded-bl-md'}`}>
+   554→            <div className="flex items-center gap-2 rounded-lg bg-white/10 px-2 py-1.5 mb-1">
+   555→              <FileText className="h-4 w-4 flex-shrink-0" />
+   556→              <span className="text-sm underline truncate">{msg.fileName || msg.content}</span>
+   557→            </div>
+   558→            {msg.content && msg.content !== msg.fileName && !msg.fileName?.startsWith('📄') && !msg.fileName?.startsWith('📎') && <p className="text-sm">{msg.content}</p>}
+   559→            <p className={`text-[10px] mt-1 ${isSent ? 'text-emerald-200' : 'text-slate-400'}`}>{msgTime(msg.createdAt)}</p>
+   560→          </div>
+   561→        </div>
+   562→      )
+   563→    }
+   564→
+   565→    return (
+   566→      <div className={`flex ${isSent ? 'justify-end' : 'justify-start'}`}>
+   567→        <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 ${isSent ? 'bg-emerald-600 text-white rounded-br-md' : 'bg-slate-100 text-slate-900 rounded-bl-md'}`}>
+   568→          <p className="text-sm whitespace-pre-wrap break-words">{msg.content}</p>
+   569→          <p className={`text-[10px] mt-1 ${isSent ? 'text-emerald-200' : 'text-slate-400'}`}>{msgTime(msg.createdAt)}</p>
+   570→        </div>
+   571→      </div>
+   572→    )
+   573→  }
+   574→
+   575→  return (
+   576→    <Card className="flex h-[calc(100vh-10rem)] min-h-[400px] overflow-hidden border-slate-200 shadow-sm">
+   577→      {/* ── Contacts Panel ── */}
+   578→      <div className={`flex flex-col border-r border-slate-200 bg-white ${showContacts ? 'w-full md:w-80' : 'hidden md:flex md:w-80'}`}>
+   579→        {/* Header */}
+   580→        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+   581→          <div className="flex items-center gap-2">
+   582→            <h3 className="text-base font-semibold text-slate-900">Messages</h3>
+   583→            {totalUnread > 0 && (
+   584→              <Badge className="h-5 min-w-5 px-1.5 bg-emerald-600 text-white text-[10px] border-0">{totalUnread}</Badge>
+   585→            )}
+   586→          </div>
+   587→          <div className="flex items-center gap-2">
+   588→            {/* Connection indicator */}
+   589→            <div className="flex items-center gap-1.5" title={`Chat: ${connStatus}`}>
+   590→              <Circle className={`h-2.5 w-2.5 stroke-0 ${
+   591→                connStatus === 'connected' ? 'fill-emerald-500' :
+   592→                connStatus === 'connecting' ? 'fill-amber-400' : 'fill-slate-300'
+   593→              }`} />
+   594→              <span className="text-[10px] text-slate-400 hidden sm:inline">{connStatus}</span>
+   595→            </div>
+   596→            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500">
+   597→              <MoreVertical className="h-4 w-4" />
+   598→            </Button>
+   599→          </div>
+   600→        </div>
+   601→
+   602→        {/* Search */}
+   603→        <div className="px-3 py-2">
+   604→          <div className="relative">
+   605→            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+   606→            <Input
+   607→              placeholder="Search conversations..."
+   608→              value={searchQuery}
+   609→              onChange={e => setSearchQuery(e.target.value)}
+   610→              className="pl-8 h-8 text-sm bg-slate-50 border-slate-200"
+   611→            />
+   612→          </div>
+   613→        </div>
+   614→
+   615→        {/* Contacts list */}
+   616→        <ScrollArea className="flex-1">
+   617→          {filteredContacts.length === 0 ? (
+   618→            <div className="flex flex-col items-center justify-center py-12 px-4">
+   619→              <MessageSquare className="h-8 w-8 text-slate-300 mb-2" />
+   620→              <p className="text-sm text-slate-500">No conversations found</p>
+   621→            </div>
+   622→          ) : (
+   623→            <div className="py-1">
+   624→              {filteredContacts.map((contact, idx) => (
+   625→                <button
+   626→                  key={contact.user.id}
+   627→                  onClick={() => handleSelectContact(contact.user.id)}
+   628→                  className={`flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-slate-50 ${
+   629→                    selectedContactId === contact.user.id ? 'bg-emerald-50 hover:bg-emerald-50' : ''
+   630→                  }`}
+   631→                >
+   632→                  <div className="relative flex-shrink-0">
+   633→                    <Avatar className="h-10 w-10">
+   634→                      <AvatarFallback className={`${AVATAR_COLORS[idx % AVATAR_COLORS.length]} text-xs font-semibold`}>
+   635→                        {getInitials(contact.user.name)}
+   636→                      </AvatarFallback>
+   637→                    </Avatar>
+   638→                    {contact.isOnline && (
+   639→                      <Circle className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 fill-emerald-500 text-white stroke-2" />
+   640→                    )}
+   641→                  </div>
+   642→                  <div className="flex-1 min-w-0">
+   643→                    <div className="flex items-center justify-between">
+   644→                      <span className="text-sm font-medium text-slate-900 truncate">{contact.user.name}</span>
+   645→                      {contact.lastMessage && (
+   646→                        <span className="text-[10px] text-slate-400 flex-shrink-0 ml-2">
+   647→                          {smartTime(contact.lastMessage.createdAt)}
+   648→                        </span>
+   649→                      )}
+   650→                    </div>
+   651→                    <div className="flex items-center justify-between mt-0.5">
+   652→                      {contact.lastMessage ? (
+   653→                        <p className="text-xs text-slate-500 truncate pr-2">
+   654→                          {contact.lastMessage.senderId === currentUserId ? 'You: ' : ''}
+   655→                          {contact.lastMessage.type !== 'text' ? `📎 ${contact.lastMessage.fileName || contact.lastMessage.content}` : contact.lastMessage.content}
+   656→                        </p>
+   657→                      ) : (
+   658→                        <p className="text-xs text-slate-400 italic">No messages</p>
+   659→                      )}
+   660→                      {contact.unreadCount > 0 && (
+   661→                        <Badge className="flex-shrink-0 h-5 min-w-5 px-1.5 bg-emerald-600 text-white text-[10px] border-0 justify-center">
+   662→                          {contact.unreadCount}
+   663→                        </Badge>
+   664→                      )}
+   665→                    </div>
+   666→                  </div>
+   667→                </button>
+   668→              ))}
+   669→            </div>
+   670→          )}
+   671→        </ScrollArea>
+   672→      </div>
+   673→
+   674→      {/* ── Chat Area ── */}
+   675→      <div className={`flex flex-1 flex-col bg-white ${!showContacts ? 'w-full md:flex' : 'hidden md:flex'}`}>
+   676→        {selectedContact ? (
+   677→          <>
+   678→            {/* Chat header */}
+   679→            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+   680→              <div className="flex items-center gap-3">
+   681→                <Button variant="ghost" size="icon" className="md:hidden h-8 w-8 text-slate-600" onClick={() => setShowContacts(true)}>
+   682→                  <ArrowLeft className="h-4 w-4" />
+   683→                </Button>
+   684→                <Avatar className="h-9 w-9">
+   685→                  <AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs font-semibold">
+   686→                    {getInitials(selectedContact.user.name)}
+   687→                  </AvatarFallback>
+   688→                </Avatar>
+   689→                <div>
+   690→                  <p className="text-sm font-medium text-slate-900">{selectedContact.user.name}</p>
+   691→                  <p className="text-[11px] text-slate-500">
+   692→                    {isTyping ? (
+   693→                      <span className="text-emerald-600 font-medium">typing...</span>
+   694→                    ) : selectedContact.isOnline ? (
+   695→                      <span className="flex items-center gap-1">
+   696→                        <Circle className="h-2 w-2 fill-emerald-500 text-emerald-500" /> Online
+   697→                      </span>
+   698→                    ) : 'Offline'}
+   699→                  </p>
+   700→                </div>
+   701→              </div>
+   702→              <div className="flex items-center gap-1">
+   703→                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500" title="Voice call"><Phone className="h-4 w-4" /></Button>
+   704→                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500" title="Video call"><Video className="h-4 w-4" /></Button>
+   705→                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500" onClick={() => setShowInfoPanel(!showInfoPanel)} title="Contact info"><MoreVertical className="h-4 w-4" /></Button>
+   706→              </div>
+   707→            </div>
+   708→
+   709→            {/* Messages */}
+   710→            <ScrollArea className="flex-1 px-4 py-3">
+   711→              <div className="flex flex-col gap-3">
+   712→                {messages.length === 0 && (
+   713→                  <div className="flex flex-col items-center justify-center py-12">
+   714→                    <MessageSquare className="h-10 w-10 text-slate-300 mb-2" />
+   715→                    <p className="text-sm text-slate-500">No messages yet</p>
+   716→                    <p className="text-xs text-slate-400 mt-1">Send a message to start the conversation</p>
+   717→                  </div>
+   718→                )}
+   719→                {messages.map(msg => (
+   720→                  <div key={msg.id}>{renderMessage(msg)}</div>
+   721→                ))}
+   722→                {isTyping && (
+   723→                  <div className="flex justify-start">
+   724→                    <div className="bg-slate-100 text-slate-600 rounded-2xl rounded-bl-md px-4 py-3">
+   725→                      <div className="flex gap-1">
+   726→                        <span className="h-2 w-2 rounded-full bg-slate-400 animate-bounce [animation-delay:0ms]" />
+   727→                        <span className="h-2 w-2 rounded-full bg-slate-400 animate-bounce [animation-delay:150ms]" />
+   728→                        <span className="h-2 w-2 rounded-full bg-slate-400 animate-bounce [animation-delay:300ms]" />
+   729→                      </div>
+   730→                    </div>
+   731→                  </div>
+   732→                )}
+   733→                <div ref={messagesEndRef} />
+   734→              </div>
+   735→            </ScrollArea>
+   736→
+   737→            {/* Input */}
+   738→            <div className="border-t border-slate-200 px-4 py-3">
+   739→              <div className="flex items-center gap-2">
+   740→                <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileSelected} accept="image/*,.pdf,.doc,.docx,.txt" />
+   741→                <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-emerald-600 flex-shrink-0" onClick={handleFileAttach} title="Attach file">
+   742→                  <Paperclip className="h-4 w-4" />
+   743→                </Button>
+   744→                <div className="flex-1 relative">
+   745→                  <Input
+   746→                    placeholder="Type a message..."
+   747→                    value={messageInput}
+   748→                    onChange={e => handleInputChange(e.target.value)}
+   749→                    onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
+   750→                    className="h-9 text-sm bg-slate-50 border-slate-200 pr-10 focus-visible:ring-emerald-500/30 focus-visible:border-emerald-400"
+   751→                  />
+   752→                  <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-slate-400 hover:text-amber-500" title="Emoji">
+   753→                    <Smile className="h-4 w-4" />
+   754→                  </Button>
+   755→                </div>
+   756→                <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:text-slate-600 flex-shrink-0" title="Voice message">
+   757→                  <Mic className="h-4 w-4" />
+   758→                </Button>
+   759→                <Button
+   760→                  size="icon"
+   761→                  className="h-9 w-9 bg-emerald-600 hover:bg-emerald-700 text-white flex-shrink-0"
+   762→                  onClick={handleSend}
+   763→                  disabled={!messageInput.trim()}
+   764→                >
+   765→                  <Send className="h-4 w-4" />
+   766→                </Button>
+   767→              </div>
+   768→            </div>
+   769→          </>
+   770→        ) : (
+   771→          <div className="flex flex-1 items-center justify-center bg-slate-50/50">
+   772→            <div className="text-center px-4">
+   773→              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
+   774→                <MessageSquare className="h-8 w-8 text-emerald-600" />
+   775→              </div>
+   776→              <h3 className="text-lg font-semibold text-slate-900">Select a conversation</h3>
+   777→              <p className="mt-1 text-sm text-slate-500 max-w-xs">Choose a contact from the list to start chatting</p>
+   778→            </div>
+   779→          </div>
+   780→        )}
+   781→      </div>
+   782→
+   783→      {/* ── Info Panel ── */}
+   784→      {showInfoPanel && selectedContact && (
+   785→        <div className={`border-l border-slate-200 bg-white overflow-y-auto ${showInfoPanel ? 'w-full md:w-72' : 'hidden'}`}>
+   786→          <div className="p-4">
+   787→            <div className="flex items-center justify-between mb-4">
+   788→              <h4 className="text-sm font-semibold text-slate-900">Contact Info</h4>
+   789→              <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400" onClick={() => setShowInfoPanel(false)}>✕</Button>
+   790→            </div>
+   791→
+   792→            <div className="flex flex-col items-center mb-6">
+   793→              <Avatar className="h-16 w-16 mb-3">
+   794→                <AvatarFallback className="bg-emerald-100 text-emerald-700 text-lg font-semibold">
+   795→                  {getInitials(selectedContact.user.name)}
+   796→                </AvatarFallback>
+   797→              </Avatar>
+   798→              <h3 className="text-sm font-semibold text-slate-900">{selectedContact.user.name}</h3>
+   799→              <p className="text-xs text-slate-500 mt-0.5">{selectedContact.user.email}</p>
+   800→              <div className="flex items-center gap-1.5 mt-1.5">
+   801→                <Circle className={`h-2 w-2 stroke-0 ${selectedContact.isOnline ? 'fill-emerald-500' : 'fill-slate-300'}`} />
+   802→                <span className="text-xs text-slate-500">{selectedContact.isOnline ? 'Online' : 'Offline'}</span>
+   803→              </div>
+   804→            </div>
+   805→
+   806→            {/* Role & Subject */}
+   807→            <div className="space-y-3 mb-6">
+   808→              {selectedContact.user.role && (
+   809→                <div className="bg-slate-50 rounded-lg p-3">
+   810→                  <p className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Role</p>
+   811→                  <p className="text-sm text-slate-700 capitalize">{selectedContact.user.role}</p>
+   812→                </div>
+   813→              )}
+   814→              {selectedContact.user.subject && (
+   815→                <div className="bg-slate-50 rounded-lg p-3">
+   816→                  <p className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Subject</p>
+   817→                  <p className="text-sm text-slate-700">{selectedContact.user.subject}</p>
+   818→                </div>
+   819→              )}
+   820→            </div>
+   821→
+   822→            {/* Shared files */}
+   823→            <div>
+   824→              <h5 className="text-xs font-semibold text-slate-900 mb-2">Shared Files</h5>
+   825→              <div className="space-y-2">
+   826→                {messages.filter(m => m.type === 'pdf' || m.type === 'image' || m.type === 'file').slice(0, 5).map(m => (
+   827→                  <div key={m.id} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
+   828→                    {m.type === 'image' ? <ImageIcon className="h-4 w-4 text-blue-500 flex-shrink-0" /> : <FileText className="h-4 w-4 text-red-500 flex-shrink-0" />}
+   829→                    <div className="flex-1 min-w-0">
+   830→                      <p className="text-xs text-slate-700 truncate">{m.fileName || m.content}</p>
+   831→                      <p className="text-[10px] text-slate-400">{smartTime(m.createdAt)}</p>
+   832→                    </div>
+   833→                  </div>
+   834→                ))}
+   835→                {messages.filter(m => m.type === 'pdf' || m.type === 'image' || m.type === 'file').length === 0 && (
+   836→                  <p className="text-xs text-slate-400 italic">No shared files yet</p>
+   837→                )}
+   838→              </div>
+   839→            </div>
+   840→
+   841→            {/* Quick actions */}
+   842→            <div className="mt-6 space-y-2">
+   843→              <Button variant="outline" className="w-full justify-start gap-2 h-9 text-sm border-slate-200" onClick={() => { toast({ title: 'Coming soon', description: 'Voice calls will be available soon!' }) }}>
+   844→                <Phone className="h-3.5 w-3.5" /> Voice Call
+   845→              </Button>
+   846→              <Button variant="outline" className="w-full justify-start gap-2 h-9 text-sm border-slate-200" onClick={() => { toast({ title: 'Coming soon', description: 'Video calls will be available soon!' }) }}>
+   847→                <Video className="h-3.5 w-3.5" /> Video Call
+   848→              </Button>
+   849→            </div>
+   850→          </div>
+   851→        </div>
+   852→      )}
+   853→    </Card>
+   854→  )
+   855→}
+   856→
