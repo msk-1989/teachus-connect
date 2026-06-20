@@ -1,0 +1,502 @@
+  1600→                <TableCell className="text-sm text-muted-foreground">Mar 10, 2025</TableCell>
+  1601→                <TableCell className="text-sm">--</TableCell>
+  1602→                <TableCell><Badge variant="secondary" className="text-xs">Pending</Badge></TableCell>
+  1603→                <TableCell><Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setScreen('grade')}>Grade</Button></TableCell>
+  1604→              </TableRow>
+  1605→            ))}
+  1606→          </TableBody>
+  1607→        </Table>
+  1608→      </div>
+  1609→    )
+  1610→  }
+  1611→
+  1612→  if (screen === 'grade') {
+  1613→    return (
+  1614→      <div className="space-y-6">
+  1615→        <ScreenHeader title="Grade Submission" onBack={() => setScreen('submissions')}
+  1616→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('submissions')}>Submit Grade</Button>} />
+  1617→        <Card><CardContent className="p-6 space-y-4">
+  1618→          <div className="flex items-center gap-3 mb-4">
+  1619→            <Avatar><AvatarFallback className="bg-emerald-100 text-emerald-700">AK</AvatarFallback></Avatar>
+  1620→            <div><p className="font-medium">Ahmed Khan</p><p className="text-xs text-muted-foreground">Submitted: Mar 10, 2025 at 2:30 PM</p></div>
+  1621→          </div>
+  1622→          <Separator />
+  1623→          <div>
+  1624→            <p className="text-sm font-medium mb-2">Question 1: Explain the rules of Tajweed for Noon Sakinah</p>
+  1625→            <div className="bg-gray-50 p-4 rounded-lg text-sm">The rules of Tajweed for Noon Sakinah include Izhar, Idgham, Iqlab, and Ikhfa. Each rule applies based on the letter that follows the Noon Sakinah...</div>
+  1626→          </div>
+  1627→          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  1628→            <div><Label>Marks Awarded</Label><Input type="number" placeholder="0" /></div>
+  1629→            <div><Label>Total Marks</Label><Input type="number" value="10" disabled /></div>
+  1630→          </div>
+  1631→          <div><Label>Feedback</Label><Textarea placeholder="Provide feedback to the student..." rows={3} /></div>
+  1632→        </CardContent></Card>
+  1633→      </div>
+  1634→    )
+  1635→  }
+  1636→
+  1637→  if (screen === 'analytics') {
+  1638→    const analyticsData = [
+  1639→      { name: 'Tajweed Quiz', avg: 82, pass: 78 },
+  1640→      { name: 'Grammar Test', avg: 74, pass: 68 },
+  1641→      { name: 'Final Project', avg: 68, pass: 55 },
+  1642→    ]
+  1643→    return (
+  1644→      <div className="space-y-6">
+  1645→        <ScreenHeader title="Assessment Analytics" onBack={goBack} />
+  1646→        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+  1647→          <StatCard title="Average Score" value="74.7%" icon={Target} change="+3.2%" changeType="up" />
+  1648→          <StatCard title="Pass Rate" value="67%" icon={CheckCircle} />
+  1649→          <StatCard title="Total Submissions" value="111" icon={ClipboardList} />
+  1650→        </div>
+  1651→        <Card>
+  1652→          <CardHeader className="pb-2"><CardTitle className="text-base">Assessment Performance</CardTitle></CardHeader>
+  1653→          <CardContent>
+  1654→            <div className="space-y-5">
+  1655→              {analyticsData.map((d) => (
+  1656→                <div key={d.name} className="space-y-2">
+  1657→                  <p className="text-sm font-medium">{d.name}</p>
+  1658→                  <div className="space-y-1.5">
+  1659→                    <div className="flex items-center gap-2">
+  1660→                      <span className="text-xs text-muted-foreground w-16">Avg Score</span>
+  1661→                      <div className="flex-1 bg-gray-100 rounded-full h-3 overflow-hidden">
+  1662→                        <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: `${d.avg}%` }} />
+  1663→                      </div>
+  1664→                      <span className="text-xs font-semibold w-10 text-right">{d.avg}%</span>
+  1665→                    </div>
+  1666→                    <div className="flex items-center gap-2">
+  1667→                      <span className="text-xs text-muted-foreground w-16">Pass Rate</span>
+  1668→                      <div className="flex-1 bg-gray-100 rounded-full h-3 overflow-hidden">
+  1669→                        <div className="bg-teal-500 h-full rounded-full transition-all" style={{ width: `${d.pass}%` }} />
+  1670→                      </div>
+  1671→                      <span className="text-xs font-semibold w-10 text-right">{d.pass}%</span>
+  1672→                    </div>
+  1673→                  </div>
+  1674→                </div>
+  1675→              ))}
+  1676→            </div>
+  1677→          </CardContent>
+  1678→        </Card>
+  1679→      </div>
+  1680→    )
+  1681→  }
+  1682→
+  1683→  // Default: assessment list
+  1684→  return (
+  1685→    <div className="space-y-6">
+  1686→      <div className="flex items-center justify-between">
+  1687→        <h2 className="text-xl font-bold">Assessments</h2>
+  1688→        <div className="flex gap-2">
+  1689→          <Button variant="outline" size="sm" onClick={() => setScreen('analytics')}><BarChart3 className="h-4 w-4 mr-1" />Analytics</Button>
+  1690→          <Button className="bg-emerald-600 hover:bg-emerald-700" size="sm" onClick={() => setScreen('create')}><Plus className="h-4 w-4 mr-1" />Create Assessment</Button>
+  1691→        </div>
+  1692→      </div>
+  1693→      <div className="space-y-4">
+  1694→        {mockAssessments.map(a => (
+  1695→          <Card key={a.id}>
+  1696→            <CardContent className="p-4">
+  1697→              <div className="flex items-center justify-between">
+  1698→                <div className="flex items-center gap-3">
+  1699→                  <div className="h-10 w-10 rounded-lg bg-emerald-50 flex items-center justify-center">
+  1700→                    <FileText className="h-5 w-5 text-emerald-600" />
+  1701→                  </div>
+  1702→                  <div>
+  1703→                    <p className="font-medium text-sm">{a.title}</p>
+  1704→                    <p className="text-xs text-muted-foreground">{a.courseName} • {a.type} • {a.totalQuestions} questions</p>
+  1705→                  </div>
+  1706→                </div>
+  1707→                <div className="flex items-center gap-3">
+  1708→                  <div className="text-right hidden sm:block">
+  1709→                    <p className="text-xs text-muted-foreground">Avg Score: {a.averageScore}%</p>
+  1710→                    <p className="text-xs text-muted-foreground">Submissions: {a.totalSubmissions}</p>
+  1711→                  </div>
+  1712→                  <Badge className={a.status === 'active' ? 'bg-emerald-600' : 'bg-yellow-500'}>{a.status}</Badge>
+  1713→                  <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setScreen('submissions')}>View</Button>
+  1714→                </div>
+  1715→              </div>
+  1716→            </CardContent>
+  1717→          </Card>
+  1718→        ))}
+  1719→      </div>
+  1720→    </div>
+  1721→  )
+  1722→}
+  1723→
+  1724→// ═════════════════════════════════════════════════════════════════════════════
+  1725→// STUDENTS TAB
+  1726→// ═════════════════════════════════════════════════════════════════════════════
+  1727→
+  1728→function StudentsTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+  1729→  const goBack = () => setScreen('')
+  1730→
+  1731→  if (screen === 'detail') {
+  1732→    const student = mockStudents[0]
+  1733→    return (
+  1734→      <div className="space-y-6">
+  1735→        <ScreenHeader title={student.name} onBack={goBack} />
+  1736→        <Card><CardContent className="p-6">
+  1737→          <div className="flex items-center gap-4 mb-6">
+  1738→            <Avatar className="h-16 w-16"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-xl">AK</AvatarFallback></Avatar>
+  1739→            <div>
+  1740→              <h3 className="font-bold text-lg">{student.name}</h3>
+  1741→              <p className="text-sm text-muted-foreground">{student.email}</p>
+  1742→              <div className="flex gap-2 mt-2">
+  1743→                <Badge variant="secondary">{student.enrolledCourses} Courses</Badge>
+  1744→                <Badge className="bg-emerald-600">Active</Badge>
+  1745→              </div>
+  1746→            </div>
+  1747→          </div>
+  1748→          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+  1749→            <div className="p-4 rounded-lg bg-gray-50 text-center">
+  1750→              <p className="text-2xl font-bold">{student.progress}%</p><p className="text-xs text-muted-foreground">Avg Progress</p>
+  1751→              <Progress value={student.progress} className="h-1.5 mt-2" />
+  1752→            </div>
+  1753→            <div className="p-4 rounded-lg bg-gray-50 text-center">
+  1754→              <p className="text-2xl font-bold">{student.attendance}%</p><p className="text-xs text-muted-foreground">Attendance</p>
+  1755→              <Progress value={student.attendance} className="h-1.5 mt-2" />
+  1756→            </div>
+  1757→            <div className="p-4 rounded-lg bg-gray-50 text-center">
+  1758→              <p className="text-2xl font-bold">3</p><p className="text-xs text-muted-foreground">Enrolled Courses</p>
+  1759→            </div>
+  1760→          </div>
+  1761→        </CardContent></Card>
+  1762→        <div className="grid grid-cols-2 gap-3">
+  1763→          <Button variant="outline" onClick={() => setScreen('progress')}><TrendingUp className="h-4 w-4 mr-2" />View Progress</Button>
+  1764→          <Button variant="outline" onClick={() => setScreen('attendance')}><Calendar className="h-4 w-4 mr-2" />Attendance</Button>
+  1765→          <Button variant="outline" onClick={() => setScreen('performance')}><BarChart3 className="h-4 w-4 mr-2" />Performance</Button>
+  1766→        </div>
+  1767→      </div>
+  1768→    )
+  1769→  }
+  1770→
+  1771→  if (screen === 'progress') {
+  1772→    return (
+  1773→      <div className="space-y-6">
+  1774→        <ScreenHeader title="Student Progress" description="Ahmed Khan - Quran Tajweed Masterclass" onBack={() => setScreen('detail')} />
+  1775→        <Card><CardContent className="p-6 space-y-4">
+  1776→          <div className="flex items-center justify-between"><span className="text-sm font-medium">Overall Progress</span><span className="text-sm font-bold text-emerald-600">78%</span></div>
+  1777→          <Progress value={78} className="h-2" />
+  1778→        </CardContent></Card>
+  1779→        <Card>
+  1780→          <CardHeader className="pb-2"><CardTitle className="text-base">Module Progress</CardTitle></CardHeader>
+  1781→          <CardContent className="space-y-3">
+  1782→            {mockModules.map(mod => {
+  1783→              const prog = Math.floor(Math.random() * 100)
+  1784→              return (
+  1785→                <div key={mod.id}>
+  1786→                  <div className="flex justify-between text-sm mb-1"><span>{mod.name}</span><span className="text-emerald-600">{prog}%</span></div>
+  1787→                  <Progress value={prog} className="h-1.5" />
+  1788→                </div>
+  1789→              )
+  1790→            })}
+  1791→          </CardContent>
+  1792→        </Card>
+  1793→      </div>
+  1794→    )
+  1795→  }
+  1796→
+  1797→  if (screen === 'attendance') {
+  1798→    return (
+  1799→      <div className="space-y-6">
+  1800→        <ScreenHeader title="Attendance Records" onBack={() => setScreen('detail')}
+  1801→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">Mark Attendance</Button>} />
+  1802→        <Card><CardContent className="p-6">
+  1803→          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+  1804→            <div><Label>Student</Label><Input value="Ahmed Khan" disabled /></div>
+  1805→            <div><Label>Date</Label><Input type="date" /></div>
+  1806→            <div>
+  1807→              <Label>Status</Label>
+  1808→              <Select defaultValue="present"><SelectTrigger><SelectValue /></SelectTrigger>
+  1809→                <SelectContent><SelectItem value="present">Present</SelectItem><SelectItem value="absent">Absent</SelectItem><SelectItem value="late">Late</SelectItem><SelectItem value="excused">Excused</SelectItem></SelectContent>
+  1810→              </Select>
+  1811→            </div>
+  1812→          </div>
+  1813→          <Table>
+  1814→            <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Class</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+  1815→            <TableBody>
+  1816→              {[
+  1817→                { date: 'Mar 10', cls: 'Tajweed Session', status: 'Present' },
+  1818→                { date: 'Mar 8', cls: 'Arabic Practice', status: 'Present' },
+  1819→                { date: 'Mar 6', cls: 'Tajweed Session', status: 'Absent' },
+  1820→                { date: 'Mar 4', cls: 'Arabic Practice', status: 'Late' },
+  1821→              ].map((r, i) => (
+  1822→                <TableRow key={i}>
+  1823→                  <TableCell className="text-sm">{r.date}</TableCell>
+  1824→                  <TableCell className="text-sm">{r.cls}</TableCell>
+  1825→                  <TableCell>
+  1826→                    <Badge className={r.status === 'Present' ? 'bg-emerald-600' : r.status === 'Absent' ? 'bg-red-500' : 'bg-yellow-500'}>{r.status}</Badge>
+  1827→                  </TableCell>
+  1828→                </TableRow>
+  1829→              ))}
+  1830→            </TableBody>
+  1831→          </Table>
+  1832→        </CardContent></Card>
+  1833→      </div>
+  1834→    )
+  1835→  }
+  1836→
+  1837→  if (screen === 'performance') {
+  1838→    const perfData = [
+  1839→      { month: 'Jan', score: 72 }, { month: 'Feb', score: 78 }, { month: 'Mar', score: 85 },
+  1840→    ]
+  1841→    return (
+  1842→      <div className="space-y-6">
+  1843→        <ScreenHeader title="Performance Report" description="Ahmed Khan" onBack={() => setScreen('detail')} />
+  1844→        <Card>
+  1845→          <CardHeader className="pb-2"><CardTitle className="text-base">Score Trend</CardTitle></CardHeader>
+  1846→          <CardContent>
+  1847→            <div className="grid grid-cols-3 gap-4">
+  1848→              {perfData.map((d, i) => {
+  1849→                const prev = i > 0 ? perfData[i - 1].score : d.score
+  1850→                const trend = d.score >= prev ? 'up' : 'down'
+  1851→                return (
+  1852→                  <Card key={d.month} className="text-center">
+  1853→                    <CardContent className="p-4">
+  1854→                      <p className="text-xs text-muted-foreground">{d.month}</p>
+  1855→                      <p className="text-2xl font-bold text-emerald-600 mt-1">{d.score}</p>
+  1856→                      <p className={`text-xs mt-1 flex items-center justify-center gap-1 ${trend === 'up' ? 'text-emerald-600' : 'text-red-500'}`}>
+  1857→                        {trend === 'up' ? <TrendingUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+  1858→                        {trend === 'up' ? '+' : ''}{d.score - prev} pts
+  1859→                      </p>
+  1860→                    </CardContent>
+  1861→                  </Card>
+  1862→                )
+  1863→              })}
+  1864→            </div>
+  1865→          </CardContent>
+  1866→        </Card>
+  1867→      </div>
+  1868→    )
+  1869→  }
+  1870→
+  1871→  // Default: students list
+  1872→  return (
+  1873→    <div className="space-y-6">
+  1874→      <div className="flex items-center justify-between">
+  1875→        <h2 className="text-xl font-bold">Students</h2>
+  1876→        <div className="relative"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Search students..." className="pl-8 w-64 h-9" /></div>
+  1877→      </div>
+  1878→      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+  1879→        {mockStudents.map(s => (
+  1880→          <Card key={s.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => setScreen('detail')}>
+  1881→            <CardContent className="p-4">
+  1882→              <div className="flex items-center gap-3 mb-3">
+  1883→                <Avatar><AvatarFallback className="bg-emerald-100 text-emerald-700">{s.name.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar>
+  1884→                <div>
+  1885→                  <p className="font-medium text-sm">{s.name}</p>
+  1886→                  <p className="text-xs text-muted-foreground">{s.email}</p>
+  1887→                </div>
+  1888→              </div>
+  1889→              <div className="grid grid-cols-2 gap-2">
+  1890→                <div className="p-2 rounded bg-gray-50 text-center">
+  1891→                  <p className="text-sm font-bold">{s.progress}%</p><p className="text-xs text-muted-foreground">Progress</p>
+  1892→                </div>
+  1893→                <div className="p-2 rounded bg-gray-50 text-center">
+  1894→                  <p className="text-sm font-bold">{s.attendance}%</p><p className="text-xs text-muted-foreground">Attendance</p>
+  1895→                </div>
+  1896→              </div>
+  1897→              <div className="flex items-center justify-between mt-3 pt-3 border-t">
+  1898→                <span className="text-xs text-muted-foreground">{s.enrolledCourses} courses</span>
+  1899→                <Button variant="ghost" size="sm" className="h-7 text-xs">View <ChevronRight className="h-3 w-3 ml-1" /></Button>
+  1900→              </div>
+  1901→            </CardContent>
+  1902→          </Card>
+  1903→        ))}
+  1904→      </div>
+  1905→    </div>
+  1906→  )
+  1907→}
+  1908→
+  1909→// ═════════════════════════════════════════════════════════════════════════════
+  1910→// WALLET TAB
+  1911→// ═════════════════════════════════════════════════════════════════════════════
+  1912→
+  1913→function WalletTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+  1914→  const goBack = () => setScreen('')
+  1915→
+  1916→  if (screen === 'withdraw') {
+  1917→    return (
+  1918→      <div className="space-y-6">
+  1919→        <ScreenHeader title="Withdraw Funds" onBack={goBack}
+  1920→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Submit Request</Button>} />
+  1921→        <Card><CardContent className="p-6 space-y-4">
+  1922→          <div className="text-center mb-4">
+  1923→            <p className="text-sm text-muted-foreground">Available Balance</p>
+  1924→            <p className="text-3xl font-bold text-emerald-600">$820.50</p>
+  1925→          </div>
+  1926→          <div><Label>Withdraw Amount (USD)</Label><Input type="number" placeholder="0.00" /></div>
+  1927→          <div><Label>Bank Account</Label>
+  1928→            <Select defaultValue="primary"><SelectTrigger><SelectValue /></SelectTrigger>
+  1929→              <SelectContent><SelectItem value="primary">Primary Account - ****4521</SelectItem></SelectContent>
+  1930→            </Select>
+  1931→          </div>
+  1932→          <Alert><Info className="h-4 w-4" /><AlertDescription>Minimum withdrawal: $50. Processing time: 3-5 business days.</AlertDescription></Alert>
+  1933→        </CardContent></Card>
+  1934→      </div>
+  1935→    )
+  1936→  }
+  1937→
+  1938→  if (screen === 'milestones') {
+  1939→    const milestones = [
+  1940→      { name: 'First $100', target: 100, current: 100, achieved: true },
+  1941→      { name: 'First $500', target: 500, current: 500, achieved: true },
+  1942→      { name: '$1,000 Club', target: 1000, current: 820, achieved: false },
+  1943→      { name: '$5,000 Earner', target: 5000, current: 820, achieved: false },
+  1944→      { name: '$10,000 Master', target: 10000, current: 820, achieved: false },
+  1945→    ]
+  1946→    return (
+  1947→      <div className="space-y-6">
+  1948→        <ScreenHeader title="Earning Milestones" onBack={goBack} />
+  1949→        <div className="space-y-4">
+  1950→          {milestones.map(m => (
+  1951→            <Card key={m.name} className={m.achieved ? 'border-emerald-200' : ''}>
+  1952→              <CardContent className="p-4">
+  1953→                <div className="flex items-center gap-3">
+  1954→                  <div className={`h-10 w-10 rounded-full flex items-center justify-center ${m.achieved ? 'bg-emerald-100' : 'bg-gray-100'}`}>
+  1955→                    {m.achieved ? <CheckCircle className="h-5 w-5 text-emerald-600" /> : <Target className="h-5 w-5 text-gray-400" />}
+  1956→                  </div>
+  1957→                  <div className="flex-1">
+  1958→                    <p className="font-medium text-sm">{m.name}</p>
+  1959→                    <Progress value={Math.min(100, (m.current / m.target) * 100)} className="h-1.5 mt-2" />
+  1960→                    <p className="text-xs text-muted-foreground mt-1">${m.current} / ${m.target}</p>
+  1961→                  </div>
+  1962→                  {m.achieved && <Badge className="bg-emerald-600">Achieved</Badge>}
+  1963→                </div>
+  1964→              </CardContent>
+  1965→            </Card>
+  1966→          ))}
+  1967→        </div>
+  1968→      </div>
+  1969→    )
+  1970→  }
+  1971→
+  1972→  if (screen === 'transactions') {
+  1973→    return (
+  1974→      <div className="space-y-6">
+  1975→        <ScreenHeader title="Transaction History" onBack={goBack}
+  1976→          actions={<Button variant="outline" size="sm"><Filter className="h-4 w-4 mr-1" />Filter</Button>} />
+  1977→        <Table>
+  1978→          <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Description</TableHead><TableHead>Type</TableHead><TableHead>Amount</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+  1979→          <TableBody>
+  1980→            {mockTransactions.map(tx => (
+  1981→              <TableRow key={tx.id}>
+  1982→                <TableCell className="text-sm">{tx.createdAt}</TableCell>
+  1983→                <TableCell className="text-sm">{tx.description}</TableCell>
+  1984→                <TableCell><Badge variant="outline" className="text-xs">{tx.type}</Badge></TableCell>
+  1985→                <TableCell className={`text-sm font-medium ${tx.amount < 0 ? 'text-red-500' : 'text-emerald-600'}`}>
+  1986→                  {tx.amount < 0 ? '-' : '+'}${Math.abs(tx.amount).toFixed(2)}
+  1987→                </TableCell>
+  1988→                <TableCell><Badge className={tx.status === 'released' || tx.status === 'completed' ? 'bg-emerald-600' : tx.status === 'pending' ? 'bg-yellow-500' : 'bg-red-500'}>{tx.status}</Badge></TableCell>
+  1989→              </TableRow>
+  1990→            ))}
+  1991→          </TableBody>
+  1992→        </Table>
+  1993→      </div>
+  1994→    )
+  1995→  }
+  1996→
+  1997→  if (screen === 'payout-details') {
+  1998→    return (
+  1999→      <div className="space-y-6">
+  2000→        <ScreenHeader title="Payout Details" onBack={goBack} />
+  2001→        <Card><CardContent className="p-6 space-y-4">
+  2002→          <div className="flex items-center justify-between py-2 border-b"><span className="text-sm text-muted-foreground">Payout ID</span><span className="text-sm font-mono">#TX-2025-003</span></div>
+  2003→          <div className="flex items-center justify-between py-2 border-b"><span className="text-sm text-muted-foreground">Amount</span><span className="text-sm font-bold text-emerald-600">$500.00</span></div>
+  2004→          <div className="flex items-center justify-between py-2 border-b"><span className="text-sm text-muted-foreground">Status</span><Badge className="bg-emerald-600">Completed</Badge></div>
+  2005→          <div className="flex items-center justify-between py-2 border-b"><span className="text-sm text-muted-foreground">Bank Account</span><span className="text-sm">****4521</span></div>
+  2006→          <div className="flex items-center justify-between py-2 border-b"><span className="text-sm text-muted-foreground">Processed On</span><span className="text-sm">Mar 5, 2025</span></div>
+  2007→          <div className="flex items-center justify-between py-2"><span className="text-sm text-muted-foreground">Transaction ID</span><span className="text-sm font-mono">BNK20250305001</span></div>
+  2008→        </CardContent></Card>
+  2009→      </div>
+  2010→    )
+  2011→  }
+  2012→
+  2013→  // Default: wallet dashboard
+  2014→  return (
+  2015→    <div className="space-y-6">
+  2016→      <h2 className="text-xl font-bold">Wallet</h2>
+  2017→      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  2018→        <StatCard title="Available Balance" value="$820.50" icon={Wallet} />
+  2019→        <StatCard title="Pending Payout" value="$280.50" icon={Clock} />
+  2020→        <StatCard title="Total Released" value="$3,450" icon={CheckCircle} change="+$450 this month" changeType="up" />
+  2021→        <StatCard title="Commission (20%)" value="$862.50" icon={CreditCard} />
+  2022→      </div>
+  2023→      <div className="grid grid-cols-2 gap-3">
+  2024→        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('withdraw')}><DollarSign className="h-4 w-4 mr-2" />Withdraw</Button>
+  2025→        <Button variant="outline" onClick={() => setScreen('transactions')}><FileText className="h-4 w-4 mr-2" />Transactions</Button>
+  2026→        <Button variant="outline" onClick={() => setScreen('milestones')}><Target className="h-4 w-4 mr-2" />Milestones</Button>
+  2027→        <Button variant="outline" onClick={() => setScreen('payout-details')}><CreditCard className="h-4 w-4 mr-2" />Payout Details</Button>
+  2028→      </div>
+  2029→      <Card>
+  2030→        <CardHeader className="pb-2"><CardTitle className="text-base">Recent Transactions</CardTitle></CardHeader>
+  2031→        <CardContent>
+  2032→          <div className="space-y-3">
+  2033→            {mockTransactions.slice(0, 3).map(tx => (
+  2034→              <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg bg-gray-50">
+  2035→                <div className="flex items-center gap-3">
+  2036→                  <div className={`h-8 w-8 rounded-full flex items-center justify-center ${tx.type === 'earning' ? 'bg-emerald-50' : tx.type === 'withdrawal' ? 'bg-amber-50' : 'bg-red-50'}`}>
+  2037→                    {tx.type === 'earning' ? <TrendingUp className="h-4 w-4 text-emerald-600" /> : tx.type === 'withdrawal' ? <DollarSign className="h-4 w-4 text-amber-600" /> : <CreditCard className="h-4 w-4 text-red-500" />}
+  2038→                  </div>
+  2039→                  <div>
+  2040→                    <p className="text-sm font-medium">{tx.description}</p>
+  2041→                    <p className="text-xs text-muted-foreground">{tx.createdAt}</p>
+  2042→                  </div>
+  2043→                </div>
+  2044→                <span className={`text-sm font-bold ${tx.amount < 0 ? 'text-red-500' : 'text-emerald-600'}`}>
+  2045→                  {tx.amount < 0 ? '-' : '+'}${Math.abs(tx.amount).toFixed(2)}
+  2046→                </span>
+  2047→              </div>
+  2048→            ))}
+  2049→          </div>
+  2050→        </CardContent>
+  2051→      </Card>
+  2052→    </div>
+  2053→  )
+  2054→}
+  2055→
+  2056→// ═════════════════════════════════════════════════════════════════════════════
+  2057→// ANALYTICS TAB
+  2058→// ═════════════════════════════════════════════════════════════════════════════
+  2059→
+  2060→function AnalyticsTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+  2061→  const [monthlyEarnings] = useState(generateMonthlyEarnings)
+  2062→  const [ratingData] = useState(generateRatingData)
+  2063→  const goBack = () => setScreen('')
+  2064→
+  2065→  const courseAnalyticsData = mockCourses.filter(c => c.isPublished).map(c => ({ name: c.title.substring(0, 20), enrolled: c.totalEnrolled, rating: c.rating }))
+  2066→
+  2067→  if (screen === 'ratings') {
+  2068→    return (
+  2069→      <div className="space-y-6">
+  2070→        <ScreenHeader title="Rating Analytics" onBack={goBack} />
+  2071→        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  2072→          <Card>
+  2073→            <CardHeader className="pb-2"><CardTitle className="text-base">Rating Distribution</CardTitle></CardHeader>
+  2074→            <CardContent>
+  2075→              <div className="space-y-3">
+  2076→                {ratingData.map((r) => {
+  2077→                  const maxCount = Math.max(...ratingData.map(rd => rd.count))
+  2078→                  return (
+  2079→                    <div key={r.rating} className="flex items-center gap-3">
+  2080→                      <span className="text-sm font-medium w-8">{r.rating}</span>
+  2081→                      <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
+  2082→                        <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: `${(r.count / maxCount) * 100}%` }} />
+  2083→                      </div>
+  2084→                      <span className="text-xs font-semibold w-8 text-right">{r.count}</span>
+  2085→                    </div>
+  2086→                  )
+  2087→                })}
+  2088→              </div>
+  2089→            </CardContent>
+  2090→          </Card>
+  2091→          <Card>
+  2092→            <CardHeader className="pb-2"><CardTitle className="text-base">Rating Summary</CardTitle></CardHeader>
+  2093→            <CardContent className="space-y-4">
+  2094→              <div className="text-center"><p className="text-4xl font-bold">4.7</p><p className="text-sm text-muted-foreground">Average Rating</p><div className="flex justify-center mt-1">{[1,2,3,4,5].map(s => <Star key={s} className={`h-4 w-4 ${s <= 4 ? 'text-amber-500 fill-amber-500' : s === 5 ? 'text-amber-500 fill-amber-500' : 'text-gray-300'}`} />)}</div></div>
+  2095→              {ratingData.map(r => (
+  2096→                <div key={r.rating} className="flex items-center gap-2">
+  2097→                  <span className="text-xs w-6">{r.rating}</span>
+  2098→                  <Progress value={(r.count / 45) * 100} className="h-2 flex-1" />
+  2099→                  <span className="text-xs text-muted-foreground w-8">{r.count}</span>
+
+[showing lines 1600-2099 of 2468; use offset=2100 with limit to continue reading]

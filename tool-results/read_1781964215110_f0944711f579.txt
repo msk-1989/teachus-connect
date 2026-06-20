@@ -1,0 +1,966 @@
+     1→'use client'
+     2→
+     3→import { useAppStore } from '@/store/useAppStore'
+     4→import { ChatPanel } from '@/components/teachus/ChatPanel'
+     5→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+     6→import { Button } from '@/components/ui/button'
+     7→import { Badge } from '@/components/ui/badge'
+     8→import { Progress } from '@/components/ui/progress'
+     9→import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+    10→import { Input } from '@/components/ui/input'
+    11→import { Label } from '@/components/ui/label'
+    12→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    13→import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+    14→import { Textarea } from '@/components/ui/textarea'
+    15→import { Separator } from '@/components/ui/separator'
+    16→import { Skeleton } from '@/components/ui/skeleton'
+    17→import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+    18→import { Alert, AlertDescription } from '@/components/ui/alert'
+    19→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+    20→import { Switch } from '@/components/ui/switch'
+    21→import {
+    22→  GraduationCap, Users, Wallet, TrendingUp, BookOpen, Calendar, CreditCard,
+    23→  Plus, Search, Clock, CheckCircle, AlertCircle, ChevronRight, MessageSquare,
+    24→  DollarSign, BarChart3, Bell, Eye, Link2, AlertTriangle, Loader2, ArrowLeft,
+    25→  Shield, Heart, FileText, Settings, HelpCircle, ChevronDown, Edit, Phone,
+    26→  Mail, MapPin, Lock, BellRing, HandCoins, RotateCcw, Receipt, XCircle,
+    27→  Activity, Star, ClipboardCheck
+    28→} from 'lucide-react'
+    29→import { useState, useMemo } from 'react'
+    30→
+    31→
+    32→// ─── Mock Data ────────────────────────────────────────────────────────────────
+    33→
+    34→const mockChildren = [
+    35→  { id: 'c1', name: 'Aarav Sharma', grade: 'Grade 8', avatar: '', email: 'aarav@school.com', progress: 78, attendance: 92 },
+    36→  { id: 'c2', name: 'Priya Sharma', grade: 'Grade 5', avatar: '', email: 'priya@school.com', progress: 85, attendance: 96 },
+    37→]
+    38→
+    39→const mockNotifications = [
+    40→  { id: 'n1', title: 'Fee Payment Due', message: 'Term 2 fee payment of ₹12,000 is due by March 15', type: 'warning', category: 'fee', isRead: false, createdAt: '2025-03-10' },
+    41→  { id: 'n2', title: 'Parent-Teacher Meeting', message: 'PTM scheduled for March 20 at 10:00 AM', type: 'info', category: 'event', isRead: false, createdAt: '2025-03-09' },
+    42→  { id: 'n3', title: 'Excellent Progress!', message: 'Aarav scored 95% in Mathematics test', type: 'success', category: 'academic', isRead: true, createdAt: '2025-03-08' },
+    43→  { id: 'n4', title: 'Attendance Alert', message: 'Priya was absent on March 7', type: 'warning', category: 'attendance', isRead: true, createdAt: '2025-03-07' },
+    44→  { id: 'n5', title: 'Sports Day', message: 'Annual sports day on March 25', type: 'info', category: 'event', isRead: true, createdAt: '2025-03-06' },
+    45→]
+    46→
+    47→const mockCourseProgress = [
+    48→  { id: 'cp1', course: 'Mathematics', progress: 85, grade: 'A', lessons: 24, completed: 20, timeSpent: '32h' },
+    49→  { id: 'cp2', course: 'Science', progress: 72, grade: 'B+', lessons: 20, completed: 14, timeSpent: '28h' },
+    50→  { id: 'cp3', course: 'English', progress: 90, grade: 'A+', lessons: 18, completed: 16, timeSpent: '24h' },
+    51→  { id: 'cp4', course: 'History', progress: 65, grade: 'B', lessons: 16, completed: 10, timeSpent: '18h' },
+    52→  { id: 'cp5', course: 'Geography', progress: 78, grade: 'B+', lessons: 14, completed: 11, timeSpent: '16h' },
+    53→]
+    54→
+    55→const mockSubjectRadar = [
+    56→  { subject: 'Math', score: 85 }, { subject: 'Science', score: 72 },
+    57→  { subject: 'English', score: 90 }, { subject: 'History', score: 65 },
+    58→  { subject: 'Geography', score: 78 }, { subject: 'Art', score: 88 },
+    59→]
+    60→
+    61→const mockAttendance: Record<string, string> = (() => {
+    62→  const d: Record<string, string> = {}
+    63→  for (let i = 1; i <= 28; i++) {
+    64→    const day = `2025-03-${String(i).padStart(2, '0')}`
+    65→    const r = Math.random()
+    66→    if (r < 0.75) d[day] = 'present'
+    67→    else if (r < 0.9) d[day] = 'absent'
+    68→    else d[day] = 'late'
+    69→  }
+    70→  return d
+    71→})()
+    72→
+    73→const mockAttendanceRecords = [
+    74→  { id: 'a1', date: '2025-03-10', status: 'present', checkIn: '08:02 AM', checkOut: '03:15 PM', subject: 'Mathematics' },
+    75→  { id: 'a2', date: '2025-03-09', status: 'present', checkIn: '08:00 AM', checkOut: '03:20 PM', subject: 'Science' },
+    76→  { id: 'a3', date: '2025-03-07', status: 'absent', checkIn: '-', checkOut: '-', subject: '-' },
+    77→  { id: 'a4', date: '2025-03-06', status: 'late', checkIn: '08:45 AM', checkOut: '03:15 PM', subject: 'English' },
+    78→  { id: 'a5', date: '2025-03-05', status: 'present', checkIn: '07:58 AM', checkOut: '03:20 PM', subject: 'History' },
+    79→]
+    80→
+    81→const mockFees = [
+    82→  { id: 'f1', title: 'Tuition Fee - Term 2', amount: 12000, dueDate: '2025-03-15', status: 'pending', paidAmount: 0 },
+    83→  { id: 'f2', title: 'Lab Fee', amount: 2500, dueDate: '2025-03-20', status: 'pending', paidAmount: 0 },
+    84→  { id: 'f3', title: 'Tuition Fee - Term 1', amount: 12000, dueDate: '2025-01-15', status: 'paid', paidAmount: 12000 },
+    85→  { id: 'f4', title: 'Sports Fee', amount: 1500, dueDate: '2025-01-10', status: 'paid', paidAmount: 1500 },
+    86→  { id: 'f5', title: 'Library Fee', amount: 800, dueDate: '2025-02-28', status: 'overdue', paidAmount: 0 },
+    87→]
+    88→
+    89→const mockPaymentHistory = [
+    90→  { id: 'ph1', feeTitle: 'Tuition Fee - Term 1', amount: 12000, date: '2025-01-12', method: 'UPI', txnId: 'TXN2025011201' },
+    91→  { id: 'ph2', feeTitle: 'Sports Fee', amount: 1500, date: '2025-01-10', method: 'Card', txnId: 'TXN2025011002' },
+    92→]
+    93→
+    94→const mockRefunds = [
+    95→  { id: 'r1', feeTitle: 'Sports Fee', amount: 1500, status: 'approved', date: '2025-02-20', reason: 'Student transferred' },
+    96→]
+    97→
+    98→// ─── Helpers ──────────────────────────────────────────────────────────────────
+    99→
+   100→function formatDate(d: string) {
+   101→  return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+   102→}
+   103→
+   104→const statusColor: Record<string, string> = {
+   105→  paid: 'bg-emerald-100 text-emerald-700', pending: 'bg-amber-100 text-amber-700',
+   106→  overdue: 'bg-red-100 text-red-700', approved: 'bg-emerald-100 text-emerald-700',
+   107→  rejected: 'bg-red-100 text-red-700', processing: 'bg-amber-100 text-amber-700',
+   108→}
+   109→
+   110→const attColor: Record<string, string> = {
+   111→  present: 'bg-emerald-500', absent: 'bg-red-500', late: 'bg-amber-500',
+   112→}
+   113→
+   114→// ─── Parent Portal ────────────────────────────────────────────────────────────
+   115→
+   116→export function ParentPortal() {
+   117→  const { currentTab, currentScreen, screenParams, setCurrentScreen, setCurrentTab, currentUser } = useAppStore()
+   118→  const [selectedChild, setSelectedChild] = useState(mockChildren[0])
+   119→  const [loading, setLoading] = useState(false)
+   120→  const [payingFee, setPayingFee] = useState<string | null>(null)
+   121→  const [refundReason, setRefundReason] = useState('')
+   122→  const [refundFeeId, setRefundFeeId] = useState<string | null>(null)
+   123→  const [reportCategory, setReportCategory] = useState('')
+   124→  const [reportDetails, setReportDetails] = useState('')
+   125→  const [reportSubmitted, setReportSubmitted] = useState(false)
+   126→  const [editProfile, setEditProfile] = useState(false)
+   127→  const [linkStudentId, setLinkStudentId] = useState('')
+   128→  const [linkInviteCode, setLinkInviteCode] = useState('')
+   129→  const [consentStates, setConsentStates] = useState<Record<string, boolean>>({ cs1: true, cs2: false, cs3: true, cs4: true })
+   130→  const [linkLoading, setLinkLoading] = useState(false)
+   131→  const [parentNotifPrefs, setParentNotifPrefs] = useState({ email: true, sms: false, push: true, fee: true, attendance: true, academic: true })
+   132→
+   133→  const navigate = (screen: string, params?: Record<string, any>) => setCurrentScreen(screen, params)
+   134→
+   135→  // ─── Tab: Dashboard ─────────────────────────────────────────────────────────
+   136→  if (currentTab === 'dashboard') {
+   137→    if (currentScreen === 'notifications') {
+   138→      return (
+   139→        <div className="space-y-6">
+   140→          <div className="flex items-center gap-3">
+   141→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   142→            <h2 className="text-2xl font-bold">Notifications</h2>
+   143→          </div>
+   144→          <div className="space-y-3">
+   145→            {mockNotifications.map(n => (
+   146→              <Card key={n.id} className={`transition-all ${!n.isRead ? 'border-emerald-200 bg-emerald-50/30' : ''}`}>
+   147→                <CardContent className="p-4 flex items-start gap-3">
+   148→                  <div className={`mt-0.5 h-2 w-2 rounded-full flex-shrink-0 ${n.type === 'success' ? 'bg-emerald-500' : n.type === 'warning' ? 'bg-amber-500' : 'bg-teal-500'}`} />
+   149→                  <div className="flex-1 min-w-0">
+   150→                    <p className="font-semibold text-sm">{n.title}</p>
+   151→                    <p className="text-sm text-muted-foreground mt-0.5">{n.message}</p>
+   152→                    <p className="text-xs text-muted-foreground mt-1">{formatDate(n.createdAt)}</p>
+   153→                  </div>
+   154→                  <Badge variant="secondary" className="text-xs capitalize flex-shrink-0">{n.category}</Badge>
+   155→                </CardContent>
+   156→              </Card>
+   157→            ))}
+   158→          </div>
+   159→        </div>
+   160→      )
+   161→    }
+   162→
+   163→    // Default dashboard
+   164→    const unreadNotifs = mockNotifications.filter(n => !n.isRead).length
+   165→    return (
+   166→      <div className="space-y-6">
+   167→        {/* Welcome */}
+   168→        <div>
+   169→          <h2 className="text-2xl font-bold">Welcome, {currentUser?.name || 'Parent'} 👋</h2>
+   170→          <p className="text-muted-foreground mt-1">Here&apos;s an overview of your children&apos;s progress</p>
+   171→        </div>
+   172→
+   173→        {/* Stat Cards */}
+   174→        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   175→          {[
+   176→            { label: 'Children', value: mockChildren.length, icon: <Users className="h-5 w-5" />, color: 'text-emerald-600 bg-emerald-50' },
+   177→            { label: 'Avg Progress', value: '82%', icon: <TrendingUp className="h-5 w-5" />, color: 'text-teal-600 bg-teal-50' },
+   178→            { label: 'Pending Fees', value: '₹14,500', icon: <Wallet className="h-5 w-5" />, color: 'text-amber-600 bg-amber-50' },
+   179→            { label: 'Upcoming Events', value: '3', icon: <Calendar className="h-5 w-5" />, color: 'text-purple-600 bg-purple-50' },
+   180→          ].map(s => (
+   181→            <Card key={s.label}>
+   182→              <CardContent className="p-4 flex items-center gap-3">
+   183→                <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${s.color}`}>{s.icon}</div>
+   184→                <div>
+   185→                  <p className="text-2xl font-bold">{s.value}</p>
+   186→                  <p className="text-xs text-muted-foreground">{s.label}</p>
+   187→                </div>
+   188→              </CardContent>
+   189→            </Card>
+   190→          ))}
+   191→        </div>
+   192→
+   193→        {/* Children Cards */}
+   194→        <div>
+   195→          <h3 className="text-lg font-semibold mb-3">Your Children</h3>
+   196→          <div className="grid md:grid-cols-2 gap-4">
+   197→            {mockChildren.map(c => (
+   198→              <Card key={c.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => { setSelectedChild(c); setCurrentTab('progress'); navigate('detail', { childId: c.id }) }}>
+   199→                <CardContent className="p-4">
+   200→                  <div className="flex items-center gap-3 mb-3">
+   201→                    <Avatar className="h-10 w-10"><AvatarFallback className="bg-emerald-100 text-emerald-700">{c.name.charAt(0)}</AvatarFallback></Avatar>
+   202→                    <div><p className="font-semibold">{c.name}</p><p className="text-xs text-muted-foreground">{c.grade}</p></div>
+   203→                  </div>
+   204→                  <div className="grid grid-cols-2 gap-3">
+   205→                    <div>
+   206→                      <p className="text-xs text-muted-foreground">Progress</p>
+   207→                      <Progress value={c.progress} className="h-2 mt-1" />
+   208→                      <p className="text-xs font-medium mt-0.5">{c.progress}%</p>
+   209→                    </div>
+   210→                    <div>
+   211→                      <p className="text-xs text-muted-foreground">Attendance</p>
+   212→                      <div className="flex items-center gap-1 mt-1">
+   213→                        <CheckCircle className="h-3 w-3 text-emerald-500" />
+   214→                        <span className="text-sm font-medium">{c.attendance}%</span>
+   215→                      </div>
+   216→                    </div>
+   217→                  </div>
+   218→                </CardContent>
+   219→              </Card>
+   220→            ))}
+   221→          </div>
+   222→        </div>
+   223→
+   224→        {/* Recent Notifications */}
+   225→        <div>
+   226→          <div className="flex items-center justify-between mb-3">
+   227→            <h3 className="text-lg font-semibold">Recent Notifications</h3>
+   228→            <Button variant="ghost" size="sm" onClick={() => navigate('notifications')} className="text-emerald-600">
+   229→              View All <ChevronRight className="h-4 w-4 ml-1" />
+   230→            </Button>
+   231→          </div>
+   232→          <div className="space-y-2">
+   233→            {mockNotifications.slice(0, 3).map(n => (
+   234→              <Card key={n.id} className={`${!n.isRead ? 'border-emerald-200 bg-emerald-50/20' : ''}`}>
+   235→                <CardContent className="p-3 flex items-center gap-3">
+   236→                  <div className={`h-2 w-2 rounded-full flex-shrink-0 ${n.type === 'success' ? 'bg-emerald-500' : n.type === 'warning' ? 'bg-amber-500' : 'bg-teal-500'}`} />
+   237→                  <div className="flex-1 min-w-0">
+   238→                    <p className="text-sm font-medium truncate">{n.title}</p>
+   239→                    <p className="text-xs text-muted-foreground truncate">{n.message}</p>
+   240→                  </div>
+   241→                  <span className="text-xs text-muted-foreground flex-shrink-0">{formatDate(n.createdAt)}</span>
+   242→                </CardContent>
+   243→              </Card>
+   244→            ))}
+   245→          </div>
+   246→          {unreadNotifs > 0 && <Badge variant="secondary" className="mt-2 bg-emerald-100 text-emerald-700">{unreadNotifs} unread</Badge>}
+   247→        </div>
+   248→      </div>
+   249→    )
+   250→  }
+   251→
+   252→  // ─── Tab: Progress ──────────────────────────────────────────────────────────
+   253→  if (currentTab === 'progress') {
+   254→    if (currentScreen === 'detail') {
+   255→      const childId = screenParams?.childId || selectedChild.id
+   256→      const child = mockChildren.find(c => c.id === childId) || selectedChild
+   257→      return (
+   258→        <div className="space-y-6">
+   259→          <div className="flex items-center gap-3">
+   260→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   261→            <Avatar className="h-8 w-8"><AvatarFallback className="bg-emerald-100 text-emerald-700">{child.name.charAt(0)}</AvatarFallback></Avatar>
+   262→            <h2 className="text-2xl font-bold">{child.name} - Progress</h2>
+   263→          </div>
+   264→
+   265→          {/* Stats */}
+   266→          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   267→            <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-emerald-600">{child.progress}%</p><p className="text-xs text-muted-foreground">Overall Progress</p></CardContent></Card>
+   268→            <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-teal-600">A</p><p className="text-xs text-muted-foreground">Average Grade</p></CardContent></Card>
+   269→            <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-amber-600">71</p><p className="text-xs text-muted-foreground">Lessons Completed</p></CardContent></Card>
+   270→            <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-purple-600">118h</p><p className="text-xs text-muted-foreground">Time Spent</p></CardContent></Card>
+   271→          </div>
+   272→
+   273→          {/* Course Grades */}
+   274→          <Card>
+   275→            <CardHeader><CardTitle className="text-base">Course Grades</CardTitle></CardHeader>
+   276→            <CardContent>
+   277→              <Table>
+   278→                <TableHeader><TableRow><TableHead>Course</TableHead><TableHead>Grade</TableHead><TableHead>Completed</TableHead><TableHead>Time</TableHead><TableHead>Progress</TableHead></TableRow></TableHeader>
+   279→                <TableBody>
+   280→                  {mockCourseProgress.map(cp => (
+   281→                    <TableRow key={cp.id}>
+   282→                      <TableCell className="font-medium">{cp.course}</TableCell>
+   283→                      <TableCell><Badge variant="secondary" className="bg-emerald-100 text-emerald-700">{cp.grade}</Badge></TableCell>
+   284→                      <TableCell>{cp.completed}/{cp.lessons}</TableCell>
+   285→                      <TableCell>{cp.timeSpent}</TableCell>
+   286→                      <TableCell><div className="flex items-center gap-2"><Progress value={cp.progress} className="h-2 w-20" /><span className="text-xs">{cp.progress}%</span></div></TableCell>
+   287→                    </TableRow>
+   288→                  ))}
+   289→                </TableBody>
+   290→              </Table>
+   291→            </CardContent>
+   292→          </Card>
+   293→        </div>
+   294→      )
+   295→    }
+   296→
+   297→    // Default progress
+   298→    return (
+   299→      <div className="space-y-6">
+   300→        <div className="flex items-center justify-between">
+   301→          <h2 className="text-2xl font-bold">Progress</h2>
+   302→          <Select value={selectedChild.id} onValueChange={v => setSelectedChild(mockChildren.find(c => c.id === v) || mockChildren[0])}>
+   303→            <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+   304→            <SelectContent>{mockChildren.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+   305→          </Select>
+   306→        </div>
+   307→
+   308→        {/* Course Progress */}
+   309→        <Card>
+   310→          <CardHeader><CardTitle className="text-base">Course Progress</CardTitle></CardHeader>
+   311→          <CardContent className="space-y-4">
+   312→            {mockCourseProgress.map(cp => (
+   313→              <div key={cp.id} className="space-y-1">
+   314→                <div className="flex items-center justify-between">
+   315→                  <span className="text-sm font-medium">{cp.course}</span>
+   316→                  <div className="flex items-center gap-2">
+   317→                    <Badge variant="secondary" className="bg-emerald-100 text-emerald-700 text-xs">{cp.grade}</Badge>
+   318→                    <span className="text-xs text-muted-foreground">{cp.completed}/{cp.lessons} lessons</span>
+   319→                  </div>
+   320→                </div>
+   321→                <Progress value={cp.progress} className="h-2" />
+   322→                <div className="flex justify-between text-xs text-muted-foreground">
+   323→                  <span>{cp.progress}% complete</span>
+   324→                  <span>{cp.timeSpent} spent</span>
+   325→                </div>
+   326→              </div>
+   327→            ))}
+   328→          </CardContent>
+   329→        </Card>
+   330→
+   331→        {/* Subject Performance */}
+   332→        <Card>
+   333→          <CardHeader><CardTitle className="text-base">Subject Performance</CardTitle></CardHeader>
+   334→          <CardContent className="space-y-3">
+   335→            {mockSubjectRadar.map(s => (
+   336→              <div key={s.subject} className="space-y-1">
+   337→                <div className="flex items-center justify-between text-sm">
+   338→                  <span className="font-medium">{s.subject}</span>
+   339→                  <span className="text-muted-foreground">{s.score}%</span>
+   340→                </div>
+   341→                <div className="h-3 w-full bg-gray-100 rounded-full overflow-hidden">
+   342→                  <div
+   343→                    className="h-full rounded-full bg-emerald-500 transition-all"
+   344→                    style={{ width: `${s.score}%` }}
+   345→                  />
+   346→                </div>
+   347→              </div>
+   348→            ))}
+   349→          </CardContent>
+   350→        </Card>
+   351→
+   352→        <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('detail', { childId: selectedChild.id })}>
+   353→          View Detailed Progress <ChevronRight className="h-4 w-4 ml-1" />
+   354→        </Button>
+   355→      </div>
+   356→    )
+   357→  }
+   358→
+   359→  // ─── Tab: Attendance ────────────────────────────────────────────────────────
+   360→  if (currentTab === 'attendance') {
+   361→    if (currentScreen === 'detail') {
+   362→      return (
+   363→        <div className="space-y-6">
+   364→          <div className="flex items-center gap-3">
+   365→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   366→            <h2 className="text-2xl font-bold">Attendance Records</h2>
+   367→          </div>
+   368→          <Card>
+   369→            <CardContent className="p-0">
+   370→              <Table>
+   371→                <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Status</TableHead><TableHead>Check In</TableHead><TableHead>Check Out</TableHead><TableHead>Subject</TableHead></TableRow></TableHeader>
+   372→                <TableBody>
+   373→                  {mockAttendanceRecords.map(r => (
+   374→                    <TableRow key={r.id}>
+   375→                      <TableCell>{formatDate(r.date)}</TableCell>
+   376→                      <TableCell><Badge className={`${statusColor[r.status] || ''} capitalize`}>{r.status}</Badge></TableCell>
+   377→                      <TableCell>{r.checkIn}</TableCell>
+   378→                      <TableCell>{r.checkOut}</TableCell>
+   379→                      <TableCell>{r.subject}</TableCell>
+   380→                    </TableRow>
+   381→                  ))}
+   382→                </TableBody>
+   383→              </Table>
+   384→            </CardContent>
+   385→          </Card>
+   386→        </div>
+   387→      )
+   388→    }
+   389→
+   390→    // Default attendance
+   391→    const days = Object.keys(mockAttendance).sort()
+   392→    const presentCount = Object.values(mockAttendance).filter(v => v === 'present').length
+   393→    const absentCount = Object.values(mockAttendance).filter(v => v === 'absent').length
+   394→    const lateCount = Object.values(mockAttendance).filter(v => v === 'late').length
+   395→
+   396→    return (
+   397→      <div className="space-y-6">
+   398→        <h2 className="text-2xl font-bold">Attendance</h2>
+   399→
+   400→        {/* Stats */}
+   401→        <div className="grid grid-cols-3 gap-4">
+   402→          <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-emerald-600">{presentCount}</p><p className="text-xs text-muted-foreground">Present</p></CardContent></Card>
+   403→          <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-red-600">{absentCount}</p><p className="text-xs text-muted-foreground">Absent</p></CardContent></Card>
+   404→          <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-amber-600">{lateCount}</p><p className="text-xs text-muted-foreground">Late</p></CardContent></Card>
+   405→        </div>
+   406→
+   407→        {/* Calendar Grid */}
+   408→        <Card>
+   409→          <CardHeader><CardTitle className="text-base">March 2025</CardTitle></CardHeader>
+   410→          <CardContent>
+   411→            <div className="grid grid-cols-7 gap-2">
+   412→              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => (
+   413→                <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1">{d}</div>
+   414→              ))}
+   415→              {/* March 2025 starts on Saturday */}
+   416→              {Array.from({ length: 5 }, (_, i) => <div key={`e${i}`} />)}
+   417→              {Array.from({ length: 31 }, (_, i) => {
+   418→                const day = i + 1
+   419→                const dateStr = `2025-03-${String(day).padStart(2, '0')}`
+   420→                const status = mockAttendance[dateStr]
+   421→                return (
+   422→                  <div key={day} className={`h-10 w-full rounded-md flex items-center justify-center text-xs font-medium ${status ? attColor[status] + ' text-white' : 'bg-gray-100 text-muted-foreground'}`}>
+   423→                    {day}
+   424→                  </div>
+   425→                )
+   426→              })}
+   427→            </div>
+   428→            <div className="flex items-center gap-4 mt-4">
+   429→              <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-emerald-500" /><span className="text-xs">Present</span></div>
+   430→              <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-red-500" /><span className="text-xs">Absent</span></div>
+   431→              <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-amber-500" /><span className="text-xs">Late</span></div>
+   432→            </div>
+   433→          </CardContent>
+   434→        </Card>
+   435→
+   436→        <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('detail')}>
+   437→          View Detailed Records <ChevronRight className="h-4 w-4 ml-1" />
+   438→        </Button>
+   439→      </div>
+   440→    )
+   441→  }
+   442→
+   443→  // ─── Tab: Fees ──────────────────────────────────────────────────────────────
+   444→  if (currentTab === 'fees') {
+   445→    if (currentScreen === 'pay') {
+   446→      const feeId = screenParams?.feeId
+   447→      const fee = mockFees.find(f => f.id === feeId)
+   448→      return (
+   449→        <div className="space-y-6">
+   450→          <div className="flex items-center gap-3">
+   451→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   452→            <h2 className="text-2xl font-bold">Pay Fee</h2>
+   453→          </div>
+   454→          {fee && (
+   455→            <Card>
+   456→              <CardHeader><CardTitle className="text-base">{fee.title}</CardTitle><CardDescription>Due: {formatDate(fee.dueDate)}</CardDescription></CardHeader>
+   457→              <CardContent className="space-y-4">
+   458→                <div className="text-3xl font-bold text-emerald-600">₹{fee.amount.toLocaleString()}</div>
+   459→                <Separator />
+   460→                <div className="space-y-3">
+   461→                  <Label>Payment Method</Label>
+   462→                  <Select defaultValue="upi">
+   463→                    <SelectTrigger><SelectValue /></SelectTrigger>
+   464→                    <SelectContent>
+   465→                      <SelectItem value="upi">UPI</SelectItem>
+   466→                      <SelectItem value="card">Credit/Debit Card</SelectItem>
+   467→                      <SelectItem value="netbanking">Net Banking</SelectItem>
+   468→                      <SelectItem value="wallet">Wallet</SelectItem>
+   469→                    </SelectContent>
+   470→                  </Select>
+   471→                  <Label>UPI ID / Card Number</Label>
+   472→                  <Input placeholder="Enter payment details" />
+   473→                </div>
+   474→                <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => { setPayingFee(feeId); setTimeout(() => { setPayingFee(null); navigate('history') }, 1500) }} disabled={!!payingFee}>
+   475→                  {payingFee ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Processing...</> : <>Pay ₹{fee.amount.toLocaleString()}</>}
+   476→                </Button>
+   477→              </CardContent>
+   478→            </Card>
+   479→          )}
+   480→        </div>
+   481→      )
+   482→    }
+   483→
+   484→    if (currentScreen === 'history') {
+   485→      return (
+   486→        <div className="space-y-6">
+   487→          <div className="flex items-center gap-3">
+   488→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   489→            <h2 className="text-2xl font-bold">Payment History</h2>
+   490→          </div>
+   491→          {mockPaymentHistory.length === 0 ? (
+   492→            <Card><CardContent className="p-8 text-center"><Receipt className="h-12 w-12 mx-auto text-muted-foreground mb-3" /><p className="text-muted-foreground">No payment history yet</p></CardContent></Card>
+   493→          ) : (
+   494→            <Card>
+   495→              <CardContent className="p-0">
+   496→                <Table>
+   497→                  <TableHeader><TableRow><TableHead>Fee</TableHead><TableHead>Amount</TableHead><TableHead>Date</TableHead><TableHead>Method</TableHead><TableHead>Txn ID</TableHead></TableRow></TableHeader>
+   498→                  <TableBody>
+   499→                    {mockPaymentHistory.map(p => (
+   500→                      <TableRow key={p.id}>
+   501→                        <TableCell className="font-medium">{p.feeTitle}</TableCell>
+   502→                        <TableCell>₹{p.amount.toLocaleString()}</TableCell>
+   503→                        <TableCell>{formatDate(p.date)}</TableCell>
+   504→                        <TableCell>{p.method}</TableCell>
+   505→                        <TableCell className="text-xs font-mono">{p.txnId}</TableCell>
+   506→                      </TableRow>
+   507→                    ))}
+   508→                  </TableBody>
+   509→                </Table>
+   510→              </CardContent>
+   511→            </Card>
+   512→          )}
+   513→        </div>
+   514→      )
+   515→    }
+   516→
+   517→    if (currentScreen === 'refund') {
+   518→      const feeId = screenParams?.feeId || refundFeeId
+   519→      const fee = mockFees.find(f => f.id === feeId)
+   520→      return (
+   521→        <div className="space-y-6">
+   522→          <div className="flex items-center gap-3">
+   523→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   524→            <h2 className="text-2xl font-bold">Request Refund</h2>
+   525→          </div>
+   526→
+   527→          {/* Existing Refunds */}
+   528→          {mockRefunds.length > 0 && (
+   529→            <Card>
+   530→              <CardHeader><CardTitle className="text-base">Refund Status</CardTitle></CardHeader>
+   531→              <CardContent className="space-y-3">
+   532→                {mockRefunds.map(r => (
+   533→                  <div key={r.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+   534→                    <div>
+   535→                      <p className="text-sm font-medium">{r.feeTitle}</p>
+   536→                      <p className="text-xs text-muted-foreground">{r.reason}</p>
+   537→                    </div>
+   538→                    <div className="text-right">
+   539→                      <p className="text-sm font-bold">₹{r.amount.toLocaleString()}</p>
+   540→                      <Badge className={`${statusColor[r.status] || ''} text-xs capitalize`}>{r.status}</Badge>
+   541→                    </div>
+   542→                  </div>
+   543→                ))}
+   544→              </CardContent>
+   545→            </Card>
+   546→          )}
+   547→
+   548→          {/* Refund Form */}
+   549→          <Card>
+   550→            <CardHeader><CardTitle className="text-base">Submit Refund Request</CardTitle></CardHeader>
+   551→            <CardContent className="space-y-4">
+   552→              {fee && <Alert><AlertDescription>Requesting refund for: <strong>{fee.title}</strong> - ₹{fee.amount.toLocaleString()}</AlertDescription></Alert>}
+   553→              <div className="space-y-2">
+   554→                <Label>Select Fee</Label>
+   555→                <Select value={feeId || ''} onValueChange={setRefundFeeId}>
+   556→                  <SelectTrigger><SelectValue placeholder="Select a paid fee" /></SelectTrigger>
+   557→                  <SelectContent>
+   558→                    {mockFees.filter(f => f.status === 'paid').map(f => <SelectItem key={f.id} value={f.id}>{f.title} - ₹{f.amount.toLocaleString()}</SelectItem>)}
+   559→                  </SelectContent>
+   560→                </Select>
+   561→              </div>
+   562→              <div className="space-y-2">
+   563→                <Label>Reason</Label>
+   564→                <Textarea placeholder="Explain why you need a refund..." value={refundReason} onChange={e => setRefundReason(e.target.value)} />
+   565→              </div>
+   566→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => { setReportSubmitted(true); setTimeout(() => { setReportSubmitted(false); navigate('') }, 2000) }} disabled={!refundFeeId || !refundReason || reportSubmitted}>
+   567→                {reportSubmitted ? <><CheckCircle className="h-4 w-4 mr-2" />Submitted!</> : <>Submit Refund Request</>}
+   568→              </Button>
+   569→            </CardContent>
+   570→          </Card>
+   571→        </div>
+   572→      )
+   573→    }
+   574→
+   575→    // Default fees
+   576→    const totalPending = mockFees.filter(f => f.status === 'pending' || f.status === 'overdue').reduce((s, f) => s + f.amount, 0)
+   577→    const totalPaid = mockFees.filter(f => f.status === 'paid').reduce((s, f) => s + f.paidAmount, 0)
+   578→    return (
+   579→      <div className="space-y-6">
+   580→        <h2 className="text-2xl font-bold">Fees</h2>
+   581→
+   582→        {/* Summary Cards */}
+   583→        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+   584→          <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-amber-600">₹{totalPending.toLocaleString()}</p><p className="text-xs text-muted-foreground">Pending</p></CardContent></Card>
+   585→          <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-emerald-600">₹{totalPaid.toLocaleString()}</p><p className="text-xs text-muted-foreground">Paid</p></CardContent></Card>
+   586→          <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold">{mockFees.length}</p><p className="text-xs text-muted-foreground">Total Fees</p></CardContent></Card>
+   587→        </div>
+   588→
+   589→        {/* Fee Table */}
+   590→        <Card>
+   591→          <CardContent className="p-0">
+   592→            <Table>
+   593→              <TableHeader><TableRow><TableHead>Fee</TableHead><TableHead>Amount</TableHead><TableHead>Due Date</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+   594→              <TableBody>
+   595→                {mockFees.map(f => (
+   596→                  <TableRow key={f.id}>
+   597→                    <TableCell className="font-medium">{f.title}</TableCell>
+   598→                    <TableCell>₹{f.amount.toLocaleString()}</TableCell>
+   599→                    <TableCell>{formatDate(f.dueDate)}</TableCell>
+   600→                    <TableCell><Badge className={`${statusColor[f.status] || ''} capitalize`}>{f.status}</Badge></TableCell>
+   601→                    <TableCell>
+   602→                      {f.status === 'pending' || f.status === 'overdue' ? (
+   603→                        <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('pay', { feeId: f.id })}>Pay</Button>
+   604→                      ) : (
+   605→                        <Button size="sm" variant="outline" onClick={() => navigate('refund', { feeId: f.id })}>Refund</Button>
+   606→                      )}
+   607→                    </TableCell>
+   608→                  </TableRow>
+   609→                ))}
+   610→              </TableBody>
+   611→            </Table>
+   612→          </CardContent>
+   613→        </Card>
+   614→
+   615→        <div className="grid grid-cols-2 gap-4">
+   616→          <Button variant="outline" className="w-full" onClick={() => navigate('history')}><Receipt className="h-4 w-4 mr-2" />Payment History</Button>
+   617→          <Button variant="outline" className="w-full" onClick={() => navigate('refund')}><RotateCcw className="h-4 w-4 mr-2" />Request Refund</Button>
+   618→        </div>
+   619→      </div>
+   620→    )
+   621→  }
+   622→
+   623→  // ─── Tab: Messages ──────────────────────────────────────────────────────────
+   624→  if (currentTab === 'messages') {
+   625→    return <ChatPanel />
+   626→  }
+   627→
+   628→  // ─── Tab: Safety ────────────────────────────────────────────────────────────
+   629→  if (currentTab === 'safety') {
+   630→    if (currentScreen === 'report') {
+   631→      return (
+   632→        <div className="space-y-6">
+   633→          <div className="flex items-center gap-3">
+   634→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   635→            <h2 className="text-2xl font-bold">Report a Concern</h2>
+   636→          </div>
+   637→          <Card>
+   638→            <CardContent className="space-y-4 p-6">
+   639→              <div className="space-y-2">
+   640→                <Label>Category</Label>
+   641→                <Select value={reportCategory} onValueChange={setReportCategory}>
+   642→                  <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+   643→                  <SelectContent>
+   644→                    <SelectItem value="bullying">Bullying</SelectItem>
+   645→                    <SelectItem value="safety">Safety Concern</SelectItem>
+   646→                    <SelectItem value="health">Health Issue</SelectItem>
+   647→                    <SelectItem value="academic">Academic Concern</SelectItem>
+   648→                    <SelectItem value="other">Other</SelectItem>
+   649→                  </SelectContent>
+   650→                </Select>
+   651→              </div>
+   652→              <div className="space-y-2">
+   653→                <Label>Child</Label>
+   654→                <Select defaultValue={selectedChild.id}>
+   655→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   656→                  <SelectContent>{mockChildren.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+   657→                </Select>
+   658→              </div>
+   659→              <div className="space-y-2">
+   660→                <Label>Details</Label>
+   661→                <Textarea placeholder="Describe the concern in detail..." rows={5} value={reportDetails} onChange={e => setReportDetails(e.target.value)} />
+   662→              </div>
+   663→              <div className="flex items-center gap-2">
+   664→                <input type="checkbox" id="anon" className="rounded" />
+   665→                <Label htmlFor="anon" className="text-sm text-muted-foreground">Submit anonymously</Label>
+   666→              </div>
+   667→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => { setReportSubmitted(true); setTimeout(() => { setReportSubmitted(false); navigate('') }, 2000) }} disabled={!reportCategory || !reportDetails || reportSubmitted}>
+   668→                {reportSubmitted ? <><CheckCircle className="h-4 w-4 mr-2" />Report Submitted!</> : <>Submit Report</>}
+   669→              </Button>
+   670→            </CardContent>
+   671→          </Card>
+   672→        </div>
+   673→      )
+   674→    }
+   675→
+   676→    if (currentScreen === 'consent') {
+   677→      const consents = [
+   678→        { id: 'cs1', title: 'Field Trip - Science Museum', description: 'One-day educational trip on March 22', child: 'Aarav Sharma', given: true },
+   679→        { id: 'cs2', title: 'Photography & Media Release', description: 'Allow photos/videos for school publications', child: 'Aarav Sharma', given: false },
+   680→        { id: 'cs3', title: 'Sports Day Participation', description: 'Annual sports day on March 25', child: 'Priya Sharma', given: true },
+   681→        { id: 'cs4', title: 'Medical Emergency Treatment', description: 'Authorize basic first aid treatment', child: 'Priya Sharma', given: true },
+   682→      ]
+   683→      return (
+   684→        <div className="space-y-6">
+   685→          <div className="flex items-center gap-3">
+   686→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   687→            <h2 className="text-2xl font-bold">Consent Management</h2>
+   688→          </div>
+   689→          <div className="space-y-3">
+   690→            {consents.map(c => (
+   691→              <Card key={c.id}>
+   692→                <CardContent className="p-4">
+   693→                  <div className="flex items-start justify-between gap-4">
+   694→                    <div className="flex-1">
+   695→                      <p className="font-semibold text-sm">{c.title}</p>
+   696→                      <p className="text-xs text-muted-foreground mt-0.5">{c.description}</p>
+   697→                      <Badge variant="secondary" className="mt-1 text-xs bg-emerald-50 text-emerald-700">{c.child}</Badge>
+   698→                    </div>
+   699→                    <div className="flex items-center gap-2">
+   700→                      <span className="text-xs text-muted-foreground">{consentStates[c.id] ? 'Given' : 'Not Given'}</span>
+   701→                      <Switch checked={consentStates[c.id]} onCheckedChange={v => setConsentStates(p => ({ ...p, [c.id]: v }))} />
+   702→                    </div>
+   703→                  </div>
+   704→                </CardContent>
+   705→              </Card>
+   706→            ))}
+   707→          </div>
+   708→        </div>
+   709→      )
+   710→    }
+   711→
+   712→    // Default safety
+   713→    return (
+   714→      <div className="space-y-6">
+   715→        <h2 className="text-2xl font-bold">Safety Center</h2>
+   716→        <Alert className="border-emerald-200 bg-emerald-50">
+   717→          <Shield className="h-4 w-4 text-emerald-600" />
+   718→          <AlertDescription className="text-emerald-800">Your children&apos;s safety is our top priority. Report any concerns and we&apos;ll investigate promptly.</AlertDescription>
+   719→        </Alert>
+   720→
+   721→        {/* Report Options */}
+   722→        <div className="grid md:grid-cols-2 gap-4">
+   723→          <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('report')}>
+   724→            <CardContent className="p-6 text-center">
+   725→              <AlertTriangle className="h-10 w-10 mx-auto text-amber-500 mb-3" />
+   726→              <p className="font-semibold">Report a Concern</p>
+   727→              <p className="text-sm text-muted-foreground mt-1">Bullying, safety, health, or academic concerns</p>
+   728→            </CardContent>
+   729→          </Card>
+   730→          <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('consent')}>
+   731→            <CardContent className="p-6 text-center">
+   732→              <ClipboardCheck className="h-10 w-10 mx-auto text-teal-500 mb-3" />
+   733→              <p className="font-semibold">Consent Management</p>
+   734→              <p className="text-sm text-muted-foreground mt-1">Manage permissions for activities and media</p>
+   735→            </CardContent>
+   736→          </Card>
+   737→        </div>
+   738→
+   739→        {/* Child Safety Info */}
+   740→        <Card>
+   741→          <CardHeader><CardTitle className="text-base">Child Safety Information</CardTitle></CardHeader>
+   742→          <CardContent>
+   743→            {mockChildren.map(c => (
+   744→              <div key={c.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 mb-2 last:mb-0">
+   745→                <div className="flex items-center gap-3">
+   746→                  <Avatar className="h-8 w-8"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs">{c.name.charAt(0)}</AvatarFallback></Avatar>
+   747→                  <div><p className="text-sm font-medium">{c.name}</p><p className="text-xs text-muted-foreground">{c.grade}</p></div>
+   748→                </div>
+   749→                <div className="flex items-center gap-1"><CheckCircle className="h-4 w-4 text-emerald-500" /><span className="text-xs text-emerald-600 font-medium">Active & Safe</span></div>
+   750→              </div>
+   751→            ))}
+   752→          </CardContent>
+   753→        </Card>
+   754→      </div>
+   755→    )
+   756→  }
+   757→
+   758→  // ─── Tab: Profile ───────────────────────────────────────────────────────────
+   759→  if (currentTab === 'profile') {
+   760→    if (currentScreen === 'edit') {
+   761→      return (
+   762→        <div className="space-y-6">
+   763→          <div className="flex items-center gap-3">
+   764→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   765→            <h2 className="text-2xl font-bold">Edit Profile</h2>
+   766→          </div>
+   767→          <Card>
+   768→            <CardContent className="space-y-4 p-6">
+   769→              <div className="flex justify-center mb-4"><Avatar className="h-20 w-20"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-2xl">{currentUser?.name?.charAt(0) || 'P'}</AvatarFallback></Avatar></div>
+   770→              <div className="grid md:grid-cols-2 gap-4">
+   771→                <div className="space-y-2"><Label>First Name</Label><Input defaultValue={currentUser?.name?.split(' ')[0] || ''} /></div>
+   772→                <div className="space-y-2"><Label>Last Name</Label><Input defaultValue={currentUser?.name?.split(' ').slice(1).join(' ') || ''} /></div>
+   773→                <div className="space-y-2"><Label>Email</Label><Input defaultValue={currentUser?.email || ''} /></div>
+   774→                <div className="space-y-2"><Label>Phone</Label><Input defaultValue="+91 9876543210" /></div>
+   775→                <div className="space-y-2"><Label>Gender</Label>
+   776→                  <Select defaultValue="male"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="male">Male</SelectItem><SelectItem value="female">Female</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select>
+   777→                </div>
+   778→                <div className="space-y-2"><Label>Language</Label>
+   779→                  <Select defaultValue="en"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="en">English</SelectItem><SelectItem value="hi">Hindi</SelectItem><SelectItem value="ta">Tamil</SelectItem></SelectContent></Select>
+   780→                </div>
+   781→              </div>
+   782→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700">Save Changes</Button>
+   783→            </CardContent>
+   784→          </Card>
+   785→        </div>
+   786→      )
+   787→    }
+   788→
+   789→    if (currentScreen === 'link-child') {
+   790→      return (
+   791→        <div className="space-y-6">
+   792→          <div className="flex items-center gap-3">
+   793→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   794→            <h2 className="text-2xl font-bold">Link Child</h2>
+   795→          </div>
+   796→          <Card>
+   797→            <CardContent className="space-y-4 p-6">
+   798→              <Alert className="border-teal-200 bg-teal-50">
+   799→                <Link2 className="h-4 w-4 text-teal-600" />
+   800→                <AlertDescription className="text-teal-800">Link your child&apos;s account using their Student ID or the invite code shared by the school.</AlertDescription>
+   801→              </Alert>
+   802→              <div className="space-y-2">
+   803→                <Label>Student ID</Label>
+   804→                <Input placeholder="Enter student ID (e.g., STU2025001)" value={linkStudentId} onChange={e => setLinkStudentId(e.target.value)} />
+   805→              </div>
+   806→              <div className="text-center text-sm text-muted-foreground">— or —</div>
+   807→              <div className="space-y-2">
+   808→                <Label>Invite Code</Label>
+   809→                <Input placeholder="Enter invite code" value={linkInviteCode} onChange={e => setLinkInviteCode(e.target.value)} />
+   810→                <p className="text-xs text-muted-foreground">Ask your child for their invite code from their profile</p>
+   811→              </div>
+   812→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!linkStudentId && !linkInviteCode} onClick={() => { setLinkLoading(true); setTimeout(() => { setLinkLoading(false); navigate('') }, 1500) }}>
+   813→                {linkLoading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Linking...</> : <>Link Child</>}
+   814→              </Button>
+   815→            </CardContent>
+   816→          </Card>
+   817→        </div>
+   818→      )
+   819→    }
+   820→
+   821→    if (currentScreen === 'settings') {
+   822→      return (
+   823→        <div className="space-y-6">
+   824→          <div className="flex items-center gap-3">
+   825→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   826→            <h2 className="text-2xl font-bold">Settings</h2>
+   827→          </div>
+   828→
+   829→          {/* Notification Preferences */}
+   830→          <Card>
+   831→            <CardHeader><CardTitle className="text-base"><BellRing className="h-4 w-4 inline mr-2" />Notification Preferences</CardTitle></CardHeader>
+   832→            <CardContent className="space-y-3">
+   833→              {[
+   834→                { key: 'email', label: 'Email Notifications' },
+   835→                { key: 'sms', label: 'SMS Notifications' },
+   836→                { key: 'push', label: 'Push Notifications' },
+   837→                { key: 'fee', label: 'Fee Reminders' },
+   838→                { key: 'attendance', label: 'Attendance Alerts' },
+   839→                { key: 'academic', label: 'Academic Updates' },
+   840→              ].map(item => (
+   841→                <div key={item.key} className="flex items-center justify-between">
+   842→                  <span className="text-sm">{item.label}</span>
+   843→                  <Switch checked={parentNotifPrefs[item.key as keyof typeof parentNotifPrefs]} onCheckedChange={v => setParentNotifPrefs(p => ({ ...p, [item.key]: v }))} />
+   844→                </div>
+   845→              ))}
+   846→            </CardContent>
+   847→          </Card>
+   848→
+   849→          {/* Change Password */}
+   850→          <Card>
+   851→            <CardHeader><CardTitle className="text-base"><Lock className="h-4 w-4 inline mr-2" />Change Password</CardTitle></CardHeader>
+   852→            <CardContent className="space-y-3">
+   853→              <Input type="password" placeholder="Current password" />
+   854→              <Input type="password" placeholder="New password" />
+   855→              <Input type="password" placeholder="Confirm new password" />
+   856→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700">Update Password</Button>
+   857→            </CardContent>
+   858→          </Card>
+   859→        </div>
+   860→      )
+   861→    }
+   862→
+   863→    if (currentScreen === 'help') {
+   864→      const faqs = [
+   865→        { q: 'How do I link my child?', a: 'Go to Profile > Link Child and enter the Student ID or invite code.' },
+   866→        { q: 'How do I pay fees?', a: 'Navigate to the Fees tab and click Pay on any pending fee.' },
+   867→        { q: 'How do I report a safety concern?', a: 'Go to the Safety tab and click Report a Concern.' },
+   868→        { q: 'Can I track multiple children?', a: 'Yes, you can link multiple children and switch between them.' },
+   869→        { q: 'How do I request a refund?', a: 'Go to Fees > Request Refund and select a paid fee.' },
+   870→      ]
+   871→      return (
+   872→        <div className="space-y-6">
+   873→          <div className="flex items-center gap-3">
+   874→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   875→            <h2 className="text-2xl font-bold">Help & Support</h2>
+   876→          </div>
+   877→          <Card>
+   878→            <CardHeader><CardTitle className="text-base">Frequently Asked Questions</CardTitle></CardHeader>
+   879→            <CardContent className="space-y-3">
+   880→              {faqs.map((f, i) => (
+   881→                <div key={i} className="p-3 rounded-lg bg-muted/50">
+   882→                  <p className="font-medium text-sm">{f.q}</p>
+   883→                  <p className="text-sm text-muted-foreground mt-1">{f.a}</p>
+   884→                </div>
+   885→              ))}
+   886→            </CardContent>
+   887→          </Card>
+   888→          <Card>
+   889→            <CardContent className="p-6 text-center">
+   890→              <HelpCircle className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+   891→              <p className="font-semibold">Need more help?</p>
+   892→              <p className="text-sm text-muted-foreground mt-1">Contact our support team at support@teachus.com</p>
+   893→              <Button variant="outline" className="mt-3"><Mail className="h-4 w-4 mr-2" />Email Support</Button>
+   894→            </CardContent>
+   895→          </Card>
+   896→        </div>
+   897→      )
+   898→    }
+   899→
+   900→    // Default profile
+   901→    return (
+   902→      <div className="space-y-6">
+   903→        <h2 className="text-2xl font-bold">Profile</h2>
+   904→
+   905→        {/* Profile Card */}
+   906→        <Card>
+   907→          <CardContent className="p-6">
+   908→            <div className="flex items-center gap-4 mb-4">
+   909→              <Avatar className="h-16 w-16"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-2xl">{currentUser?.name?.charAt(0) || 'P'}</AvatarFallback></Avatar>
+   910→              <div>
+   911→                <p className="text-xl font-bold">{currentUser?.name || 'Parent User'}</p>
+   912→                <p className="text-sm text-muted-foreground">{currentUser?.email || 'parent@email.com'}</p>
+   913→                <Badge variant="secondary" className="mt-1 bg-emerald-100 text-emerald-700">Parent</Badge>
+   914→              </div>
+   915→            </div>
+   916→            <div className="grid grid-cols-2 gap-3 text-sm">
+   917→              <div className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" />{currentUser?.email}</div>
+   918→              <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" />+91 9876543210</div>
+   919→              <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-muted-foreground" />Mumbai, India</div>
+   920→              <div className="flex items-center gap-2"><Shield className="h-4 w-4 text-emerald-500" />Verified</div>
+   921→            </div>
+   922→            <Button className="w-full mt-4 bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('edit')}>
+   923→              <Edit className="h-4 w-4 mr-2" />Edit Profile
+   924→            </Button>
+   925→          </CardContent>
+   926→        </Card>
+   927→
+   928→        {/* Linked Children */}
+   929→        <Card>
+   930→          <CardHeader className="flex flex-row items-center justify-between">
+   931→            <CardTitle className="text-base">Linked Children</CardTitle>
+   932→            <Button size="sm" variant="outline" onClick={() => navigate('link-child')}><Plus className="h-4 w-4 mr-1" />Link Child</Button>
+   933→          </CardHeader>
+   934→          <CardContent className="space-y-3">
+   935→            {mockChildren.map(c => (
+   936→              <div key={c.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+   937→                <div className="flex items-center gap-3">
+   938→                  <Avatar className="h-8 w-8"><AvatarFallback className="bg-teal-100 text-teal-700 text-xs">{c.name.charAt(0)}</AvatarFallback></Avatar>
+   939→                  <div><p className="text-sm font-medium">{c.name}</p><p className="text-xs text-muted-foreground">{c.grade}</p></div>
+   940→                </div>
+   941→                <Button size="sm" variant="ghost" className="text-emerald-600" onClick={() => { setSelectedChild(c); setCurrentTab('progress') }}>View Progress</Button>
+   942→              </div>
+   943→            ))}
+   944→          </CardContent>
+   945→        </Card>
+   946→
+   947→        {/* Quick Actions */}
+   948→        <div className="grid grid-cols-2 gap-3">
+   949→          <Button variant="outline" className="h-auto py-3 flex-col gap-1" onClick={() => navigate('settings')}><Settings className="h-5 w-5" /><span className="text-xs">Settings</span></Button>
+   950→          <Button variant="outline" className="h-auto py-3 flex-col gap-1" onClick={() => navigate('help')}><HelpCircle className="h-5 w-5" /><span className="text-xs">Help</span></Button>
+   951→        </div>
+   952→      </div>
+   953→    )
+   954→  }
+   955→
+   956→  // Fallback
+   957→  return (
+   958→    <div className="flex items-center justify-center min-h-[50vh]">
+   959→      <div className="text-center">
+   960→        <GraduationCap className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+   961→        <p className="text-muted-foreground">Select a tab to get started</p>
+   962→      </div>
+   963→    </div>
+   964→  )
+   965→}
+   966→

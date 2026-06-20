@@ -1,0 +1,502 @@
+   700→          <Separator />
+   701→          <FormSection title="Tax Information">
+   702→            <div><Label>PAN / Tax ID</Label><Input placeholder="Enter your PAN or Tax ID" /></div>
+   703→          </FormSection>
+   704→        </CardContent></Card>
+   705→        <Card><CardContent className="p-6">
+   706→          <div className="flex items-center gap-3">
+   707→            <div className="h-10 w-10 rounded-lg bg-emerald-50 flex items-center justify-center">
+   708→              <DollarSign className="h-5 w-5 text-emerald-600" />
+   709→            </div>
+   710→            <div className="flex-1">
+   711→              <p className="font-medium text-sm">Stripe Connect</p>
+   712→              <p className="text-xs text-muted-foreground">Connect your Stripe account for seamless payouts</p>
+   713→            </div>
+   714→            <Button variant="outline" size="sm">Connect</Button>
+   715→          </div>
+   716→        </CardContent></Card>
+   717→      </div>
+   718→    )
+   719→  }
+   720→
+   721→  // Agreement
+   722→  if (screen === 'agreement') {
+   723→    return (
+   724→      <div className="space-y-6">
+   725→        <ScreenHeader title="Agreement & Consent" description="Review and accept our terms" onBack={goBack}
+   726→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" disabled={!agreedTerms || !agreedConduct} onClick={() => { toggleComplete('agreement'); goBack() }}>Accept & Continue</Button>} />
+   727→        <Card><CardContent className="p-6 space-y-4">
+   728→          <FormSection title="Code of Conduct">
+   729→            <div className="bg-gray-50 rounded-lg p-4 max-h-48 overflow-y-auto text-sm text-muted-foreground">
+   730→              <p>As a teacher on TeachUs Connect, you agree to:</p>
+   731→              <ul className="list-disc list-inside mt-2 space-y-1">
+   732→                <li>Maintain professional standards in all interactions</li>
+   733→                <li>Deliver quality educational content</li>
+   734→                <li>Respect student privacy and data</li>
+   735→                <li>Not share copyrighted materials without permission</li>
+   736→                <li>Respond to student queries within 48 hours</li>
+   737→                <li>Follow platform guidelines and policies</li>
+   738→              </ul>
+   739→            </div>
+   740→            <div className="flex items-center gap-2">
+   741→              <Checkbox id="conduct" checked={agreedConduct} onCheckedChange={(v) => setAgreedConduct(!!v)} />
+   742→              <Label htmlFor="conduct" className="text-sm">I agree to the Code of Conduct</Label>
+   743→            </div>
+   744→          </FormSection>
+   745→          <Separator />
+   746→          <FormSection title="Terms of Service">
+   747→            <div className="bg-gray-50 rounded-lg p-4 max-h-48 overflow-y-auto text-sm text-muted-foreground">
+   748→              <p>By using TeachUs Connect, you agree to our Terms of Service including:</p>
+   749→              <ul className="list-disc list-inside mt-2 space-y-1">
+   750→                <li>Platform commission of 20% on course sales</li>
+   751→                <li>Content licensing and intellectual property terms</li>
+   752→                <li>Dispute resolution procedures</li>
+   753→                <li>Account suspension and termination policies</li>
+   754→              </ul>
+   755→            </div>
+   756→            <div className="flex items-center gap-2">
+   757→              <Checkbox id="terms" checked={agreedTerms} onCheckedChange={(v) => setAgreedTerms(!!v)} />
+   758→              <Label htmlFor="terms" className="text-sm">I agree to the Terms of Service</Label>
+   759→            </div>
+   760→          </FormSection>
+   761→        </CardContent></Card>
+   762→      </div>
+   763→    )
+   764→  }
+   765→
+   766→  // Review Status
+   767→  if (screen === 'review-status') {
+   768→    return (
+   769→      <div className="space-y-6">
+   770→        <ScreenHeader title="Review Status" onBack={goBack} />
+   771→        <Card><CardContent className="p-6 text-center">
+   772→          <div className="h-20 w-20 rounded-full bg-yellow-50 flex items-center justify-center mx-auto mb-4">
+   773→            <Clock className="h-10 w-10 text-yellow-500" />
+   774→          </div>
+   775→          <h3 className="text-xl font-bold">Under Review</h3>
+   776→          <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">Your application is being reviewed by our team. We will notify you once the review is complete.</p>
+   777→          <p className="text-xs text-muted-foreground mt-4">Estimated time: 2-3 business days</p>
+   778→          <div className="mt-6">
+   779→            <Progress value={65} className="h-2" />
+   780→            <p className="text-xs text-muted-foreground mt-2">65% - Documents verified, background check pending</p>
+   781→          </div>
+   782→        </CardContent></Card>
+   783→      </div>
+   784→    )
+   785→  }
+   786→
+   787→  return null
+   788→}
+   789→
+   790→// ═════════════════════════════════════════════════════════════════════════════
+   791→// DASHBOARD TAB
+   792→// ═════════════════════════════════════════════════════════════════════════════
+   793→
+   794→function DashboardTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+   795→  const [monthlyEarnings] = useState(generateMonthlyEarnings)
+   796→
+   797→  if (screen === 'notifications') {
+   798→    return (
+   799→      <div className="space-y-6">
+   800→        <ScreenHeader title="Notifications" onBack={() => setScreen('')} actions={<Button variant="outline" size="sm">Mark all read</Button>} />
+   801→        <div className="space-y-3">
+   802→          {mockNotifications.map(n => (
+   803→            <Card key={n.id} className={n.isRead ? '' : 'border-emerald-200 bg-emerald-50/30'}>
+   804→              <CardContent className="p-4 flex items-start gap-3">
+   805→                <div className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 ${n.isRead ? 'bg-gray-100' : 'bg-emerald-100'}`}>
+   806→                  <Bell className={`h-4 w-4 ${n.isRead ? 'text-gray-500' : 'text-emerald-600'}`} />
+   807→                </div>
+   808→                <div className="flex-1 min-w-0">
+   809→                  <p className={`text-sm font-medium ${n.isRead ? '' : 'text-emerald-700'}`}>{n.title}</p>
+   810→                  <p className="text-xs text-muted-foreground mt-0.5">{n.message}</p>
+   811→                  <p className="text-xs text-muted-foreground mt-1">{new Date(n.createdAt).toLocaleDateString()}</p>
+   812→                </div>
+   813→                {!n.isRead && <div className="h-2 w-2 rounded-full bg-emerald-500 shrink-0 mt-2" />}
+   814→              </CardContent>
+   815→            </Card>
+   816→          ))}
+   817→        </div>
+   818→      </div>
+   819→    )
+   820→  }
+   821→
+   822→  if (screen === 'badges') {
+   823→    const badges = [
+   824→      { name: 'Verified Teacher', icon: Shield, desc: 'Identity verified', earned: true, color: 'text-emerald-600' },
+   825→      { name: 'Certified Teacher', icon: Award, desc: 'Completed certification', earned: true, color: 'text-teal-600' },
+   826→      { name: 'Top Educator', icon: Crown, desc: 'Top 10% rating', earned: false, progress: 72, color: 'text-amber-600' },
+   827→      { name: 'Featured Educator', icon: Star, desc: 'Featured on homepage', earned: false, progress: 45, color: 'text-rose-600' },
+   828→    ]
+   829→    return (
+   830→      <div className="space-y-6">
+   831→        <ScreenHeader title="Badges & Achievements" onBack={() => setScreen('')} />
+   832→        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   833→          {badges.map(b => {
+   834→            const BIcon = b.icon
+   835→            return (
+   836→              <Card key={b.name} className={b.earned ? 'border-emerald-200' : ''}>
+   837→                <CardContent className="p-6">
+   838→                  <div className="flex items-center gap-4">
+   839→                    <div className={`h-12 w-12 rounded-full ${b.earned ? 'bg-emerald-50' : 'bg-gray-100'} flex items-center justify-center`}>
+   840→                      <BIcon className={`h-6 w-6 ${b.earned ? b.color : 'text-gray-400'}`} />
+   841→                    </div>
+   842→                    <div className="flex-1">
+   843→                      <p className="font-medium">{b.name}</p>
+   844→                      <p className="text-xs text-muted-foreground">{b.desc}</p>
+   845→                      {b.earned ? (
+   846→                        <Badge className="bg-emerald-600 mt-1">Earned</Badge>
+   847→                      ) : b.progress ? (
+   848→                        <div className="mt-2"><Progress value={b.progress} className="h-1.5" /><p className="text-xs text-muted-foreground mt-1">{b.progress}% progress</p></div>
+   849→                      ) : null}
+   850→                    </div>
+   851→                  </div>
+   852→                </CardContent>
+   853→              </Card>
+   854→            )
+   855→          })}
+   856→        </div>
+   857→      </div>
+   858→    )
+   859→  }
+   860→
+   861→  // Default dashboard
+   862→  return (
+   863→    <div className="space-y-6">
+   864→      <div className="flex items-center justify-between">
+   865→        <div>
+   866→          <h2 className="text-xl font-bold">Welcome back, Mohammed! 👋</h2>
+   867→          <p className="text-sm text-muted-foreground">Here&apos;s what&apos;s happening with your courses</p>
+   868→        </div>
+   869→        <div className="flex gap-2">
+   870→          <Button variant="outline" size="sm" onClick={() => setScreen('notifications')}>
+   871→            <Bell className="h-4 w-4 mr-2" />Notifications
+   872→            <Badge className="ml-2 bg-red-500 text-white h-5 w-5 p-0 flex items-center justify-center text-xs">2</Badge>
+   873→          </Button>
+   874→          <Button variant="outline" size="sm" onClick={() => setScreen('badges')}>
+   875→            <Award className="h-4 w-4 mr-2" />Badges
+   876→          </Button>
+   877→        </div>
+   878→      </div>
+   879→
+   880→      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+   881→        <StatCard title="Total Courses" value="4" icon={BookOpen} change="+1 this month" changeType="up" />
+   882→        <StatCard title="Total Students" value="802" icon={Users} change="+45 this week" changeType="up" />
+   883→        <StatCard title="Total Earnings" value="$4,230" icon={DollarSign} change="+12% vs last month" changeType="up" />
+   884→        <StatCard title="Avg Rating" value="4.7" icon={Star} change="+0.2 this month" changeType="up" />
+   885→      </div>
+   886→
+   887→      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+   888→        <Card>
+   889→          <CardHeader className="pb-2"><CardTitle className="text-base">Monthly Earnings</CardTitle></CardHeader>
+   890→          <CardContent>
+   891→            <div className="flex items-end gap-1 h-[250px] pt-2">
+   892→              {monthlyEarnings.map((d) => {
+   893→                const maxE = Math.max(...monthlyEarnings.map(m => m.earnings))
+   894→                return (
+   895→                  <div key={d.month} className="flex-1 flex flex-col items-center gap-1 group">
+   896→                    <span className="text-[10px] font-medium text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity">${(d.earnings / 1000).toFixed(1)}k</span>
+   897→                    <div className="w-full bg-emerald-500/80 hover:bg-emerald-600 rounded-t transition-colors" style={{ height: `${(d.earnings / maxE) * 190}px` }} />
+   898→                    <span className="text-[10px] text-muted-foreground">{d.month}</span>
+   899→                  </div>
+   900→                )
+   901→              })}
+   902→            </div>
+   903→          </CardContent>
+   904→        </Card>
+   905→
+   906→        <Card>
+   907→          <CardHeader className="pb-2"><CardTitle className="text-base">Upcoming Classes</CardTitle></CardHeader>
+   908→          <CardContent>
+   909→            <div className="space-y-3 max-h-64 overflow-y-auto">
+   910→              {mockLiveClasses.filter(lc => lc.status === 'scheduled' || lc.status === 'live').map(lc => (
+   911→                <div key={lc.id} className="flex items-center gap-3 p-3 rounded-lg bg-gray-50">
+   912→                  <div className={`h-2 w-2 rounded-full ${lc.status === 'live' ? 'bg-red-500 animate-pulse' : 'bg-emerald-500'}`} />
+   913→                  <div className="flex-1 min-w-0">
+   914→                    <p className="text-sm font-medium truncate">{lc.title}</p>
+   915→                    <p className="text-xs text-muted-foreground">{lc.courseName}</p>
+   916→                  </div>
+   917→                  <div className="text-right shrink-0">
+   918→                    <p className="text-xs font-medium">{new Date(lc.startTime).toLocaleDateString()}</p>
+   919→                    <p className="text-xs text-muted-foreground">{lc.studentCount} students</p>
+   920→                  </div>
+   921→                  {lc.status === 'live' && <Button size="sm" className="bg-red-500 hover:bg-red-600 h-7 text-xs">Join</Button>}
+   922→                </div>
+   923→              ))}
+   924→            </div>
+   925→          </CardContent>
+   926→        </Card>
+   927→      </div>
+   928→
+   929→      <Card>
+   930→        <CardHeader className="pb-2"><CardTitle className="text-base">Recent Student Requests</CardTitle></CardHeader>
+   931→        <CardContent>
+   932→          <div className="space-y-3">
+   933→            {[
+   934→              { name: 'Ahmed Khan', course: 'Quran Tajweed Masterclass', date: '2 hours ago' },
+   935→              { name: 'Fatima Ali', course: 'Arabic Language Fundamentals', date: '5 hours ago' },
+   936→              { name: 'Yusuf Malik', course: 'Seerah Study', date: '1 day ago' },
+   937→            ].map((req, i) => (
+   938→              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-gray-50">
+   939→                <div className="flex items-center gap-3">
+   940→                  <Avatar className="h-8 w-8"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs">{req.name.charAt(0)}</AvatarFallback></Avatar>
+   941→                  <div>
+   942→                    <p className="text-sm font-medium">{req.name}</p>
+   943→                    <p className="text-xs text-muted-foreground">Requested: {req.course}</p>
+   944→                  </div>
+   945→                </div>
+   946→                <div className="flex items-center gap-2">
+   947→                  <span className="text-xs text-muted-foreground">{req.date}</span>
+   948→                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-7 text-xs">Accept</Button>
+   949→                  <Button variant="outline" size="sm" className="h-7 text-xs">Decline</Button>
+   950→                </div>
+   951→              </div>
+   952→            ))}
+   953→          </div>
+   954→        </CardContent>
+   955→      </Card>
+   956→    </div>
+   957→  )
+   958→}
+   959→
+   960→// ═════════════════════════════════════════════════════════════════════════════
+   961→// COURSES TAB
+   962→// ═════════════════════════════════════════════════════════════════════════════
+   963→
+   964→function CoursesTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+   965→  const [createStep, setCreateStep] = useState(1)
+   966→
+   967→  if (screen === 'create') {
+   968→    const steps = ['Category & Pricing', 'Description', 'Curriculum', 'Preview & Publish']
+   969→    return (
+   970→      <div className="space-y-6">
+   971→        <ScreenHeader title="Create New Course" onBack={() => { setScreen(''); setCreateStep(1) }} />
+   972→        <div className="flex items-center gap-2 mb-6">
+   973→          {steps.map((s, i) => (
+   974→            <div key={i} className="flex items-center gap-2 flex-1">
+   975→              <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${createStep > i + 1 ? 'bg-emerald-600 text-white' : createStep === i + 1 ? 'bg-emerald-100 text-emerald-700 ring-2 ring-emerald-500' : 'bg-gray-100 text-gray-400'}`}>
+   976→                {createStep > i + 1 ? <CheckCircle className="h-4 w-4" /> : i + 1}
+   977→              </div>
+   978→              <span className={`text-xs hidden sm:block ${createStep === i + 1 ? 'text-emerald-700 font-medium' : 'text-muted-foreground'}`}>{s}</span>
+   979→              {i < steps.length - 1 && <div className={`flex-1 h-0.5 ${createStep > i + 1 ? 'bg-emerald-500' : 'bg-gray-200'}`} />}
+   980→            </div>
+   981→          ))}
+   982→        </div>
+   983→
+   984→        {createStep === 1 && (
+   985→          <Card><CardContent className="p-6 space-y-4">
+   986→            <FormSection title="Course Category & Type">
+   987→              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   988→                <div><Label>Category</Label>
+   989→                  <Select><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+   990→                    <SelectContent><SelectItem value="islamic">Islamic Studies</SelectItem><SelectItem value="languages">Languages</SelectItem><SelectItem value="quran">Quran</SelectItem><SelectItem value="tech">Technology</SelectItem></SelectContent>
+   991→                  </Select>
+   992→                </div>
+   993→                <div><Label>Course Type</Label>
+   994→                  <Select><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+   995→                    <SelectContent><SelectItem value="live">Live</SelectItem><SelectItem value="recorded">Recorded</SelectItem><SelectItem value="hybrid">Hybrid</SelectItem><SelectItem value="monthly">Monthly Tuition</SelectItem></SelectContent>
+   996→                  </Select>
+   997→                </div>
+   998→              </div>
+   999→            </FormSection>
+  1000→            <Separator />
+  1001→            <FormSection title="Pricing">
+  1002→              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  1003→                <div><Label>Price (USD)</Label><Input type="number" placeholder="49.99" /></div>
+  1004→                <div className="flex items-end gap-2"><Switch /><Label>Free Course</Label></div>
+  1005→              </div>
+  1006→            </FormSection>
+  1007→            <Separator />
+  1008→            <FormSection title="Thumbnail">
+  1009→              <div className="border-2 border-dashed border-emerald-200 rounded-lg p-8 text-center hover:border-emerald-400 transition-colors cursor-pointer">
+  1010→                <ImageIcon className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
+  1011→                <p className="text-sm font-medium">Upload course thumbnail</p>
+  1012→                <p className="text-xs text-muted-foreground mt-1">Recommended: 1280x720px</p>
+  1013→              </div>
+  1014→            </FormSection>
+  1015→          </CardContent></Card>
+  1016→        )}
+  1017→
+  1018→        {createStep === 2 && (
+  1019→          <Card><CardContent className="p-6 space-y-4">
+  1020→            <FormSection title="Course Description">
+  1021→              <div><Label>Course Title</Label><Input placeholder="Enter course title" /></div>
+  1022→              <div><Label>Description</Label><Textarea placeholder="Describe your course in detail..." rows={6} /></div>
+  1023→            </FormSection>
+  1024→            <Separator />
+  1025→            <FormSection title="What You'll Learn">
+  1026→              <div><Label>Learning Objectives (one per line)</Label><Textarea placeholder="Students will learn Tajweed rules&#10;Students will improve recitation&#10;Students will master pronunciation" rows={4} /></div>
+  1027→            </FormSection>
+  1028→            <Separator />
+  1029→            <FormSection title="Requirements">
+  1030→              <div><Label>Prerequisites (one per line)</Label><Textarea placeholder="Basic Arabic reading ability&#10;Commitment to practice daily" rows={3} /></div>
+  1031→            </FormSection>
+  1032→          </CardContent></Card>
+  1033→        )}
+  1034→
+  1035→        {createStep === 3 && (
+  1036→          <Card><CardContent className="p-6">
+  1037→            <div className="flex items-center justify-between mb-4">
+  1038→              <h3 className="font-medium">Curriculum Builder</h3>
+  1039→              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700"><Plus className="h-4 w-4 mr-1" />Add Module</Button>
+  1040→            </div>
+  1041→            <div className="space-y-4">
+  1042→              {mockModules.map(mod => (
+  1043→                <div key={mod.id} className="border rounded-lg p-4">
+  1044→                  <div className="flex items-center justify-between mb-3">
+  1045→                    <p className="font-medium">{mod.name}</p>
+  1046→                    <div className="flex gap-1">
+  1047→                      <Button variant="ghost" size="icon" className="h-7 w-7"><Edit className="h-3 w-3" /></Button>
+  1048→                      <Button variant="ghost" size="icon" className="h-7 w-7"><Trash2 className="h-3 w-3" /></Button>
+  1049→                    </div>
+  1050→                  </div>
+  1051→                  <div className="space-y-2 ml-4">
+  1052→                    {mod.lessons.map(les => (
+  1053→                      <div key={les.id} className="flex items-center gap-2 p-2 rounded bg-gray-50 text-sm">
+  1054→                        {les.type === 'video' ? <Play className="h-3 w-3 text-emerald-600" /> : les.type === 'pdf' ? <File className="h-3 w-3 text-teal-600" /> : <Headphones className="h-3 w-3 text-amber-600" />}
+  1055→                        <span className="flex-1">{les.title}</span>
+  1056→                        <span className="text-xs text-muted-foreground">{les.duration}min</span>
+  1057→                        <Badge variant="outline" className="text-xs">{les.isFree ? 'Free' : 'Locked'}</Badge>
+  1058→                      </div>
+  1059→                    ))}
+  1060→                    <Button variant="ghost" size="sm" className="text-xs text-emerald-600"><Plus className="h-3 w-3 mr-1" />Add Lesson</Button>
+  1061→                  </div>
+  1062→                </div>
+  1063→              ))}
+  1064→            </div>
+  1065→          </CardContent></Card>
+  1066→        )}
+  1067→
+  1068→        {createStep === 4 && (
+  1069→          <Card><CardContent className="p-6">
+  1070→            <div className="text-center mb-6">
+  1071→              <div className="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3">
+  1072→                <Eye className="h-8 w-8 text-emerald-600" />
+  1073→              </div>
+  1074→              <h3 className="text-lg font-bold">Preview Your Course</h3>
+  1075→              <p className="text-sm text-muted-foreground">Review all details before publishing</p>
+  1076→            </div>
+  1077→            <div className="space-y-3 max-h-64 overflow-y-auto">
+  1078→              {['Category: Islamic Studies', 'Type: Live', 'Price: $49.99', '4 Modules, 24 Lessons', 'Estimated Duration: 24 hours'].map((item, i) => (
+  1079→                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-gray-50">
+  1080→                  <span className="text-sm">{item}</span>
+  1081→                  <CheckCircle className="h-4 w-4 text-emerald-600" />
+  1082→                </div>
+  1083→              ))}
+  1084→            </div>
+  1085→          </CardContent></Card>
+  1086→        )}
+  1087→
+  1088→        <div className="flex justify-between">
+  1089→          <Button variant="outline" onClick={() => setCreateStep(Math.max(1, createStep - 1))} disabled={createStep === 1}>
+  1090→            <ChevronLeft className="h-4 w-4 mr-1" />Previous
+  1091→          </Button>
+  1092→          {createStep < 4 ? (
+  1093→            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setCreateStep(createStep + 1)}>
+  1094→              Next<ChevronRight className="h-4 w-4 ml-1" />
+  1095→            </Button>
+  1096→          ) : (
+  1097→            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('')}>
+  1098→              <CheckCircle className="h-4 w-4 mr-1" />Publish Course
+  1099→            </Button>
+  1100→          )}
+  1101→        </div>
+  1102→      </div>
+  1103→    )
+  1104→  }
+  1105→
+  1106→  // Default: courses grid
+  1107→  return (
+  1108→    <div className="space-y-6">
+  1109→      <div className="flex items-center justify-between">
+  1110→        <h2 className="text-xl font-bold">My Courses</h2>
+  1111→        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('create')}>
+  1112→          <Plus className="h-4 w-4 mr-2" />Create Course
+  1113→        </Button>
+  1114→      </div>
+  1115→      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+  1116→        {mockCourses.map(course => (
+  1117→          <Card key={course.id} className="overflow-hidden hover:shadow-md transition-shadow">
+  1118→            <div className="h-32 bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center relative">
+  1119→              <BookOpen className="h-10 w-10 text-white/80" />
+  1120→              <div className="absolute top-2 right-2 flex gap-1">
+  1121→                <Badge className={`${course.isPublished ? 'bg-emerald-600' : 'bg-yellow-500'} text-white text-xs`}>
+  1122→                  {course.isPublished ? 'Published' : 'Draft'}
+  1123→                </Badge>
+  1124→                {course.isFeatured && <Badge className="bg-amber-500 text-white text-xs">Featured</Badge>}
+  1125→              </div>
+  1126→              {course.isFree && <Badge className="absolute top-2 left-2 bg-teal-600 text-white text-xs">Free</Badge>}
+  1127→            </div>
+  1128→            <CardContent className="p-4">
+  1129→              <h3 className="font-semibold text-sm line-clamp-1">{course.title}</h3>
+  1130→              <p className="text-xs text-muted-foreground mt-1">{course.category} • {course.level}</p>
+  1131→              <div className="flex items-center justify-between mt-3">
+  1132→                <div className="flex items-center gap-1">
+  1133→                  <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
+  1134→                  <span className="text-xs font-medium">{course.rating}</span>
+  1135→                  <span className="text-xs text-muted-foreground">({course.totalReviews})</span>
+  1136→                </div>
+  1137→                <span className="text-xs text-muted-foreground">{course.totalEnrolled} students</span>
+  1138→              </div>
+  1139→              <div className="flex items-center justify-between mt-3 pt-3 border-t">
+  1140→                <span className="text-sm font-bold text-emerald-600">{course.isFree ? 'Free' : `$${course.price}`}</span>
+  1141→                <Button variant="outline" size="sm" className="h-7 text-xs">Manage</Button>
+  1142→              </div>
+  1143→            </CardContent>
+  1144→          </Card>
+  1145→        ))}
+  1146→      </div>
+  1147→    </div>
+  1148→  )
+  1149→}
+  1150→
+  1151→// ═════════════════════════════════════════════════════════════════════════════
+  1152→// CURRICULUM TAB
+  1153→// ═════════════════════════════════════════════════════════════════════════════
+  1154→
+  1155→function CurriculumTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+  1156→  const [modules, setModules] = useState<ModuleItem[]>(mockModules)
+  1157→
+  1158→  const goBack = () => setScreen('')
+  1159→
+  1160→  if (screen === 'add-module' || screen === 'edit-module') {
+  1161→    return (
+  1162→      <div className="space-y-6">
+  1163→        <ScreenHeader title={screen === 'add-module' ? 'Add Module' : 'Edit Module'} onBack={goBack}
+  1164→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Save Module</Button>} />
+  1165→        <Card><CardContent className="p-6 space-y-4">
+  1166→          <div><Label>Module Name</Label><Input placeholder="Enter module name" /></div>
+  1167→          <div><Label>Description</Label><Textarea placeholder="Module description..." rows={3} /></div>
+  1168→          <div><Label>Order</Label><Input type="number" placeholder="1" /></div>
+  1169→        </CardContent></Card>
+  1170→      </div>
+  1171→    )
+  1172→  }
+  1173→
+  1174→  if (screen === 'add-lesson' || screen === 'edit-lesson') {
+  1175→    return (
+  1176→      <div className="space-y-6">
+  1177→        <ScreenHeader title={screen === 'add-lesson' ? 'Add Lesson' : 'Edit Lesson'} onBack={goBack}
+  1178→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Save Lesson</Button>} />
+  1179→        <Card><CardContent className="p-6 space-y-4">
+  1180→          <div><Label>Lesson Title</Label><Input placeholder="Enter lesson title" /></div>
+  1181→          <div>
+  1182→            <Label>Lesson Type</Label>
+  1183→            <Select defaultValue="video"><SelectTrigger><SelectValue /></SelectTrigger>
+  1184→              <SelectContent>
+  1185→                <SelectItem value="video">Video</SelectItem><SelectItem value="pdf">PDF Document</SelectItem>
+  1186→                <SelectItem value="audio">Audio</SelectItem><SelectItem value="assignment">Assignment</SelectItem>
+  1187→              </SelectContent>
+  1188→            </Select>
+  1189→          </div>
+  1190→          <div>
+  1191→            <Label>Content Upload</Label>
+  1192→            <div className="border-2 border-dashed border-emerald-200 rounded-lg p-6 text-center hover:border-emerald-400 transition-colors cursor-pointer">
+  1193→              <Upload className="h-6 w-6 mx-auto text-emerald-500 mb-2" />
+  1194→              <p className="text-sm">Upload content file</p>
+  1195→            </div>
+  1196→          </div>
+  1197→          <div><Label>Duration (minutes)</Label><Input type="number" placeholder="15" /></div>
+  1198→          <div className="flex items-center gap-2"><Switch /><Label>Free preview lesson</Label></div>
+  1199→        </CardContent></Card>
+
+[showing lines 700-1199 of 2468; use offset=1200 with limit to continue reading]

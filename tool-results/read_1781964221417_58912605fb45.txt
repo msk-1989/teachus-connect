@@ -1,0 +1,1460 @@
+     1→     1→'use client'
+     2→     2→
+     3→     3→import { useEffect, useState } from 'react'
+     4→     4→import { useAppStore } from '@/store/useAppStore'
+     5→     5→import { ChatPanel } from '@/components/teachus/ChatPanel'
+     6→     6→import { CourseDetailModal } from '@/components/teachus/CourseDetailModal'
+     7→     7→import { PaymentModal } from '@/components/teachus/PaymentModal'
+     8→     8→
+     9→     9→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+    10→    10→import { Button } from '@/components/ui/button'
+    11→    11→import { Badge } from '@/components/ui/badge'
+    12→    12→import { Progress } from '@/components/ui/progress'
+    13→    13→import { Input } from '@/components/ui/input'
+    14→    14→import {
+    15→    15→  Select,
+    16→    16→  SelectContent,
+    17→    17→  SelectItem,
+    18→    18→  SelectTrigger,
+    19→    19→  SelectValue,
+    20→    20→} from '@/components/ui/select'
+    21→    21→import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+    22→    22→import { Separator } from '@/components/ui/separator'
+    23→    23→import { Skeleton } from '@/components/ui/skeleton'
+    24→    24→import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+    25→    25→import { ScrollArea } from '@/components/ui/scroll-area'
+    26→    26→
+    27→    27→import {
+    28→    28→  BookOpen,
+    29→    29→  Video,
+    30→    30→  FileText,
+    31→    31→  MessageSquare,
+    32→    32→  Clock,
+    33→    33→  TrendingUp,
+    34→    34→  Play,
+    35→    35→  ChevronRight,
+    36→    36→  ChevronLeft,
+    37→    37→  Loader2,
+    38→    38→  GraduationCap,
+    39→    39→  Award,
+    40→    40→  CheckCircle,
+    41→    41→  AlertCircle,
+    42→    42→  Eye,
+    43→    43→  MonitorPlay,
+    44→    44→  Search,
+    45→    45→  Filter,
+    46→    46→  Globe,
+    47→    47→  DollarSign,
+    48→    48→  ArrowRight,
+    49→    49→  CreditCard,
+    50→    50→  Wallet,
+    51→    51→  Shield,
+    52→    52→  Bell,
+    53→    53→  Download,
+    54→    54→  Plus,
+    55→    55→  Settings,
+    56→    56→  HelpCircle,
+    57→    57→  Edit,
+    58→    58→  FileCheck,
+    59→    59→  Headphones,
+    60→    60→  Star,
+    61→    61→  AlertTriangle,
+    62→    62→} from 'lucide-react'
+    63→    63→
+    64→    64→// ==================== TYPES ====================
+    65→    65→
+    66→    66→interface Enrollment {
+    67→    67→  id: string; studentId: string; courseId: string
+    68→    68→  progress: number; status: string
+    69→    69→  enrolledAt: string; completedAt: string | null
+    70→    70→  course: {
+    71→    71→    id: string; title: string; description?: string; thumbnail?: string; category?: string
+    72→    72→    level: string; language: string; price: number; currency: string
+    73→    73→    isFree: boolean; isPublished: boolean; isFeatured: boolean
+    74→    74→    teacherId: string; instituteId?: string
+    75→    75→    totalLessons: number; totalDuration: number; totalEnrolled: number
+    76→    76→    rating: number; totalReviews: number
+    77→    77→    teacher?: { id: string; user: { id: string; name: string; avatar?: string } }
+    78→    78→    subjects?: SubjectData[]
+    79→    79→  }
+    80→    80→}
+    81→    81→
+    82→    82→interface SubjectData { id: string; name: string; description?: string; order: number; chapters: ChapterData[] }
+    83→    83→
+    84→    84→interface ChapterData { id: string; name: string; order: number; lessons: LessonData[] }
+    85→    85→
+    86→    86→interface LessonData {
+    87→    87→  id: string; title: string; type: string; duration: number
+    88→    88→  isFree: boolean; isPublished: boolean
+    89→    89→  description?: string; contentUrl?: string; contentText?: string
+    90→    90→}
+    91→    91→
+    92→    92→interface AssignmentData {
+    93→    93→  id: string; courseId: string; title: string; description?: string
+    94→    94→  dueDate: string; type: string; maxMarks: number
+    95→    95→  course?: { id: string; title: string }; submissions: AssignmentSubmissionData[]
+    96→    96→}
+    97→    97→
+    98→    98→interface AssignmentSubmissionData {
+    99→    99→  id: string; studentId: string; content?: string; fileUrl?: string
+   100→   100→  marks?: number; feedback?: string; status: string; submittedAt: string; gradedAt?: string
+   101→   101→}
+   102→   102→
+   103→   103→interface LiveClassItem {
+   104→   104→  id: string; courseId: string; teacherId: string; title: string
+   105→   105→  description?: string; agoraChannel?: string
+   106→   106→  startTime: string; endTime?: string; status: string; recordingUrl?: string
+   107→   107→  courseName?: string; teacherName?: string; teacherAvatar?: string
+   108→   108→}
+   109→   109→
+   110→   110→interface CertificateData {
+   111→   111→  id: string; studentId: string; courseId: string; enrollmentId?: string
+   112→   112→  certificateNumber: string; issuedAt: string; certificateUrl?: string
+   113→   113→  course?: { id: string; title: string }
+   114→   114→}
+   115→   115→
+   116→   116→interface TransactionData {
+   117→   117→  id: string; studentId: string; courseId?: string; amount: number
+   118→   118→  currency: string; paymentMethod: string; transactionId?: string
+   119→   119→  status: string; createdAt: string; course?: { id: string; title: string }
+   120→   120→}
+   121→   121→
+   122→   122→// ==================== HELPERS ====================
+   123→   123→
+   124→   124→const gradients = [
+   125→   125→  'from-emerald-500 to-teal-600',
+   126→   126→  'from-teal-500 to-cyan-600',
+   127→   127→  'from-emerald-600 to-green-700',
+   128→   128→  'from-green-500 to-emerald-600',
+   129→   129→  'from-cyan-500 to-teal-600',
+   130→   130→  'from-emerald-400 to-teal-500',
+   131→   131→]
+   132→   132→
+   133→   133→function getGradient(id: string) {
+   134→   134→  const idx = id ? id.charCodeAt(id.length - 1) % gradients.length : 0
+   135→   135→  return gradients[idx]
+   136→   136→}
+   137→   137→
+   138→   138→function formatDuration(mins: number) {
+   139→   139→  if (mins < 60) return `${mins}m`
+   140→   140→  const h = Math.floor(mins / 60)
+   141→   141→  const m = mins % 60
+   142→   142→  return m > 0 ? `${h}h ${m}m` : `${h}h`
+   143→   143→}
+   144→   144→
+   145→   145→function formatDate(dateStr: string) {
+   146→   146→  return new Date(dateStr).toLocaleDateString('en-US', {
+   147→   147→    month: 'short', day: 'numeric', year: 'numeric'
+   148→   148→  })
+   149→   149→}
+   150→   150→
+   151→   151→function formatDateTime(dateStr: string) {
+   152→   152→  return new Date(dateStr).toLocaleString('en-US', {
+   153→   153→    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+   154→   154→  })
+   155→   155→}
+   156→   156→
+   157→   157→function timeAgo(dateStr: string) {
+   158→   158→  const diff = Date.now() - new Date(dateStr).getTime()
+   159→   159→  const mins = Math.floor(diff / 60000)
+   160→   160→  if (mins < 1) return 'Just now'
+   161→   161→  if (mins < 60) return `${mins}m ago`
+   162→   162→  const hrs = Math.floor(mins / 60)
+   163→   163→  if (hrs < 24) return `${hrs}h ago`
+   164→   164→  const days = Math.floor(hrs / 24)
+   165→   165→  return `${days}d ago`
+   166→   166→}
+   167→   167→
+   168→   168→const levelColors: Record<string, string> = {
+   169→   169→  beginner: 'bg-green-100 text-green-700',
+   170→   170→  intermediate: 'bg-amber-100 text-amber-700',
+   171→   171→  advanced: 'bg-rose-100 text-rose-700',
+   172→   172→}
+   173→   173→
+   174→   174→const typeIcons: Record<string, React.ReactNode> = {
+   175→   175→  video: <Video className="h-3.5 w-3.5" />,
+   176→   176→  pdf: <FileText className="h-3.5 w-3.5" />,
+   177→   177→  audio: <Headphones className="h-3.5 w-3.5" />,
+   178→   178→  text: <FileText className="h-3.5 w-3.5" />,
+   179→   179→  quiz: <FileCheck className="h-3.5 w-3.5" />,
+   180→   180→}
+   181→   181→
+   182→   182→const assessmentTypeColors: Record<string, string> = {
+   183→   183→  quiz: 'bg-cyan-100 text-cyan-700',
+   184→   184→  assignment: 'bg-amber-100 text-amber-700',
+   185→   185→  exam: 'bg-rose-100 text-rose-700',
+   186→   186→}
+   187→   187→
+   188→   188→// ==================== PLACEHOLDER SCREEN ====================
+   189→   189→
+   190→   190→function PlaceholderScreen({ title, description, onBack, backLabel }: { title: string; description: string; onBack: () => void; backLabel: string }) {
+   191→   191→  return (
+   192→   192→    <div className="space-y-4">
+   193→   193→      <Button variant="ghost" size="sm" onClick={onBack}>
+   194→   194→        <ChevronLeft className="h-4 w-4 mr-1" /> {backLabel}
+   195→   195→      </Button>
+   196→   196→      <Card>
+   197→   197→        <CardContent className="p-8 text-center">
+   198→   198→          <h3 className="text-lg font-semibold">{title}</h3>
+   199→   199→          <p className="text-sm text-muted-foreground mt-1">{description}</p>
+   200→   200→        </CardContent>
+   201→   201→      </Card>
+   202→   202→    </div>
+   203→   203→  )
+   204→   204→}
+   205→   205→
+   206→   206→// ==================== MAIN COMPONENT ====================
+   207→   207→
+   208→   208→export function StudentPortal() {
+   209→   209→  const { currentUser, currentTab, currentScreen, screenParams, setCurrentTab, setCurrentScreen } = useAppStore()
+   210→   210→
+   211→   211→  if (!currentUser) return null
+   212→   212→
+   213→   213→  switch (currentTab) {
+   214→   214→    case 'dashboard':
+   215→   215→      return <DashboardTab screen={currentScreen} />
+   216→   216→    case 'browse-courses':
+   217→   217→      return <BrowseCoursesTab screen={currentScreen} />
+   218→   218→    case 'my-courses':
+   219→   219→      return <MyCoursesTab screen={currentScreen} />
+   220→   220→    case 'live-classes':
+   221→   221→      return <LiveClassesTab screen={currentScreen} />
+   222→   222→    case 'assessments':
+   223→   223→      return <AssessmentsTab screen={currentScreen} />
+   224→   224→    case 'certificates':
+   225→   225→      return <CertificatesTab screen={currentScreen} />
+   226→   226→    case 'wallet':
+   227→   227→      return <WalletTab screen={currentScreen} />
+   228→   228→    case 'reviews':
+   229→   229→      return <ReviewsTab screen={currentScreen} />
+   230→   230→    case 'safety':
+   231→   231→      return <SafetyTab screen={currentScreen} />
+   232→   232→    case 'messages':
+   233→   233→      return <ChatPanel userId={currentUser.id} />
+   234→   234→    case 'profile':
+   235→   235→      return <ProfileTab screen={currentScreen} />
+   236→   236→    default:
+   237→   237→      return <DashboardTab screen={currentScreen} />
+   238→   238→  }
+   239→   239→}
+   240→   240→
+   241→   241→// ==================== DASHBOARD TAB ====================
+   242→   242→
+   243→   243→function DashboardTab({ screen }: { screen: string }) {
+   244→   244→  switch (screen) {
+   245→   245→    case 'notifications':
+   246→   246→      return <DashboardNotifications />
+   247→   247→    default:
+   248→   248→      return <DashboardHome />
+   249→   249→  }
+   250→   250→}
+   251→   251→
+   252→   252→function DashboardHome() {
+   253→   253→  const { currentUser, setCurrentScreen, setCurrentTab } = useAppStore()
+   254→   254→  const [enrollments, setEnrollments] = useState<Enrollment[]>([])
+   255→   255→  const [loading, setLoading] = useState(true)
+   256→   256→
+   257→   257→  useEffect(() => {
+   258→   258→    const fetchData = async () => {
+   259→   259→      setLoading(true)
+   260→   260→      try {
+   261→   261→        const enrollRes = await fetch('/api/enrollments')
+   262→   262→        if (enrollRes.ok) {
+   263→   263→          const enrollData = await enrollRes.json()
+   264→   264→          setEnrollments(enrollData.enrollments || [])
+   265→   265→        }
+   266→   266→      } catch { /* empty */ }
+   267→   267→      setLoading(false)
+   268→   268→    }
+   269→   269→    fetchData()
+   270→   270→  }, [])
+   271→   271→
+   272→   272→  const completedLessons = enrollments.reduce((acc, e) => acc + Math.round(e.progress * e.course.totalLessons / 100), 0)
+   273→   273→
+   274→   274→  return (
+   275→   275→    <div className="space-y-6">
+   276→   276→      {/* Welcome Banner */}
+   277→   277→      <div className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 p-6 text-white">
+   278→   278→        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+   279→   279→          <div>
+   280→   280→            <h1 className="text-2xl font-bold">Welcome back, {currentUser?.firstName || currentUser?.name?.split(' ')[0] || 'Student'}! 👋</h1>
+   281→   281→            <p className="text-emerald-100 mt-1">Continue your learning journey today</p>
+   282→   282→          </div>
+   283→   283→          <Button variant="secondary" className="bg-white/20 hover:bg-white/30 text-white border-0" onClick={() => setCurrentTab('browse-courses')}>
+   284→   284→            <Search className="h-4 w-4 mr-2" /> Explore Courses
+   285→   285→          </Button>
+   286→   286→        </div>
+   287→   287→      </div>
+   288→   288→
+   289→   289→      {/* Stat Cards */}
+   290→   290→      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   291→   291→        {[
+   292→   292→          { label: 'Enrolled Courses', value: enrollments.length, icon: <BookOpen className="h-5 w-5" />, color: 'text-emerald-600 bg-emerald-50' },
+   293→   293→          { label: 'Completed Lessons', value: completedLessons, icon: <CheckCircle className="h-5 w-5" />, color: 'text-teal-600 bg-teal-50' },
+   294→   294→          { label: 'Upcoming Classes', value: 0, icon: <Video className="h-5 w-5" />, color: 'text-amber-600 bg-amber-50' },
+   295→   295→          { label: 'Pending Assignments', value: 0, icon: <FileText className="h-5 w-5" />, color: 'text-rose-600 bg-rose-50' },
+   296→   296→        ].map((stat) => (
+   297→   297→          <Card key={stat.label} className="hover:shadow-md transition-shadow">
+   298→   298→            <CardContent className="p-4">
+   299→   299→              <div className="flex items-center gap-3">
+   300→   300→                <div className={`p-2.5 rounded-lg ${stat.color}`}>{stat.icon}</div>
+   301→   301→                <div>
+   302→   302→                  <p className="text-2xl font-bold">{stat.value}</p>
+   303→   303→                  <p className="text-xs text-muted-foreground">{stat.label}</p>
+   304→   304→                </div>
+   305→   305→              </div>
+   306→   306→            </CardContent>
+   307→   307→          </Card>
+   308→   308→        ))}
+   309→   309→      </div>
+   310→   310→
+   311→   311→      <div className="grid lg:grid-cols-3 gap-6">
+   312→   312→        {/* Upcoming Classes */}
+   313→   313→        <Card className="lg:col-span-2">
+   314→   314→          <CardHeader className="pb-3">
+   315→   315→            <div className="flex items-center justify-between">
+   316→   316→              <CardTitle className="text-base font-semibold">Upcoming Classes</CardTitle>
+   317→   317→              <Button variant="ghost" size="sm" className="text-emerald-600" onClick={() => setCurrentTab('live-classes')}>
+   318→   318→                View All <ArrowRight className="h-3.5 w-3.5 ml-1" />
+   319→   319→              </Button>
+   320→   320→            </div>
+   321→   321→          </CardHeader>
+   322→   322→          <CardContent>
+   323→   323→            <div className="text-center py-6">
+   324→   324→              <Video className="h-8 w-8 mx-auto text-muted-foreground/50" />
+   325→   325→              <p className="text-sm text-muted-foreground mt-2">No upcoming classes</p>
+   326→   326→            </div>
+   327→   327→          </CardContent>
+   328→   328→        </Card>
+   329→   329→
+   330→   330→        {/* Recent Activity */}
+   331→   331→        <Card>
+   332→   332→          <CardHeader className="pb-3">
+   333→   333→            <div className="flex items-center justify-between">
+   334→   334→              <CardTitle className="text-base font-semibold">Recent Activity</CardTitle>
+   335→   335→              <Button variant="ghost" size="sm" className="text-emerald-600" onClick={() => setCurrentScreen('notifications')}>
+   336→   336→                <Bell className="h-3.5 w-3.5" />
+   337→   337→              </Button>
+   338→   338→            </div>
+   339→   339→          </CardHeader>
+   340→   340→          <CardContent>
+   341→   341→            <div className="text-center py-4">
+   342→   342→              <Bell className="h-6 w-6 mx-auto text-muted-foreground/50" />
+   343→   343→              <p className="text-sm text-muted-foreground mt-1">No recent activity</p>
+   344→   344→            </div>
+   345→   345→          </CardContent>
+   346→   346→        </Card>
+   347→   347→      </div>
+   348→   348→
+   349→   349→      {/* Continue Learning */}
+   350→   350→      <Card>
+   351→   351→        <CardHeader className="pb-3">
+   352→   352→          <div className="flex items-center justify-between">
+   353→   353→            <CardTitle className="text-base font-semibold">Continue Learning</CardTitle>
+   354→   354→            <Button variant="ghost" size="sm" className="text-emerald-600" onClick={() => setCurrentTab('my-courses')}>
+   355→   355→              All Courses <ArrowRight className="h-3.5 w-3.5 ml-1" />
+   356→   356→            </Button>
+   357→   357→          </div>
+   358→   358→        </CardHeader>
+   359→   359→        <CardContent>
+   360→   360→          {loading ? (
+   361→   361→            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   362→   362→              {[1, 2, 3].map(i => (
+   363→   363→                <div key={i} className="space-y-2">
+   364→   364→                  <Skeleton className="h-24 rounded-lg" />
+   365→   365→                  <Skeleton className="h-4 w-3/4" />
+   366→   366→                  <Skeleton className="h-2 w-full" />
+   367→   367→                </div>
+   368→   368→              ))}
+   369→   369→            </div>
+   370→   370→          ) : enrollments.length === 0 ? (
+   371→   371→            <div className="text-center py-8">
+   372→   372→              <BookOpen className="h-10 w-10 mx-auto text-muted-foreground/50" />
+   373→   373→              <p className="text-sm text-muted-foreground mt-2">No courses enrolled yet</p>
+   374→   374→              <Button variant="outline" size="sm" className="mt-3 border-emerald-300 text-emerald-600" onClick={() => setCurrentTab('browse-courses')}>
+   375→   375→                Browse Courses
+   376→   376→              </Button>
+   377→   377→            </div>
+   378→   378→          ) : (
+   379→   379→            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   380→   380→              {enrollments.slice(0, 3).map((enrollment) => (
+   381→   381→                <div
+   382→   382→                  key={enrollment.id}
+   383→   383→                  className="rounded-lg border overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
+   384→   384→                  onClick={() => setCurrentScreen('course-modules', { courseId: enrollment.courseId })}
+   385→   385→                >
+   386→   386→                  <div className={`h-20 bg-gradient-to-r ${getGradient(enrollment.courseId)} flex items-center justify-center`}>
+   387→   387→                    <BookOpen className="h-6 w-6 text-white/80" />
+   388→   388→                  </div>
+   389→   389→                  <div className="p-3">
+   390→   390→                    <p className="text-sm font-medium truncate">{enrollment.course.title}</p>
+   391→   391→                    <div className="mt-2">
+   392→   392→                      <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
+   393→   393→                        <span>Progress</span>
+   394→   394→                        <span>{Math.round(enrollment.progress)}%</span>
+   395→   395→                      </div>
+   396→   396→                      <Progress value={enrollment.progress} className="h-1.5" />
+   397→   397→                    </div>
+   398→   398→                  </div>
+   399→   399→                </div>
+   400→   400→              ))}
+   401→   401→            </div>
+   402→   402→          )}
+   403→   403→        </CardContent>
+   404→   404→      </Card>
+   405→   405→
+   406→   406→      {/* Quick Actions */}
+   407→   407→      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+   408→   408→        {[
+   409→   409→          { label: 'Browse Courses', icon: <Search className="h-5 w-5" />, tab: 'browse-courses' },
+   410→   410→          { label: 'My Assessments', icon: <FileText className="h-5 w-5" />, tab: 'assessments' },
+   411→   411→          { label: 'Certificates', icon: <Award className="h-5 w-5" />, tab: 'certificates' },
+   412→   412→          { label: 'Messages', icon: <MessageSquare className="h-5 w-5" />, tab: 'messages' },
+   413→   413→        ].map((action) => (
+   414→   414→          <Card key={action.label} className="cursor-pointer hover:shadow-md hover:border-emerald-300 transition-all" onClick={() => setCurrentTab(action.tab)}>
+   415→   415→            <CardContent className="p-4 flex flex-col items-center gap-2 text-center">
+   416→   416→              <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">{action.icon}</div>
+   417→   417→              <p className="text-xs font-medium">{action.label}</p>
+   418→   418→            </CardContent>
+   419→   419→          </Card>
+   420→   420→        ))}
+   421→   421→      </div>
+   422→   422→    </div>
+   423→   423→  )
+   424→   424→}
+   425→   425→
+   426→   426→function DashboardNotifications() {
+   427→   427→  const [notifications, setNotifications] = useState<any[]>([])
+   428→   428→  const [loading, setLoading] = useState(true)
+   429→   429→
+   430→   430→  useEffect(() => {
+   431→   431→    const fetchNotifications = async () => {
+   432→   432→      setLoading(true)
+   433→   433→      try {
+   434→   434→        const res = await fetch('/api/notifications')
+   435→   435→        if (res.ok) {
+   436→   436→          const data = await res.json()
+   437→   437→          setNotifications(data.notifications || [])
+   438→   438→        }
+   439→   439→      } catch { /* empty */ }
+   440→   440→      setLoading(false)
+   441→   441→    }
+   442→   442→    fetchNotifications()
+   443→   443→  }, [])
+   444→   444→
+   445→   445→  const markAsRead = async (id: string) => {
+   446→   446→    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n))
+   447→   447→    try {
+   448→   448→      await fetch('/api/notifications', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, isRead: true }) })
+   449→   449→    } catch { /* empty */ }
+   450→   450→  }
+   451→   451→
+   452→   452→  return (
+   453→   453→    <div className="space-y-4">
+   454→   454→      <div className="flex items-center gap-3">
+   455→   455→        <Button variant="ghost" size="sm" onClick={() => useAppStore.getState().setCurrentScreen('')}>
+   456→   456→          <ChevronLeft className="h-4 w-4 mr-1" /> Back
+   457→   457→        </Button>
+   458→   458→        <h2 className="text-lg font-semibold">Notifications</h2>
+   459→   459→      </div>
+   460→   460→
+   461→   461→      {loading ? (
+   462→   462→        <div className="space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-16 rounded-lg" />)}</div>
+   463→   463→      ) : notifications.length === 0 ? (
+   464→   464→        <div className="text-center py-12">
+   465→   465→          <Bell className="h-10 w-10 mx-auto text-muted-foreground/50" />
+   466→   466→          <p className="text-sm text-muted-foreground mt-2">No notifications</p>
+   467→   467→        </div>
+   468→   468→      ) : (
+   469→   469→        <ScrollArea className="max-h-[600px]">
+   470→   470→          <div className="space-y-2">
+   471→   471→            {notifications.map((n: any) => (
+   472→   472→              <div
+   473→   473→                key={n.id}
+   474→   474→                className={`p-3 rounded-lg border cursor-pointer transition-colors ${n.isRead ? 'bg-background' : 'bg-emerald-50/50 border-emerald-200'}`}
+   475→   475→                onClick={() => markAsRead(n.id)}
+   476→   476→              >
+   477→   477→                <div className="flex items-start gap-3">
+   478→   478→                  <div className="flex-1 min-w-0">
+   479→   479→                    <div className="flex items-center gap-2">
+   480→   480→                      <p className={`text-sm ${n.isRead ? '' : 'font-semibold'}`}>{n.title}</p>
+   481→   481→                      {!n.isRead && <div className="h-2 w-2 rounded-full bg-emerald-500" />}
+   482→   482→                    </div>
+   483→   483→                    <p className="text-xs text-muted-foreground mt-0.5">{n.message}</p>
+   484→   484→                    <p className="text-[10px] text-muted-foreground mt-1">{timeAgo(n.createdAt)}</p>
+   485→   485→                  </div>
+   486→   486→                </div>
+   487→   487→              </div>
+   488→   488→            ))}
+   489→   489→          </div>
+   490→   490→        </ScrollArea>
+   491→   491→      )}
+   492→   492→    </div>
+   493→   493→  )
+   494→   494→}
+   495→   495→
+   496→   496→// ==================== BROWSE COURSES TAB ====================
+   497→   497→
+   498→   498→function BrowseCoursesTab({ screen }: { screen: string }) {
+   499→   499→  switch (screen) {
+   500→   500→    case 'course-detail':
+   501→   501→      return <CourseDetailScreen />
+   502→   502→    default:
+   503→   503→      return <BrowseCoursesHome />
+   504→   504→  }
+   505→   505→}
+   506→   506→
+   507→   507→function BrowseCoursesHome() {
+   508→   508→  const { courses, setCourses, setCurrentScreen } = useAppStore()
+   509→   509→  const [loading, setLoading] = useState(true)
+   510→   510→  const [searchQuery, setSearchQuery] = useState('')
+   511→   511→  const [categoryFilter, setCategoryFilter] = useState('all')
+   512→   512→  const [levelFilter, setLevelFilter] = useState('all')
+   513→   513→  const [priceFilter, setPriceFilter] = useState('all')
+   514→   514→  const [languageFilter, setLanguageFilter] = useState('all')
+   515→   515→
+   516→   516→  useEffect(() => {
+   517→   517→    const fetchCourses = async () => {
+   518→   518→      setLoading(true)
+   519→   519→      try {
+   520→   520→        const res = await fetch('/api/courses')
+   521→   521→        if (res.ok) {
+   522→   522→          const data = await res.json()
+   523→   523→          setCourses(data.courses || [])
+   524→   524→        }
+   525→   525→      } catch { /* empty */ }
+   526→   526→      setLoading(false)
+   527→   527→    }
+   528→   528→    fetchCourses()
+   529→   529→  }, [setCourses])
+   530→   530→
+   531→   531→  const filtered = courses.filter(c => {
+   532→   532→    if (searchQuery && !c.title.toLowerCase().includes(searchQuery.toLowerCase())) return false
+   533→   533→    if (categoryFilter !== 'all' && c.category !== categoryFilter) return false
+   534→   534→    if (levelFilter !== 'all' && c.level !== levelFilter) return false
+   535→   535→    if (priceFilter === 'free' && !c.isFree) return false
+   536→   536→    if (priceFilter === 'paid' && c.isFree) return false
+   537→   537→    if (languageFilter !== 'all' && c.language !== languageFilter) return false
+   538→   538→    return c.isPublished
+   539→   539→  })
+   540→   540→
+   541→   541→  const categories = ['all', ...Array.from(new Set(courses.map(c => c.category).filter(Boolean) as string[]))]
+   542→   542→  const languages = ['all', ...Array.from(new Set(courses.map(c => c.language).filter(Boolean) as string[]))]
+   543→   543→
+   544→   544→  return (
+   545→   545→    <div className="space-y-6">
+   546→   546→      <div>
+   547→   547→        <h2 className="text-xl font-bold">Browse Courses</h2>
+   548→   548→        <p className="text-sm text-muted-foreground">Discover courses from expert teachers</p>
+   549→   549→      </div>
+   550→   550→
+   551→   551→      <div className="space-y-3">
+   552→   552→        <div className="relative">
+   553→   553→          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+   554→   554→          <Input placeholder="Search courses..." className="pl-9" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+   555→   555→        </div>
+   556→   556→        <div className="flex flex-wrap gap-2">
+   557→   557→          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+   558→   558→            <SelectTrigger className="w-[130px] h-8 text-xs"><Filter className="h-3 w-3 mr-1" /><SelectValue placeholder="Category" /></SelectTrigger>
+   559→   559→            <SelectContent>
+   560→   560→              {categories.map(c => <SelectItem key={c} value={c} className="text-xs">{c === 'all' ? 'All Categories' : c}</SelectItem>)}
+   561→   561→            </SelectContent>
+   562→   562→          </Select>
+   563→   563→          <Select value={levelFilter} onValueChange={setLevelFilter}>
+   564→   564→            <SelectTrigger className="w-[120px] h-8 text-xs"><SelectValue placeholder="Level" /></SelectTrigger>
+   565→   565→            <SelectContent>
+   566→   566→              <SelectItem value="all" className="text-xs">All Levels</SelectItem>
+   567→   567→              <SelectItem value="beginner" className="text-xs">Beginner</SelectItem>
+   568→   568→              <SelectItem value="intermediate" className="text-xs">Intermediate</SelectItem>
+   569→   569→              <SelectItem value="advanced" className="text-xs">Advanced</SelectItem>
+   570→   570→            </SelectContent>
+   571→   571→          </Select>
+   572→   572→          <Select value={priceFilter} onValueChange={setPriceFilter}>
+   573→   573→            <SelectTrigger className="w-[110px] h-8 text-xs"><DollarSign className="h-3 w-3 mr-1" /><SelectValue placeholder="Price" /></SelectTrigger>
+   574→   574→            <SelectContent>
+   575→   575→              <SelectItem value="all" className="text-xs">All Prices</SelectItem>
+   576→   576→              <SelectItem value="free" className="text-xs">Free</SelectItem>
+   577→   577→              <SelectItem value="paid" className="text-xs">Paid</SelectItem>
+   578→   578→            </SelectContent>
+   579→   579→          </Select>
+   580→   580→          <Select value={languageFilter} onValueChange={setLanguageFilter}>
+   581→   581→            <SelectTrigger className="w-[120px] h-8 text-xs"><Globe className="h-3 w-3 mr-1" /><SelectValue placeholder="Language" /></SelectTrigger>
+   582→   582→            <SelectContent>
+   583→   583→              {languages.map(l => <SelectItem key={l} value={l} className="text-xs">{l === 'all' ? 'All Languages' : l.toUpperCase()}</SelectItem>)}
+   584→   584→            </SelectContent>
+   585→   585→          </Select>
+   586→   586→        </div>
+   587→   587→      </div>
+   588→   588→
+   589→   589→      {loading ? (
+   590→   590→        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   591→   591→          {[1, 2, 3, 4, 5, 6].map(i => (
+   592→   592→            <div key={i} className="space-y-2"><Skeleton className="h-36 rounded-lg" /><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/2" /></div>
+   593→   593→          ))}
+   594→   594→        </div>
+   595→   595→      ) : filtered.length === 0 ? (
+   596→   596→        <div className="text-center py-12">
+   597→   597→          <Search className="h-10 w-10 mx-auto text-muted-foreground/50" />
+   598→   598→          <p className="text-sm text-muted-foreground mt-2">No courses found</p>
+   599→   599→          <p className="text-xs text-muted-foreground">Try adjusting your filters</p>
+   600→   600→        </div>
+   601→   601→      ) : (
+   602→   602→        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   603→   603→          {filtered.map((course) => (
+   604→   604→            <Card key={course.id} className="overflow-hidden cursor-pointer hover:shadow-lg transition-all" onClick={() => setCurrentScreen('course-detail', { courseId: course.id })}>
+   605→   605→              <div className={`h-32 bg-gradient-to-r ${getGradient(course.id)} flex items-center justify-center relative`}>
+   606→   606→                <GraduationCap className="h-8 w-8 text-white/60" />
+   607→   607→                {course.isFree && <Badge className="absolute top-2 right-2 bg-emerald-600 text-white text-[10px]">FREE</Badge>}
+   608→   608→                {course.isFeatured && <Badge className="absolute top-2 left-2 bg-amber-500 text-white text-[10px]">Featured</Badge>}
+   609→   609→              </div>
+   610→   610→              <CardContent className="p-4">
+   611→   611→                <h3 className="font-semibold text-sm line-clamp-2">{course.title}</h3>
+   612→   612→                <div className="flex items-center gap-2 mt-2">
+   613→   613→                  <Badge variant="secondary" className={`text-[10px] ${levelColors[course.level] || ''}`}>{course.level}</Badge>
+   614→   614→                  <span className="text-xs text-muted-foreground">{course.totalLessons} lessons</span>
+   615→   615→                </div>
+   616→   616→                <div className="flex items-center justify-between mt-3">
+   617→   617→                  <div className="flex items-center gap-1">
+   618→   618→                    <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
+   619→   619→                    <span className="text-xs font-medium">{course.rating.toFixed(1)}</span>
+   620→   620→                    <span className="text-xs text-muted-foreground">({course.totalReviews})</span>
+   621→   621→                  </div>
+   622→   622→                  <span className="text-sm font-bold text-emerald-600">
+   623→   623→                    {course.isFree ? 'Free' : `${course.currency === 'INR' ? '₹' : '$'}${course.price}`}
+   624→   624→                  </span>
+   625→   625→                </div>
+   626→   626→                {course.teacher && (
+   627→   627→                  <div className="flex items-center gap-2 mt-2 pt-2 border-t">
+   628→   628→                    <Avatar className="h-5 w-5">
+   629→   629→                      <AvatarFallback className="text-[8px] bg-emerald-100 text-emerald-700">{course.teacher.user.name?.[0]}</AvatarFallback>
+   630→   630→                    </Avatar>
+   631→   631→                    <span className="text-xs text-muted-foreground">{course.teacher.user.name}</span>
+   632→   632→                  </div>
+   633→   633→                )}
+   634→   634→              </CardContent>
+   635→   635→            </Card>
+   636→   636→          ))}
+   637→   637→        </div>
+   638→   638→      )}
+   639→   639→    </div>
+   640→   640→  )
+   641→   641→}
+   642→   642→
+   643→   643→function CourseDetailScreen() {
+   644→   644→  const { screenParams, setCurrentScreen, setCurrentTab } = useAppStore()
+   645→   645→  const [showPayment, setShowPayment] = useState(false)
+   646→   646→  const [paymentCourse, setPaymentCourse] = useState<any>(null)
+   647→   647→  const courseId = screenParams.courseId
+   648→   648→
+   649→   649→  const handleEnroll = (course: any) => {
+   650→   650→    if (course.isFree) {
+   651→   651→      setCurrentTab('my-courses')
+   652→   652→    } else {
+   653→   653→      setPaymentCourse(course)
+   654→   654→      setShowPayment(true)
+   655→   655→    }
+   656→   656→  }
+   657→   657→
+   658→   658→  return (
+   659→   659→    <div>
+   660→   660→      <CourseDetailModal courseId={courseId} open={true} onClose={() => setCurrentScreen('')} onEnroll={handleEnroll} />
+   661→   661→      <PaymentModal
+   662→   662→        course={paymentCourse ? { id: paymentCourse.id, title: paymentCourse.title, price: paymentCourse.price, currency: paymentCourse.currency, isFree: paymentCourse.isFree } : null}
+   663→   663→        open={showPayment}
+   664→   664→        onClose={() => setShowPayment(false)}
+   665→   665→        onSuccess={() => { setShowPayment(false); setCurrentTab('my-courses') }}
+   666→   666→      />
+   667→   667→    </div>
+   668→   668→  )
+   669→   669→}
+   670→   670→
+   671→   671→// ==================== MY COURSES TAB ====================
+   672→   672→
+   673→   673→function MyCoursesTab({ screen }: { screen: string }) {
+   674→   674→  switch (screen) {
+   675→   675→    case 'course-modules':
+   676→   676→      return <CourseModulesScreen />
+   677→   677→    case 'lesson-player':
+   678→   678→      return <LessonPlayerScreen />
+   679→   679→    case 'lesson-notes':
+   680→   680→      return <LessonNotesScreen />
+   681→   681→    case 'download-materials':
+   682→   682→      return <DownloadMaterialsScreen />
+   683→   683→    case 'course-progress':
+   684→   684→      return <CourseProgressScreen />
+   685→   685→    default:
+   686→   686→      return <MyCoursesHome />
+   687→   687→  }
+   688→   688→}
+   689→   689→
+   690→   690→function MyCoursesHome() {
+   691→   691→  const { currentUser, setCurrentScreen } = useAppStore()
+   692→   692→  const [enrollments, setEnrollments] = useState<Enrollment[]>([])
+   693→   693→  const [loading, setLoading] = useState(true)
+   694→   694→
+   695→   695→  useEffect(() => {
+   696→   696→    const fetchEnrollments = async () => {
+   697→   697→      setLoading(true)
+   698→   698→      try {
+   699→   699→        const res = await fetch('/api/enrollments')
+   700→   700→        if (res.ok) {
+   701→   701→          const data = await res.json()
+   702→   702→          setEnrollments(data.enrollments || [])
+   703→   703→        }
+   704→   704→      } catch { /* empty */ }
+   705→   705→      setLoading(false)
+   706→   706→    }
+   707→   707→    fetchEnrollments()
+   708→   708→  }, [])
+   709→   709→
+   710→   710→  return (
+   711→   711→    <div className="space-y-6">
+   712→   712→      <h2 className="text-xl font-bold">My Courses</h2>
+   713→   713→      {loading ? (
+   714→   714→        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   715→   715→          {[1, 2, 3].map(i => (
+   716→   716→            <div key={i} className="space-y-2"><Skeleton className="h-32 rounded-lg" /><Skeleton className="h-4 w-3/4" /><Skeleton className="h-2 w-full" /></div>
+   717→   717→          ))}
+   718→   718→        </div>
+   719→   719→      ) : enrollments.length === 0 ? (
+   720→   720→        <div className="text-center py-12">
+   721→   721→          <BookOpen className="h-10 w-10 mx-auto text-muted-foreground/50" />
+   722→   722→          <p className="text-sm text-muted-foreground mt-2">You haven&apos;t enrolled in any courses yet</p>
+   723→   723→          <Button variant="outline" size="sm" className="mt-3 border-emerald-300 text-emerald-600" onClick={() => useAppStore.getState().setCurrentTab('browse-courses')}>
+   724→   724→            Browse Courses
+   725→   725→          </Button>
+   726→   726→        </div>
+   727→   727→      ) : (
+   728→   728→        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   729→   729→          {enrollments.map((enrollment) => (
+   730→   730→            <Card key={enrollment.id} className="overflow-hidden cursor-pointer hover:shadow-lg transition-all" onClick={() => setCurrentScreen('course-modules', { courseId: enrollment.courseId })}>
+   731→   731→              <div className={`h-28 bg-gradient-to-r ${getGradient(enrollment.courseId)} flex items-center justify-center relative`}>
+   732→   732→                <BookOpen className="h-7 w-7 text-white/60" />
+   733→   733→                {enrollment.status === 'completed' && (
+   734→   734→                  <Badge className="absolute top-2 right-2 bg-emerald-600 text-white text-[10px]"><CheckCircle className="h-3 w-3 mr-0.5" /> Completed</Badge>
+   735→   735→                )}
+   736→   736→              </div>
+   737→   737→              <CardContent className="p-4">
+   738→   738→                <h3 className="font-semibold text-sm line-clamp-2">{enrollment.course.title}</h3>
+   739→   739→                {enrollment.course.teacher && <p className="text-xs text-muted-foreground mt-1">{enrollment.course.teacher.user.name}</p>}
+   740→   740→                <div className="mt-3">
+   741→   741→                  <div className="flex items-center justify-between text-xs mb-1">
+   742→   742→                    <span className="text-muted-foreground">Progress</span>
+   743→   743→                    <span className="font-medium">{Math.round(enrollment.progress)}%</span>
+   744→   744→                  </div>
+   745→   745→                  <Progress value={enrollment.progress} className="h-2" />
+   746→   746→                </div>
+   747→   747→                <div className="flex items-center justify-between mt-3 text-xs text-muted-foreground">
+   748→   748→                  <span>{enrollment.course.totalLessons} lessons</span>
+   749→   749→                  <span>{formatDuration(enrollment.course.totalDuration)}</span>
+   750→   750→                </div>
+   751→   751→              </CardContent>
+   752→   752→            </Card>
+   753→   753→          ))}
+   754→   754→        </div>
+   755→   755→      )}
+   756→   756→    </div>
+   757→   757→  )
+   758→   758→}
+   759→   759→
+   760→   760→function CourseModulesScreen() {
+   761→   761→  const { screenParams, setCurrentScreen } = useAppStore()
+   762→   762→  const courseId = screenParams.courseId
+   763→   763→  const [course, setCourse] = useState<any>(null)
+   764→   764→  const [loading, setLoading] = useState(true)
+   765→   765→
+   766→   766→  useEffect(() => {
+   767→   767→    const fetchCourse = async () => {
+   768→   768→      setLoading(true)
+   769→   769→      try {
+   770→   770→        const res = await fetch(`/api/courses/${courseId}`)
+   771→   771→        if (res.ok) {
+   772→   772→          const data = await res.json()
+   773→   773→          setCourse(data.course || data)
+   774→   774→        }
+   775→   775→      } catch { /* empty */ }
+   776→   776→      setLoading(false)
+   777→   777→    }
+   778→   778→    if (courseId) fetchCourse()
+   779→   779→  }, [courseId])
+   780→   780→
+   781→   781→  if (loading) {
+   782→   782→    return <div className="space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-32" /><Skeleton className="h-32" /></div>
+   783→   783→  }
+   784→   784→
+   785→   785→  const subjects = course?.subjects || []
+   786→   786→
+   787→   787→  return (
+   788→   788→    <div className="space-y-4">
+   789→   789→      <div className="flex items-center gap-3">
+   790→   790→        <Button variant="ghost" size="sm" onClick={() => setCurrentScreen('')}><ChevronLeft className="h-4 w-4 mr-1" /> My Courses</Button>
+   791→   791→      </div>
+   792→   792→
+   793→   793→      <div className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 p-5 text-white">
+   794→   794→        <h2 className="text-lg font-bold">{course?.title || 'Course'}</h2>
+   795→   795→        <p className="text-emerald-100 text-sm mt-1">{course?.totalLessons || 0} lessons · {formatDuration(course?.totalDuration || 0)}</p>
+   796→   796→      </div>
+   797→   797→
+   798→   798→      <div className="flex gap-2">
+   799→   799→        <Button variant="outline" size="sm" className="border-emerald-300 text-emerald-600" onClick={() => setCurrentScreen('course-progress', { courseId })}>
+   800→   800→          <TrendingUp className="h-3.5 w-3.5 mr-1" /> Progress
+   801→   801→        </Button>
+   802→   802→        <Button variant="outline" size="sm" onClick={() => setCurrentScreen('download-materials', { courseId })}>
+   803→   803→          <Download className="h-3.5 w-3.5 mr-1" /> Materials
+   804→   804→        </Button>
+   805→   805→      </div>
+   806→   806→
+   807→   807→      {subjects.length === 0 ? (
+   808→   808→        <div className="text-center py-12">
+   809→   809→          <BookOpen className="h-10 w-10 mx-auto text-muted-foreground/50" />
+   810→   810→          <p className="text-sm text-muted-foreground mt-2">No content available yet</p>
+   811→   811→        </div>
+   812→   812→      ) : (
+   813→   813→        <Accordion type="multiple" className="space-y-2">
+   814→   814→          {subjects.map((subject: SubjectData) => (
+   815→   815→            <AccordionItem key={subject.id} value={subject.id} className="border rounded-lg px-4">
+   816→   816→              <AccordionTrigger className="text-sm font-semibold hover:no-underline py-3">
+   817→   817→                <div className="flex items-center gap-2"><BookOpen className="h-4 w-4 text-emerald-500" />{subject.name}</div>
+   818→   818→              </AccordionTrigger>
+   819→   819→              <AccordionContent>
+   820→   820→                {subject.chapters.map((chapter: ChapterData) => (
+   821→   821→                  <div key={chapter.id} className="mb-3">
+   822→   822→                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{chapter.name}</p>
+   823→   823→                    <div className="space-y-1">
+   824→   824→                      {chapter.lessons.map((lesson: LessonData) => (
+   825→   825→                        <div key={lesson.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors" onClick={() => setCurrentScreen('lesson-player', { lessonId: lesson.id, courseId })}>
+   826→   826→                          <div className="p-1.5 rounded bg-muted">{typeIcons[lesson.type] || typeIcons.text}</div>
+   827→   827→                          <div className="flex-1 min-w-0">
+   828→   828→                            <p className="text-sm truncate">{lesson.title}</p>
+   829→   829→                            <p className="text-xs text-muted-foreground capitalize">{lesson.type} · {formatDuration(lesson.duration)}</p>
+   830→   830→                          </div>
+   831→   831→                          <Play className="h-4 w-4 text-emerald-500 shrink-0" />
+   832→   832→                        </div>
+   833→   833→                      ))}
+   834→   834→                    </div>
+   835→   835→                  </div>
+   836→   836→                ))}
+   837→   837→              </AccordionContent>
+   838→   838→            </AccordionItem>
+   839→   839→          ))}
+   840→   840→        </Accordion>
+   841→   841→      )}
+   842→   842→    </div>
+   843→   843→  )
+   844→   844→}
+   845→   845→
+   846→   846→// Secondary screens simplified to placeholders
+   847→   847→function LessonPlayerScreen() {
+   848→   848→  const { screenParams, setCurrentScreen } = useAppStore()
+   849→   849→  return <PlaceholderScreen title="Lesson Player" description="Lesson playback will be available here" onBack={() => setCurrentScreen('course-modules', { courseId: screenParams.courseId })} backLabel="Back to Modules" />
+   850→   850→}
+   851→   851→
+   852→   852→function LessonNotesScreen() {
+   853→   853→  const { screenParams, setCurrentScreen } = useAppStore()
+   854→   854→  return <PlaceholderScreen title="Lesson Notes" description="Lesson notes will be available here" onBack={() => setCurrentScreen('lesson-player', { lessonId: screenParams.lessonId, courseId: screenParams.courseId })} backLabel="Back to Lesson" />
+   855→   855→}
+   856→   856→
+   857→   857→function DownloadMaterialsScreen() {
+   858→   858→  const { screenParams, setCurrentScreen } = useAppStore()
+   859→   859→  return <PlaceholderScreen title="Download Materials" description="Course materials will be available for download here" onBack={() => setCurrentScreen('course-modules', { courseId: screenParams.courseId })} backLabel="Back" />
+   860→   860→}
+   861→   861→
+   862→   862→function CourseProgressScreen() {
+   863→   863→  const { screenParams, setCurrentScreen } = useAppStore()
+   864→   864→  return <PlaceholderScreen title="Course Progress" description="Detailed progress tracking will be available here" onBack={() => setCurrentScreen('course-modules', { courseId: screenParams.courseId })} backLabel="Back" />
+   865→   865→}
+   866→   866→
+   867→   867→// ==================== LIVE CLASSES TAB ====================
+   868→   868→
+   869→   869→function LiveClassesTab({ screen }: { screen: string }) {
+   870→   870→  switch (screen) {
+   871→   871→    case 'class-lobby':
+   872→   872→      return <ClassLobbyScreen />
+   873→   873→    case 'class-session':
+   874→   874→      return <ClassSessionScreen />
+   875→   875→    case 'class-completed':
+   876→   876→      return <ClassCompletedScreen />
+   877→   877→    default:
+   878→   878→      return <LiveClassesHome />
+   879→   879→  }
+   880→   880→}
+   881→   881→
+   882→   882→function LiveClassesHome() {
+   883→   883→  const { setCurrentScreen } = useAppStore()
+   884→   884→  const [liveClasses, setLiveClasses] = useState<LiveClassItem[]>([])
+   885→   885→  const [loading, setLoading] = useState(true)
+   886→   886→
+   887→   887→  useEffect(() => {
+   888→   888→    const fetchClasses = async () => {
+   889→   889→      setLoading(true)
+   890→   890→      try {
+   891→   891→        const res = await fetch('/api/courses')
+   892→   892→        if (res.ok) {
+   893→   893→          // Live classes would come from a dedicated endpoint
+   894→   894→          setLiveClasses([])
+   895→   895→        }
+   896→   896→      } catch { /* empty */ }
+   897→   897→      setLoading(false)
+   898→   898→    }
+   899→   899→    fetchClasses()
+   900→   900→  }, [])
+   901→   901→
+   902→   902→  const upcoming = liveClasses.filter(c => c.status === 'scheduled' || c.status === 'starting_soon')
+   903→   903→  const past = liveClasses.filter(c => c.status === 'completed')
+   904→   904→
+   905→   905→  return (
+   906→   906→    <div className="space-y-6">
+   907→   907→      <h2 className="text-xl font-bold">Live Classes</h2>
+   908→   908→      {loading ? (
+   909→   909→        <div className="space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-20 rounded-lg" />)}</div>
+   910→   910→      ) : liveClasses.length === 0 ? (
+   911→   911→        <div className="text-center py-12">
+   912→   912→          <Video className="h-10 w-10 mx-auto text-muted-foreground/50" />
+   913→   913→          <p className="text-sm text-muted-foreground mt-2">No live classes scheduled</p>
+   914→   914→          <p className="text-xs text-muted-foreground">Check back later for upcoming sessions</p>
+   915→   915→        </div>
+   916→   916→      ) : (
+   917→   917→        <>
+   918→   918→          <div>
+   919→   919→            <h3 className="text-sm font-semibold text-muted-foreground mb-3">UPCOMING CLASSES</h3>
+   920→   920→            <div className="space-y-3">
+   921→   921→              {upcoming.length === 0 ? (
+   922→   922→                <p className="text-sm text-muted-foreground text-center py-4">No upcoming classes</p>
+   923→   923→              ) : (
+   924→   924→                upcoming.map((cls) => (
+   925→   925→                  <Card key={cls.id} className="hover:shadow-md transition-shadow">
+   926→   926→                    <CardContent className="p-4 flex items-center gap-4">
+   927→   927→                      <div className="h-12 w-12 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shrink-0">
+   928→   928→                        <Video className="h-5 w-5 text-white" />
+   929→   929→                      </div>
+   930→   930→                      <div className="flex-1 min-w-0">
+   931→   931→                        <p className="font-medium text-sm truncate">{cls.title}</p>
+   932→   932→                        <p className="text-xs text-muted-foreground">{cls.teacherName} · {cls.courseName}</p>
+   933→   933→                        <div className="flex items-center gap-1 mt-1">
+   934→   934→                          <Clock className="h-3 w-3 text-muted-foreground" />
+   935→   935→                          <span className="text-xs text-muted-foreground">{formatDateTime(cls.startTime)}</span>
+   936→   936→                        </div>
+   937→   937→                      </div>
+   938→   938→                      <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setCurrentScreen('class-lobby', { classId: cls.id })}>
+   939→   939→                        Join Lobby
+   940→   940→                      </Button>
+   941→   941→                    </CardContent>
+   942→   942→                  </Card>
+   943→   943→                ))
+   944→   944→              )}
+   945→   945→            </div>
+   946→   946→          </div>
+   947→   947→          <Separator />
+   948→   948→          <div>
+   949→   949→            <h3 className="text-sm font-semibold text-muted-foreground mb-3">PAST RECORDINGS</h3>
+   950→   950→            <div className="space-y-3">
+   951→   951→              {past.length === 0 ? (
+   952→   952→                <p className="text-sm text-muted-foreground text-center py-4">No past recordings</p>
+   953→   953→              ) : (
+   954→   954→                past.map((cls) => (
+   955→   955→                  <Card key={cls.id}>
+   956→   956→                    <CardContent className="p-4 flex items-center gap-4">
+   957→   957→                      <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center shrink-0">
+   958→   958→                        <MonitorPlay className="h-5 w-5 text-muted-foreground" />
+   959→   959→                      </div>
+   960→   960→                      <div className="flex-1 min-w-0">
+   961→   961→                        <p className="font-medium text-sm truncate">{cls.title}</p>
+   962→   962→                        <p className="text-xs text-muted-foreground">{cls.teacherName} · {formatDate(cls.startTime)}</p>
+   963→   963→                      </div>
+   964→   964→                      <Button variant="outline" size="sm" disabled={!cls.recordingUrl}>
+   965→   965→                        <Play className="h-3.5 w-3.5 mr-1" /> Watch
+   966→   966→                      </Button>
+   967→   967→                    </CardContent>
+   968→   968→                  </Card>
+   969→   969→                ))
+   970→   970→              )}
+   971→   971→            </div>
+   972→   972→          </div>
+   973→   973→        </>
+   974→   974→      )}
+   975→   975→    </div>
+   976→   976→  )
+   977→   977→}
+   978→   978→
+   979→   979→function ClassLobbyScreen() {
+   980→   980→  return <PlaceholderScreen title="Class Lobby" description="Join your live class from here" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back to Live Classes" />
+   981→   981→}
+   982→   982→
+   983→   983→function ClassSessionScreen() {
+   984→   984→  return <PlaceholderScreen title="Live Class Session" description="Live class session will be available here" onBack={() => useAppStore.getState().setCurrentScreen('class-completed')} backLabel="Leave Class" />
+   985→   985→}
+   986→   986→
+   987→   987→function ClassCompletedScreen() {
+   988→   988→  return <PlaceholderScreen title="Class Ended" description="Class summary will be shown here" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back to Live Classes" />
+   989→   989→}
+   990→   990→
+   991→   991→// ==================== ASSESSMENTS TAB ====================
+   992→   992→
+   993→   993→function AssessmentsTab({ screen }: { screen: string }) {
+   994→   994→  switch (screen) {
+   995→   995→    case 'assessment-detail':
+   996→   996→      return <AssessmentDetailScreen />
+   997→   997→    case 'assessment-attempt':
+   998→   998→      return <AssessmentAttemptScreen />
+   999→   999→    case 'assessment-result':
+  1000→  1000→      return <AssessmentResultScreen />
+  1001→  1001→    default:
+  1002→  1002→      return <AssessmentsHome />
+  1003→  1003→  }
+  1004→  1004→}
+  1005→  1005→
+  1006→  1006→function AssessmentsHome() {
+  1007→  1007→  const { setCurrentScreen } = useAppStore()
+  1008→  1008→  const [assignments, setAssignments] = useState<AssignmentData[]>([])
+  1009→  1009→  const [loading, setLoading] = useState(true)
+  1010→  1010→
+  1011→  1011→  useEffect(() => {
+  1012→  1012→    const fetchData = async () => {
+  1013→  1013→      setLoading(true)
+  1014→  1014→      try {
+  1015→  1015→        const res = await fetch('/api/assignments')
+  1016→  1016→        if (res.ok) {
+  1017→  1017→          const data = await res.json()
+  1018→  1018→          setAssignments(data.assignments || [])
+  1019→  1019→        }
+  1020→  1020→      } catch { /* empty */ }
+  1021→  1021→      setLoading(false)
+  1022→  1022→    }
+  1023→  1023→    fetchData()
+  1024→  1024→  }, [])
+  1025→  1025→
+  1026→  1026→  const getStatusBadge = (a: AssignmentData) => {
+  1027→  1027→    const submitted = a.submissions?.some((s) => s.studentId === useAppStore.getState().currentUser?.id)
+  1028→  1028→    if (submitted) return <Badge className="bg-emerald-100 text-emerald-700 text-[10px]">Submitted</Badge>
+  1029→  1029→    const dueDate = new Date(a.dueDate)
+  1030→  1030→    if (dueDate < new Date()) return <Badge className="bg-red-100 text-red-700 text-[10px]">Overdue</Badge>
+  1031→  1031→    return <Badge className="bg-amber-100 text-amber-700 text-[10px]">Pending</Badge>
+  1032→  1032→  }
+  1033→  1033→
+  1034→  1034→  return (
+  1035→  1035→    <div className="space-y-6">
+  1036→  1036→      <h2 className="text-xl font-bold">Assessments</h2>
+  1037→  1037→      {loading ? (
+  1038→  1038→        <div className="space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-16 rounded-lg" />)}</div>
+  1039→  1039→      ) : assignments.length === 0 ? (
+  1040→  1040→        <div className="text-center py-12">
+  1041→  1041→          <FileText className="h-10 w-10 mx-auto text-muted-foreground/50" />
+  1042→  1042→          <p className="text-sm text-muted-foreground mt-2">No assessments found</p>
+  1043→  1043→        </div>
+  1044→  1044→      ) : (
+  1045→  1045→        <div className="space-y-3">
+  1046→  1046→          {assignments.map((a) => (
+  1047→  1047→            <Card key={a.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => setCurrentScreen('assessment-detail', { assessmentId: a.id })}>
+  1048→  1048→              <CardContent className="p-4 flex items-center gap-4">
+  1049→  1049→                <div className="p-2.5 rounded-lg bg-muted shrink-0">
+  1050→  1050→                  {a.type === 'quiz' ? <FileCheck className="h-5 w-5 text-cyan-600" /> :
+  1051→  1051→                   a.type === 'exam' ? <AlertCircle className="h-5 w-5 text-rose-600" /> :
+  1052→  1052→                   <FileText className="h-5 w-5 text-amber-600" />}
+  1053→  1053→                </div>
+  1054→  1054→                <div className="flex-1 min-w-0">
+  1055→  1055→                  <div className="flex items-center gap-2">
+  1056→  1056→                    <p className="font-medium text-sm truncate">{a.title}</p>
+  1057→  1057→                    <Badge className={`text-[10px] ${assessmentTypeColors[a.type] || ''}`}>{a.type}</Badge>
+  1058→  1058→                  </div>
+  1059→  1059→                  <p className="text-xs text-muted-foreground mt-0.5">{a.course?.title || `Course ${a.courseId}`}</p>
+  1060→  1060→                  <div className="flex items-center gap-3 mt-1">
+  1061→  1061→                    <span className="text-xs text-muted-foreground flex items-center gap-1"><Clock className="h-3 w-3" /> Due: {formatDate(a.dueDate)}</span>
+  1062→  1062→                    <span className="text-xs text-muted-foreground">Max: {a.maxMarks} marks</span>
+  1063→  1063→                  </div>
+  1064→  1064→                </div>
+  1065→  1065→                {getStatusBadge(a)}
+  1066→  1066→              </CardContent>
+  1067→  1067→            </Card>
+  1068→  1068→          ))}
+  1069→  1069→        </div>
+  1070→  1070→      )}
+  1071→  1071→    </div>
+  1072→  1072→  )
+  1073→  1073→}
+  1074→  1074→
+  1075→  1075→function AssessmentDetailScreen() {
+  1076→  1076→  return <PlaceholderScreen title="Assessment Details" description="Assessment details and instructions will appear here" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back to Assessments" />
+  1077→  1077→}
+  1078→  1078→
+  1079→  1079→function AssessmentAttemptScreen() {
+  1080→  1080→  return <PlaceholderScreen title="Assessment Attempt" description="You can take your assessment here" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back to Assessments" />
+  1081→  1081→}
+  1082→  1082→
+  1083→  1083→function AssessmentResultScreen() {
+  1084→  1084→  return <PlaceholderScreen title="Assessment Result" description="Your assessment results will be shown here" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back to Assessments" />
+  1085→  1085→}
+  1086→  1086→
+  1087→  1087→// ==================== CERTIFICATES TAB ====================
+  1088→  1088→
+  1089→  1089→function CertificatesTab({ screen }: { screen: string }) {
+  1090→  1090→  switch (screen) {
+  1091→  1091→    case 'certificate-preview':
+  1092→  1092→      return <CertificatePreviewScreen />
+  1093→  1093→    case 'certificate-verify':
+  1094→  1094→      return <CertificateVerifyScreen />
+  1095→  1095→    default:
+  1096→  1096→      return <CertificatesHome />
+  1097→  1097→  }
+  1098→  1098→}
+  1099→  1099→
+  1100→  1100→function CertificatesHome() {
+  1101→  1101→  const { currentUser, setCurrentScreen } = useAppStore()
+  1102→  1102→  const [certificates, setCertificates] = useState<CertificateData[]>([])
+  1103→  1103→  const [loading, setLoading] = useState(true)
+  1104→  1104→
+  1105→  1105→  useEffect(() => {
+  1106→  1106→    const fetchCerts = async () => {
+  1107→  1107→      setLoading(true)
+  1108→  1108→      try {
+  1109→  1109→        const res = await fetch('/api/certificates')
+  1110→  1110→        if (res.ok) {
+  1111→  1111→          const data = await res.json()
+  1112→  1112→          setCertificates(data.certificates || [])
+  1113→  1113→        }
+  1114→  1114→      } catch { /* empty */ }
+  1115→  1115→      setLoading(false)
+  1116→  1116→    }
+  1117→  1117→    fetchCerts()
+  1118→  1118→  }, [])
+  1119→  1119→
+  1120→  1120→  return (
+  1121→  1121→    <div className="space-y-6">
+  1122→  1122→      <div className="flex items-center justify-between">
+  1123→  1123→        <h2 className="text-xl font-bold">Certificates</h2>
+  1124→  1124→        <Button variant="outline" size="sm" className="border-emerald-300 text-emerald-600" onClick={() => setCurrentScreen('certificate-verify')}>
+  1125→  1125→          <Shield className="h-3.5 w-3.5 mr-1" /> Verify Certificate
+  1126→  1126→        </Button>
+  1127→  1127→      </div>
+  1128→  1128→
+  1129→  1129→      {loading ? (
+  1130→  1130→        <div className="space-y-3">{[1, 2].map(i => <Skeleton key={i} className="h-20 rounded-lg" />)}</div>
+  1131→  1131→      ) : certificates.length === 0 ? (
+  1132→  1132→        <div className="text-center py-12">
+  1133→  1133→          <Award className="h-10 w-10 mx-auto text-muted-foreground/50" />
+  1134→  1134→          <p className="text-sm text-muted-foreground mt-2">No certificates earned yet</p>
+  1135→  1135→          <p className="text-xs text-muted-foreground">Complete courses to earn certificates</p>
+  1136→  1136→        </div>
+  1137→  1137→      ) : (
+  1138→  1138→        <div className="space-y-3">
+  1139→  1139→          {certificates.map((cert) => (
+  1140→  1140→            <Card key={cert.id} className="hover:shadow-md transition-shadow">
+  1141→  1141→              <CardContent className="p-4 flex items-center gap-4">
+  1142→  1142→                <div className="h-12 w-12 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shrink-0">
+  1143→  1143→                  <Award className="h-6 w-6 text-white" />
+  1144→  1144→                </div>
+  1145→  1145→                <div className="flex-1 min-w-0">
+  1146→  1146→                  <p className="font-medium text-sm truncate">{cert.course?.title || 'Course'}</p>
+  1147→  1147→                  <p className="text-xs text-muted-foreground mt-0.5">Issued: {formatDate(cert.issuedAt)}</p>
+  1148→  1148→                  <p className="text-xs text-muted-foreground font-mono">{cert.certificateNumber}</p>
+  1149→  1149→                </div>
+  1150→  1150→                <Button variant="outline" size="sm" className="border-emerald-300 text-emerald-600 shrink-0" onClick={() => setCurrentScreen('certificate-preview', { certId: cert.id })}>
+  1151→  1151→                  <Eye className="h-3.5 w-3.5 mr-1" /> View
+  1152→  1152→                </Button>
+  1153→  1153→              </CardContent>
+  1154→  1154→            </Card>
+  1155→  1155→          ))}
+  1156→  1156→        </div>
+  1157→  1157→      )}
+  1158→  1158→    </div>
+  1159→  1159→  )
+  1160→  1160→}
+  1161→  1161→
+  1162→  1162→function CertificatePreviewScreen() {
+  1163→  1163→  return <PlaceholderScreen title="Certificate Preview" description="Your certificate will be displayed here" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back to Certificates" />
+  1164→  1164→}
+  1165→  1165→
+  1166→  1166→function CertificateVerifyScreen() {
+  1167→  1167→  return <PlaceholderScreen title="Certificate Verification" description="Verify a certificate by entering its number" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back" />
+  1168→  1168→}
+  1169→  1169→
+  1170→  1170→// ==================== WALLET TAB ====================
+  1171→  1171→
+  1172→  1172→function WalletTab({ screen }: { screen: string }) {
+  1173→  1173→  switch (screen) {
+  1174→  1174→    case 'transaction-history':
+  1175→  1175→      return <TransactionHistoryScreen />
+  1176→  1176→    default:
+  1177→  1177→      return <WalletHome />
+  1178→  1178→  }
+  1179→  1179→}
+  1180→  1180→
+  1181→  1181→function WalletHome() {
+  1182→  1182→  const { currentUser, setCurrentScreen } = useAppStore()
+  1183→  1183→  const [transactions, setTransactions] = useState<TransactionData[]>([])
+  1184→  1184→  const [loading, setLoading] = useState(true)
+  1185→  1185→
+  1186→  1186→  useEffect(() => {
+  1187→  1187→    const fetchPayments = async () => {
+  1188→  1188→      setLoading(true)
+  1189→  1189→      try {
+  1190→  1190→        const res = await fetch('/api/payments')
+  1191→  1191→        if (res.ok) {
+  1192→  1192→          const data = await res.json()
+  1193→  1193→          setTransactions(data.payments || [])
+  1194→  1194→        }
+  1195→  1195→      } catch { /* empty */ }
+  1196→  1196→      setLoading(false)
+  1197→  1197→    }
+  1198→  1198→    fetchPayments()
+  1199→  1199→  }, [])
+  1200→  1200→
+  1201→  1201→  const recentTxns = transactions.slice(0, 5)
+  1202→  1202→
+  1203→  1203→  return (
+  1204→  1204→    <div className="space-y-6">
+  1205→  1205→      <h2 className="text-xl font-bold">Wallet</h2>
+  1206→  1206→
+  1207→  1207→      <Card className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
+  1208→  1208→        <CardContent className="p-6">
+  1209→  1209→          <p className="text-sm text-emerald-100">Available Balance</p>
+  1210→  1210→          <p className="text-3xl font-bold mt-1">₹0</p>
+  1211→  1211→          <div className="flex gap-2 mt-4">
+  1212→  1212→            <Button variant="secondary" className="bg-white/20 hover:bg-white/30 text-white border-0" onClick={() => setCurrentScreen('transaction-history')}>
+  1213→  1213→              View History
+  1214→  1214→            </Button>
+  1215→  1215→          </div>
+  1216→  1216→        </CardContent>
+  1217→  1217→      </Card>
+  1218→  1218→
+  1219→  1219→      <Card>
+  1220→  1220→        <CardHeader className="pb-2">
+  1221→  1221→          <div className="flex items-center justify-between">
+  1222→  1222→            <CardTitle className="text-sm font-semibold">Recent Transactions</CardTitle>
+  1223→  1223→            <Button variant="ghost" size="sm" className="text-emerald-600" onClick={() => setCurrentScreen('transaction-history')}>
+  1224→  1224→              View All <ArrowRight className="h-3.5 w-3.5 ml-1" />
+  1225→  1225→            </Button>
+  1226→  1226→          </div>
+  1227→  1227→        </CardHeader>
+  1228→  1228→        <CardContent>
+  1229→  1229→          {loading ? (
+  1230→  1230→            <div className="space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
+  1231→  1231→          ) : recentTxns.length === 0 ? (
+  1232→  1232→            <div className="text-center py-8">
+  1233→  1233→              <Wallet className="h-8 w-8 mx-auto text-muted-foreground/50" />
+  1234→  1234→              <p className="text-sm text-muted-foreground mt-2">No transactions yet</p>
+  1235→  1235→            </div>
+  1236→  1236→          ) : (
+  1237→  1237→            <div className="space-y-2">
+  1238→  1238→              {recentTxns.map((txn) => (
+  1239→  1239→                <div key={txn.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50">
+  1240→  1240→                  <div className={`p-2 rounded-lg ${txn.status === 'completed' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
+  1241→  1241→                    <CreditCard className="h-4 w-4" />
+  1242→  1242→                  </div>
+  1243→  1243→                  <div className="flex-1 min-w-0">
+  1244→  1244→                    <p className="text-sm font-medium truncate">{txn.course?.title || 'Course Payment'}</p>
+  1245→  1245→                    <p className="text-xs text-muted-foreground">{formatDate(txn.createdAt)}</p>
+  1246→  1246→                  </div>
+  1247→  1247→                  <span className="text-sm font-semibold text-red-600">-₹{txn.amount}</span>
+  1248→  1248→                </div>
+  1249→  1249→              ))}
+  1250→  1250→            </div>
+  1251→  1251→          )}
+  1252→  1252→        </CardContent>
+  1253→  1253→      </Card>
+  1254→  1254→    </div>
+  1255→  1255→  )
+  1256→  1256→}
+  1257→  1257→
+  1258→  1258→function TransactionHistoryScreen() {
+  1259→  1259→  return <PlaceholderScreen title="Transaction History" description="Your full transaction history will appear here" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back to Wallet" />
+  1260→  1260→}
+  1261→  1261→
+  1262→  1262→// ==================== REVIEWS TAB ====================
+  1263→  1263→
+  1264→  1264→function ReviewsTab({ screen }: { screen: string }) {
+  1265→  1265→  switch (screen) {
+  1266→  1266→    case 'write-review':
+  1267→  1267→      return <WriteReviewScreen />
+  1268→  1268→    default:
+  1269→  1269→      return <ReviewsHome />
+  1270→  1270→  }
+  1271→  1271→}
+  1272→  1272→
+  1273→  1273→function ReviewsHome() {
+  1274→  1274→  const { setCurrentScreen } = useAppStore()
+  1275→  1275→
+  1276→  1276→  return (
+  1277→  1277→    <div className="space-y-6">
+  1278→  1278→      <h2 className="text-xl font-bold">Reviews</h2>
+  1279→  1279→      <div className="text-center py-12">
+  1280→  1280→        <Star className="h-10 w-10 mx-auto text-muted-foreground/50" />
+  1281→  1281→        <p className="text-sm text-muted-foreground mt-2">No courses to review yet</p>
+  1282→  1282→        <p className="text-xs text-muted-foreground">Complete a course to leave a review</p>
+  1283→  1283→      </div>
+  1284→  1284→    </div>
+  1285→  1285→  )
+  1286→  1286→}
+  1287→  1287→
+  1288→  1288→function WriteReviewScreen() {
+  1289→  1289→  return <PlaceholderScreen title="Write a Review" description="Share your learning experience" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back" />
+  1290→  1290→}
+  1291→  1291→
+  1292→  1292→// ==================== SAFETY TAB ====================
+  1293→  1293→
+  1294→  1294→function SafetyTab({ screen }: { screen: string }) {
+  1295→  1295→  switch (screen) {
+  1296→  1296→    case 'report':
+  1297→  1297→      return <ReportScreen />
+  1298→  1298→    default:
+  1299→  1299→      return <SafetyHome />
+  1300→  1300→  }
+  1301→  1301→}
+  1302→  1302→
+  1303→  1303→function SafetyHome() {
+  1304→  1304→  const { setCurrentScreen } = useAppStore()
+  1305→  1305→
+  1306→  1306→  const reportOptions = [
+  1307→  1307→    { id: 'harassment', title: 'Harassment or Bullying', icon: <AlertTriangle className="h-5 w-5 text-red-500" />, desc: 'Report harassment, bullying, or intimidating behavior' },
+  1308→  1308→    { id: 'inappropriate', title: 'Inappropriate Content', icon: <Eye className="h-5 w-5 text-amber-500" />, desc: 'Report inappropriate or offensive content' },
+  1309→  1309→    { id: 'cheating', title: 'Academic Dishonesty', icon: <FileText className="h-5 w-5 text-orange-500" />, desc: 'Report cheating or plagiarism' },
+  1310→  1310→    { id: 'other', title: 'Other Concern', icon: <HelpCircle className="h-5 w-5 text-muted-foreground" />, desc: 'Report any other safety concern' },
+  1311→  1311→  ]
+  1312→  1312→
+  1313→  1313→  return (
+  1314→  1314→    <div className="space-y-6">
+  1315→  1315→      <h2 className="text-xl font-bold">Safety Center</h2>
+  1316→  1316→
+  1317→  1317→      <Card className="border-emerald-200 bg-emerald-50/50">
+  1318→  1318→        <CardContent className="p-4 flex items-center gap-3">
+  1319→  1319→          <Shield className="h-8 w-8 text-emerald-600" />
+  1320→  1320→          <div>
+  1321→  1321→            <p className="font-semibold text-sm text-emerald-700">Your safety matters</p>
+  1322→  1322→            <p className="text-xs text-emerald-600">We take all reports seriously and will investigate promptly</p>
+  1323→  1323→          </div>
+  1324→  1324→        </CardContent>
+  1325→  1325→      </Card>
+  1326→  1326→
+  1327→  1327→      <div>
+  1328→  1328→        <h3 className="text-sm font-semibold text-muted-foreground mb-3">REPORT A CONCERN</h3>
+  1329→  1329→        <div className="space-y-3">
+  1330→  1330→          {reportOptions.map((opt) => (
+  1331→  1331→            <Card key={opt.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => setCurrentScreen('report', { category: opt.id })}>
+  1332→  1332→              <CardContent className="p-4 flex items-center gap-3">
+  1333→  1333→                <div className="p-2 rounded-lg bg-muted shrink-0">{opt.icon}</div>
+  1334→  1334→                <div className="flex-1">
+  1335→  1335→                  <p className="font-medium text-sm">{opt.title}</p>
+  1336→  1336→                  <p className="text-xs text-muted-foreground">{opt.desc}</p>
+  1337→  1337→                </div>
+  1338→  1338→                <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+  1339→  1339→              </CardContent>
+  1340→  1340→            </Card>
+  1341→  1341→          ))}
+  1342→  1342→        </div>
+  1343→  1343→      </div>
+  1344→  1344→    </div>
+  1345→  1345→  )
+  1346→  1346→}
+  1347→  1347→
+  1348→  1348→function ReportScreen() {
+  1349→  1349→  const { screenParams, setCurrentScreen } = useAppStore()
+  1350→  1350→  return <PlaceholderScreen title="Report a Concern" description="Submit a safety report - all reports are confidential" onBack={() => setCurrentScreen('')} backLabel="Back to Safety Center" />
+  1351→  1351→}
+  1352→  1352→
+  1353→  1353→// ==================== PROFILE TAB ====================
+  1354→  1354→
+  1355→  1355→function ProfileTab({ screen }: { screen: string }) {
+  1356→  1356→  switch (screen) {
+  1357→  1357→    case 'edit':
+  1358→  1358→      return <ProfileEditScreen />
+  1359→  1359→    case 'settings':
+  1360→  1360→      return <ProfileSettingsScreen />
+  1361→  1361→    case 'help':
+  1362→  1362→      return <ProfileHelpScreen />
+  1363→  1363→    case 'documents':
+  1364→  1364→      return <ProfileDocumentsScreen />
+  1365→  1365→    default:
+  1366→  1366→      return <ProfileHome />
+  1367→  1367→  }
+  1368→  1368→}
+  1369→  1369→
+  1370→  1370→function ProfileHome() {
+  1371→  1371→  const { currentUser, setCurrentScreen } = useAppStore()
+  1372→  1372→  if (!currentUser) return null
+  1373→  1373→
+  1374→  1374→  const profileItems = [
+  1375→  1375→    { id: 'edit', label: 'Edit Profile', icon: <Edit className="h-4 w-4" />, desc: 'Update your personal information' },
+  1376→  1376→    { id: 'settings', label: 'Settings', icon: <Settings className="h-4 w-4" />, desc: 'Notifications, password, preferences' },
+  1377→  1377→    { id: 'documents', label: 'Documents', icon: <FileText className="h-4 w-4" />, desc: 'Uploaded documents & verification' },
+  1378→  1378→    { id: 'help', label: 'Help & Support', icon: <HelpCircle className="h-4 w-4" />, desc: 'FAQ, contact support' },
+  1379→  1379→  ]
+  1380→  1380→
+  1381→  1381→  return (
+  1382→  1382→    <div className="space-y-6">
+  1383→  1383→      <Card>
+  1384→  1384→        <CardContent className="p-6">
+  1385→  1385→          <div className="flex items-center gap-4">
+  1386→  1386→            <Avatar className="h-16 w-16">
+  1387→  1387→              <AvatarImage src={currentUser.avatar} />
+  1388→  1388→              <AvatarFallback className="bg-emerald-100 text-emerald-700 text-xl font-bold">
+  1389→  1389→                {currentUser.name?.charAt(0)?.toUpperCase() || 'S'}
+  1390→  1390→              </AvatarFallback>
+  1391→  1391→            </Avatar>
+  1392→  1392→            <div className="flex-1">
+  1393→  1393→              <h2 className="text-lg font-bold">{currentUser.name}</h2>
+  1394→  1394→              <p className="text-sm text-muted-foreground">{currentUser.email}</p>
+  1395→  1395→              <div className="flex items-center gap-2 mt-2">
+  1396→  1396→                <Badge className="bg-emerald-100 text-emerald-700">Student</Badge>
+  1397→  1397→                {currentUser.isVerified && <Badge className="bg-teal-100 text-teal-700"><CheckCircle className="h-3 w-3 mr-0.5" /> Verified</Badge>}
+  1398→  1398→              </div>
+  1399→  1399→            </div>
+  1400→  1400→          </div>
+  1401→  1401→          <div className="mt-4">
+  1402→  1402→            <div className="flex items-center justify-between text-sm mb-1">
+  1403→  1403→              <span className="text-muted-foreground">Profile Completion</span>
+  1404→  1404→              <span className="font-medium">{currentUser.profileCompletion || 60}%</span>
+  1405→  1405→            </div>
+  1406→  1406→            <Progress value={currentUser.profileCompletion || 60} className="h-2" />
+  1407→  1407→          </div>
+  1408→  1408→        </CardContent>
+  1409→  1409→      </Card>
+  1410→  1410→
+  1411→  1411→      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+  1412→  1412→        {[
+  1413→  1413→          { label: 'Country', value: currentUser.country || 'IN' },
+  1414→  1414→          { label: 'Language', value: (currentUser.languagePreference || 'en').toUpperCase() },
+  1415→  1415→          { label: 'Gender', value: currentUser.gender || 'Not set' },
+  1416→  1416→          { label: 'Education', value: currentUser.educationLevel || 'Not set' },
+  1417→  1417→        ].map((item) => (
+  1418→  1418→          <Card key={item.label}>
+  1419→  1419→            <CardContent className="p-3 text-center">
+  1420→  1420→              <p className="text-xs text-muted-foreground">{item.label}</p>
+  1421→  1421→              <p className="text-sm font-medium mt-0.5">{item.value}</p>
+  1422→  1422→            </CardContent>
+  1423→  1423→          </Card>
+  1424→  1424→        ))}
+  1425→  1425→      </div>
+  1426→  1426→
+  1427→  1427→      <div className="space-y-2">
+  1428→  1428→        {profileItems.map((item) => (
+  1429→  1429→          <Card key={item.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => setCurrentScreen(item.id)}>
+  1430→  1430→            <CardContent className="p-4 flex items-center gap-3">
+  1431→  1431→              <div className="p-2 rounded-lg bg-muted">{item.icon}</div>
+  1432→  1432→              <div className="flex-1">
+  1433→  1433→                <p className="font-medium text-sm">{item.label}</p>
+  1434→  1434→                <p className="text-xs text-muted-foreground">{item.desc}</p>
+  1435→  1435→              </div>
+  1436→  1436→              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+  1437→  1437→            </CardContent>
+  1438→  1438→          </Card>
+  1439→  1439→        ))}
+  1440→  1440→      </div>
+  1441→  1441→    </div>
+  1442→  1442→  )
+  1443→  1443→}
+  1444→  1444→
+  1445→  1445→function ProfileEditScreen() {
+  1446→  1446→  return <PlaceholderScreen title="Edit Profile" description="Update your personal information" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back to Profile" />
+  1447→  1447→}
+  1448→  1448→
+  1449→  1449→function ProfileSettingsScreen() {
+  1450→  1450→  return <PlaceholderScreen title="Settings" description="Manage notifications, password, and preferences" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back to Profile" />
+  1451→  1451→}
+  1452→  1452→
+  1453→  1453→function ProfileHelpScreen() {
+  1454→  1454→  return <PlaceholderScreen title="Help & Support" description="FAQ and contact support" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back to Profile" />
+  1455→  1455→}
+  1456→  1456→
+  1457→  1457→function ProfileDocumentsScreen() {
+  1458→  1458→  return <PlaceholderScreen title="Documents & Verification" description="Upload documents for identity verification" onBack={() => useAppStore.getState().setCurrentScreen('')} backLabel="Back to Profile" />
+  1459→  1459→}
+  1460→  1460→

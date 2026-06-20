@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback } from 'react'
 import { useAppStore } from '@/store/useAppStore'
+import { useToast } from '@/hooks/use-toast'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -13,214 +14,269 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { Separator } from '@/components/ui/separator'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   Plus, Edit, Trash2, Video, BookOpen, Users, Wallet, Star,
   TrendingUp, DollarSign, Clock, BarChart3, Upload, ChevronDown,
-  ChevronUp, ChevronLeft, ChevronRight, Loader2, CheckCircle,
-  AlertCircle, Shield, FileText, XCircle, AlertTriangle,
-  CreditCard, Layers, Camera, Mic, MicOff, VideoOff, Monitor,
-  MessageSquare, Eye, Lock, Unlock, Play, Pause, Square,
-  GripVertical, ArrowUp, ArrowDown, Award, Bell, Settings,
-  MapPin, Globe, Phone, Mail, Calendar, GraduationCap,
-  Building, Hash, Send, Download, Filter, Search, MoreVertical,
-  ExternalLink, RefreshCw, Copy, Check, ImageIcon, File, Headphones,
-  ClipboardList, PenTool, Zap, Target, Heart, ThumbsUp,
-  ThumbsDown, CircleDot, LayoutGrid, List, Info, Crown, User
+  ChevronLeft, ChevronRight, CheckCircle, AlertCircle, Shield,
+  FileText, XCircle, AlertTriangle, CreditCard, Layers, Camera,
+  MicOff, Monitor, Eye, Lock, Unlock, Play, GripVertical,
+  ArrowUp, ArrowDown, Award, Bell, Settings, MapPin, Globe,
+  Calendar, GraduationCap, Hash, Send, Search, MoreVertical,
+  RefreshCw, File, Headphones, ClipboardList, Target, Crown, User
 } from 'lucide-react'
-// recharts removed - using lightweight CSS-based visualizations
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 interface TeacherCourse {
-  id: string
-  title: string
-  description?: string
-  thumbnail?: string
-  category?: string
-  level: string
-  language: string
-  price: number
-  currency: string
-  isFree: boolean
-  isPublished: boolean
-  isFeatured: boolean
-  teacherId: string
-  instituteId?: string
-  totalLessons: number
-  totalDuration: number
-  totalEnrolled: number
-  rating: number
-  totalReviews: number
-  type?: string
-  createdAt: string
-  updatedAt: string
+  id: string; title: string; description: string; category: string;
+  level: string; language: string; price: number; isFree: boolean;
+  isPublished: boolean; isFeatured: boolean; status: string;
+  totalLessons: number; totalDuration: number; totalEnrolled: number;
+  rating: number; totalReviews: number; whatYouLearn: string[];
+  requirements: string[]; thumbnail?: string; createdAt: string
 }
 
 interface ModuleItem {
-  id: string
-  name: string
-  description: string
-  order: number
+  id: string; name: string; description: string; order: number;
   lessons: LessonItem[]
 }
 
 interface LessonItem {
-  id: string
-  title: string
-  type: string
-  contentUrl: string
-  duration: number
-  isFree: boolean
-  isPublished: boolean
-  order: number
+  id: string; title: string; type: string; duration: number;
+  isFree: boolean; isPublished: boolean; order: number
 }
 
 interface StudentItem {
-  id: string
-  name: string
-  email: string
-  avatar?: string
-  enrolledCourses: number
-  progress: number
-  attendance: number
-  lastActive: string
+  id: string; name: string; email: string; avatar: string;
+  enrolledCourses: string[]; progress: number; attendance: number;
+  lastActive: string; grades: { courseId: string; grade: number }[]
 }
 
 interface AssessmentItem {
-  id: string
-  title: string
-  type: string
-  courseId: string
-  courseName: string
-  totalQuestions: number
-  timeLimit: number
-  passingMarks: number
-  totalSubmissions: number
-  averageScore: number
-  status: string
-  createdAt: string
+  id: string; title: string; type: string; courseId: string;
+  courseName: string; totalQuestions: number; timeLimit: number;
+  passingMarks: number; totalSubmissions: number; averageScore: number;
+  status: string; questions: AssessmentQuestion[]; createdAt: string
+}
+
+interface AssessmentQuestion {
+  id: string; text: string; type: string; options?: string[];
+  correctAnswer?: string; marks: number
 }
 
 interface LiveClassItem {
-  id: string
-  title: string
-  courseId: string
-  courseName: string
-  startTime: string
-  endTime?: string
-  duration?: number
-  status: string
-  studentCount: number
-  recordingUrl?: string
-  attendanceCount?: number
+  id: string; title: string; courseId: string; courseName: string;
+  startTime: string; endTime?: string; duration?: number;
+  status: string; studentCount: number; attendanceCount?: number
 }
 
 interface TransactionItem {
-  id: string
-  type: string
-  amount: number
-  currency: string
-  status: string
-  description: string
-  createdAt: string
+  id: string; type: string; amount: number; status: string;
+  description: string; createdAt: string
 }
 
-interface NotificationItem {
-  id: string
-  title: string
-  message: string
-  type: string
-  isRead: boolean
-  createdAt: string
-}
-
-// ─── Constants & Mock Data ───────────────────────────────────────────────────
-
-// CHART_COLORS removed - was only used by recharts
-
-const generateMonthlyEarnings = () => {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return months.map((m) => ({ month: m, earnings: Math.floor(Math.random() * 30000) + 5000 }))
-}
-
-const generateRatingData = () => {
-  return [5, 4, 3, 2, 1].map(r => ({ rating: `${r}★`, count: r === 5 ? 45 : r === 4 ? 28 : r === 3 ? 12 : r === 2 ? 5 : 2 }))
-}
+// ─── Comprehensive Mock Data ────────────────────────────────────────────────
 
 const mockCourses: TeacherCourse[] = [
-  { id: 'c1', title: 'Quran Tajweed Masterclass', description: 'Learn proper Quran recitation', category: 'Islamic Studies', level: 'intermediate', language: 'English', price: 49.99, currency: 'USD', isFree: false, isPublished: true, isFeatured: true, teacherId: 't1', totalLessons: 24, totalDuration: 1440, totalEnrolled: 156, rating: 4.8, totalReviews: 89, type: 'Live', createdAt: '2025-01-15', updatedAt: '2025-03-01' },
-  { id: 'c2', title: 'Arabic Language Fundamentals', description: 'Build Arabic language skills', category: 'Languages', level: 'beginner', language: 'English', price: 29.99, currency: 'USD', isFree: false, isPublished: true, isFeatured: false, teacherId: 't1', totalLessons: 36, totalDuration: 2160, totalEnrolled: 234, rating: 4.6, totalReviews: 112, type: 'Recorded', createdAt: '2024-11-20', updatedAt: '2025-02-15' },
-  { id: 'c3', title: 'Islamic Finance Principles', description: 'Understanding Islamic banking', category: 'Islamic Studies', level: 'advanced', language: 'English', price: 79.99, currency: 'USD', isFree: false, isPublished: false, isFeatured: false, teacherId: 't1', totalLessons: 18, totalDuration: 1080, totalEnrolled: 0, rating: 0, totalReviews: 0, type: 'Hybrid', createdAt: '2025-03-01', updatedAt: '2025-03-01' },
-  { id: 'c4', title: 'Seerah: Life of the Prophet ﷺ', description: 'Comprehensive seerah study', category: 'Islamic Studies', level: 'beginner', language: 'English', price: 0, currency: 'USD', isFree: true, isPublished: true, isFeatured: false, teacherId: 't1', totalLessons: 30, totalDuration: 1800, totalEnrolled: 412, rating: 4.9, totalReviews: 201, type: 'Monthly Tuition', createdAt: '2024-09-10', updatedAt: '2025-02-28' },
+  {
+    id: 'c1', title: 'Complete Python Programming', description: 'Master Python from scratch to advanced concepts including data structures, OOP, and web development.',
+    category: 'Programming', level: 'beginner', language: 'Hindi & English', price: 1499, isFree: false,
+    isPublished: true, isFeatured: true, status: 'published', totalLessons: 42, totalDuration: 2520,
+    totalEnrolled: 347, rating: 4.8, totalReviews: 156,
+    whatYouLearn: ['Python fundamentals & syntax', 'Object-Oriented Programming', 'Data Structures & Algorithms', 'Web development with Django', 'Real-world projects'],
+    requirements: ['Basic computer knowledge', 'No prior programming experience needed'],
+    createdAt: '2025-01-10'
+  },
+  {
+    id: 'c2', title: 'NEET Biology Masterclass', description: 'Comprehensive NEET Biology preparation covering all chapters with doubt-clearing sessions.',
+    category: 'Medical Entrance', level: 'intermediate', language: 'Hindi', price: 2999, isFree: false,
+    isPublished: true, isFeatured: false, status: 'published', totalLessons: 65, totalDuration: 3900,
+    totalEnrolled: 512, rating: 4.6, totalReviews: 234,
+    whatYouLearn: ['Complete Class 11 & 12 Biology', 'NEET pattern practice', 'Previous year question analysis', 'Conceptual clarity sessions'],
+    requirements: ['Class 11/12 Biology student', 'Basic understanding of biological concepts'],
+    createdAt: '2024-11-20'
+  },
+  {
+    id: 'c3', title: 'UPSC GS Paper I Complete', description: 'Thorough preparation for UPSC Civil Services General Studies Paper I with answer writing practice.',
+    category: 'Civil Services', level: 'advanced', language: 'English', price: 4999, isFree: false,
+    isPublished: true, isFeatured: true, status: 'published', totalLessons: 80, totalDuration: 4800,
+    totalEnrolled: 189, rating: 4.9, totalReviews: 87,
+    whatYouLearn: ['Indian Heritage & Culture', 'History & Geography', 'Society & Governance', 'Answer writing techniques', 'Current affairs integration'],
+    requirements: ['Graduate in any discipline', 'Dedication for 6+ months study'],
+    createdAt: '2024-09-05'
+  },
+  {
+    id: 'c4', title: 'Spoken English for Beginners', description: 'Learn to speak English confidently with daily practice sessions and real-life scenarios.',
+    category: 'Languages', level: 'beginner', language: 'Hindi & English', price: 0, isFree: true,
+    isPublished: false, isFeatured: false, status: 'draft', totalLessons: 30, totalDuration: 1800,
+    totalEnrolled: 0, rating: 0, totalReviews: 0,
+    whatYouLearn: ['Basic English conversation', 'Grammar fundamentals', 'Pronunciation improvement', 'Vocabulary building'],
+    requirements: ['Willingness to practice daily'],
+    createdAt: '2025-03-01'
+  },
+  {
+    id: 'c5', title: 'Data Science with R & Python', description: 'End-to-end data science course covering statistics, machine learning, and data visualization.',
+    category: 'Data Science', level: 'intermediate', language: 'English', price: 3499, isFree: false,
+    isPublished: false, isFeatured: false, status: 'under-review', totalLessons: 55, totalDuration: 3300,
+    totalEnrolled: 0, rating: 0, totalReviews: 0,
+    whatYouLearn: ['Statistical analysis', 'Machine learning algorithms', 'Data visualization with R', 'Python for data science', 'Capstone projects'],
+    requirements: ['Basic Python knowledge', 'Understanding of mathematics'],
+    createdAt: '2025-03-05'
+  },
 ]
 
-const mockModules: ModuleItem[] = [
-  { id: 'm1', name: 'Introduction to Tajweed', description: 'Basic rules and principles', order: 1, lessons: [
-    { id: 'l1', title: 'What is Tajweed?', type: 'video', contentUrl: '', duration: 15, isFree: true, isPublished: true, order: 1 },
-    { id: 'l2', title: 'Arabic Alphabet Review', type: 'video', contentUrl: '', duration: 20, isFree: true, isPublished: true, order: 2 },
-    { id: 'l3', title: 'Noon Sakinah Rules', type: 'video', contentUrl: '', duration: 25, isFree: false, isPublished: true, order: 3 },
-  ]},
-  { id: 'm2', name: 'Advanced Tajweed Rules', description: 'Deep dive into rules', order: 2, lessons: [
-    { id: 'l4', title: 'Madd Rules', type: 'video', contentUrl: '', duration: 30, isFree: false, isPublished: true, order: 1 },
-    { id: 'l5', title: 'Practice Worksheet', type: 'pdf', contentUrl: '', duration: 10, isFree: false, isPublished: true, order: 2 },
-    { id: 'l6', title: 'Waqf and Ibtida', type: 'audio', contentUrl: '', duration: 20, isFree: false, isPublished: false, order: 3 },
-  ]},
-]
+const mockModules: Record<string, ModuleItem[]> = {
+  c1: [
+    { id: 'm1', name: 'Python Basics', description: 'Getting started with Python', order: 1, lessons: [
+      { id: 'l1', title: 'Introduction to Python', type: 'video', duration: 25, isFree: true, isPublished: true, order: 1 },
+      { id: 'l2', title: 'Variables & Data Types', type: 'video', duration: 30, isFree: true, isPublished: true, order: 2 },
+      { id: 'l3', title: 'Operators & Expressions', type: 'video', duration: 20, isFree: false, isPublished: true, order: 3 },
+      { id: 'l4', title: 'Practice Problems Set 1', type: 'pdf', duration: 15, isFree: false, isPublished: true, order: 4 },
+    ]},
+    { id: 'm2', name: 'Control Flow & Functions', description: 'Decision making and reusable code', order: 2, lessons: [
+      { id: 'l5', title: 'If-Else Statements', type: 'video', duration: 25, isFree: false, isPublished: true, order: 1 },
+      { id: 'l6', title: 'Loops in Python', type: 'video', duration: 35, isFree: false, isPublished: true, order: 2 },
+      { id: 'l7', title: 'Functions & Parameters', type: 'video', duration: 30, isFree: false, isPublished: true, order: 3 },
+      { id: 'l8', title: 'Lambda & Map-Reduce', type: 'video', duration: 20, isFree: false, isPublished: false, order: 4 },
+    ]},
+    { id: 'm3', name: 'Object-Oriented Programming', description: 'Classes, objects, and inheritance', order: 3, lessons: [
+      { id: 'l9', title: 'Classes & Objects', type: 'video', duration: 35, isFree: false, isPublished: true, order: 1 },
+      { id: 'l10', title: 'Inheritance & Polymorphism', type: 'video', duration: 40, isFree: false, isPublished: true, order: 2 },
+      { id: 'l11', title: 'OOP Practice Quiz', type: 'quiz', duration: 15, isFree: false, isPublished: true, order: 3 },
+    ]},
+  ],
+  c2: [
+    { id: 'm4', name: 'Cell Biology', description: 'The unit of life', order: 1, lessons: [
+      { id: 'l12', title: 'Cell Structure & Function', type: 'video', duration: 40, isFree: true, isPublished: true, order: 1 },
+      { id: 'l13', title: 'Cell Division - Mitosis', type: 'video', duration: 35, isFree: true, isPublished: true, order: 2 },
+      { id: 'l14', title: 'Cell Division - Meiosis', type: 'video', duration: 35, isFree: false, isPublished: true, order: 3 },
+    ]},
+    { id: 'm5', name: 'Genetics & Evolution', description: 'Heredity and natural selection', order: 2, lessons: [
+      { id: 'l15', title: 'Mendelian Genetics', type: 'video', duration: 45, isFree: false, isPublished: true, order: 1 },
+      { id: 'l16', title: 'Molecular Basis of Inheritance', type: 'video', duration: 50, isFree: false, isPublished: true, order: 2 },
+      { id: 'l17', title: 'Evolution - NEET MCQs', type: 'quiz', duration: 20, isFree: false, isPublished: true, order: 3 },
+    ]},
+  ],
+  c3: [
+    { id: 'm6', name: 'Indian Culture', description: 'Art, architecture & literature', order: 1, lessons: [
+      { id: 'l18', title: 'Indian Art Forms', type: 'video', duration: 45, isFree: true, isPublished: true, order: 1 },
+      { id: 'l19', title: 'Architecture through Ages', type: 'video', duration: 50, isFree: false, isPublished: true, order: 2 },
+    ]},
+  ],
+}
 
 const mockStudents: StudentItem[] = [
-  { id: 's1', name: 'Ahmed Khan', email: 'ahmed@example.com', avatar: '', enrolledCourses: 3, progress: 78, attendance: 92, lastActive: '2025-03-10' },
-  { id: 's2', name: 'Fatima Ali', email: 'fatima@example.com', avatar: '', enrolledCourses: 2, progress: 95, attendance: 98, lastActive: '2025-03-11' },
-  { id: 's3', name: 'Omar Hassan', email: 'omar@example.com', avatar: '', enrolledCourses: 1, progress: 45, attendance: 75, lastActive: '2025-03-08' },
-  { id: 's4', name: 'Aisha Rahman', email: 'aisha@example.com', avatar: '', enrolledCourses: 4, progress: 88, attendance: 95, lastActive: '2025-03-11' },
-  { id: 's5', name: 'Yusuf Malik', email: 'yusuf@example.com', avatar: '', enrolledCourses: 2, progress: 62, attendance: 83, lastActive: '2025-03-09' },
+  { id: 's1', name: 'Aarav Sharma', email: 'aarav.sharma@gmail.com', avatar: '', enrolledCourses: ['c1', 'c2'], progress: 78, attendance: 92, lastActive: '2025-03-11', grades: [{ courseId: 'c1', grade: 85 }, { courseId: 'c2', grade: 72 }] },
+  { id: 's2', name: 'Priya Patel', email: 'priya.patel@gmail.com', avatar: '', enrolledCourses: ['c1', 'c3'], progress: 95, attendance: 98, lastActive: '2025-03-12', grades: [{ courseId: 'c1', grade: 92 }, { courseId: 'c3', grade: 88 }] },
+  { id: 's3', name: 'Rohan Kumar', email: 'rohan.k@gmail.com', avatar: '', enrolledCourses: ['c2'], progress: 45, attendance: 75, lastActive: '2025-03-09', grades: [{ courseId: 'c2', grade: 58 }] },
+  { id: 's4', name: 'Ananya Singh', email: 'ananya.s@gmail.com', avatar: '', enrolledCourses: ['c1', 'c2', 'c3'], progress: 88, attendance: 95, lastActive: '2025-03-12', grades: [{ courseId: 'c1', grade: 90 }, { courseId: 'c2', grade: 82 }, { courseId: 'c3', grade: 91 }] },
+  { id: 's5', name: 'Vikram Reddy', email: 'vikram.r@gmail.com', avatar: '', enrolledCourses: ['c1'], progress: 62, attendance: 83, lastActive: '2025-03-10', grades: [{ courseId: 'c1', grade: 68 }] },
+  { id: 's6', name: 'Sneha Joshi', email: 'sneha.j@gmail.com', avatar: '', enrolledCourses: ['c2', 'c3'], progress: 71, attendance: 88, lastActive: '2025-03-11', grades: [{ courseId: 'c2', grade: 76 }, { courseId: 'c3', grade: 70 }] },
+  { id: 's7', name: 'Arjun Nair', email: 'arjun.n@gmail.com', avatar: '', enrolledCourses: ['c1'], progress: 33, attendance: 60, lastActive: '2025-03-05', grades: [{ courseId: 'c1', grade: 42 }] },
+  { id: 's8', name: 'Kavya Menon', email: 'kavya.m@gmail.com', avatar: '', enrolledCourses: ['c2'], progress: 90, attendance: 96, lastActive: '2025-03-12', grades: [{ courseId: 'c2', grade: 94 }] },
+  { id: 's9', name: 'Aditya Verma', email: 'aditya.v@gmail.com', avatar: '', enrolledCourses: ['c1', 'c3'], progress: 55, attendance: 78, lastActive: '2025-03-08', grades: [{ courseId: 'c1', grade: 61 }, { courseId: 'c3', grade: 55 }] },
+  { id: 's10', name: 'Meera Iyer', email: 'meera.i@gmail.com', avatar: '', enrolledCourses: ['c2', 'c3'], progress: 82, attendance: 91, lastActive: '2025-03-11', grades: [{ courseId: 'c2', grade: 85 }, { courseId: 'c3', grade: 79 }] },
+  { id: 's11', name: 'Rahul Gupta', email: 'rahul.g@gmail.com', avatar: '', enrolledCourses: ['c1'], progress: 68, attendance: 85, lastActive: '2025-03-10', grades: [{ courseId: 'c1', grade: 73 }] },
+  { id: 's12', name: 'Ishita Das', email: 'ishita.d@gmail.com', avatar: '', enrolledCourses: ['c2'], progress: 97, attendance: 99, lastActive: '2025-03-12', grades: [{ courseId: 'c2', grade: 96 }] },
+  { id: 's13', name: 'Karthik Rajan', email: 'karthik.r@gmail.com', avatar: '', enrolledCourses: ['c3'], progress: 40, attendance: 65, lastActive: '2025-03-06', grades: [{ courseId: 'c3', grade: 48 }] },
+  { id: 's14', name: 'Pooja Mehta', email: 'pooja.m@gmail.com', avatar: '', enrolledCourses: ['c1', 'c2'], progress: 85, attendance: 93, lastActive: '2025-03-11', grades: [{ courseId: 'c1', grade: 87 }, { courseId: 'c2', grade: 80 }] },
+  { id: 's15', name: 'Deepak Chauhan', email: 'deepak.c@gmail.com', avatar: '', enrolledCourses: ['c3'], progress: 72, attendance: 86, lastActive: '2025-03-10', grades: [{ courseId: 'c3', grade: 74 }] },
+  { id: 's16', name: 'Nisha Agarwal', email: 'nisha.a@gmail.com', avatar: '', enrolledCourses: ['c1', 'c2', 'c3'], progress: 91, attendance: 97, lastActive: '2025-03-12', grades: [{ courseId: 'c1', grade: 93 }, { courseId: 'c2', grade: 89 }, { courseId: 'c3', grade: 90 }] },
 ]
 
 const mockAssessments: AssessmentItem[] = [
-  { id: 'a1', title: 'Tajweed Quiz 1', type: 'MCQ', courseId: 'c1', courseName: 'Quran Tajweed Masterclass', totalQuestions: 10, timeLimit: 15, passingMarks: 70, totalSubmissions: 45, averageScore: 82, status: 'active', createdAt: '2025-02-20' },
-  { id: 'a2', title: 'Arabic Grammar Test', type: 'Subjective', courseId: 'c2', courseName: 'Arabic Language Fundamentals', totalQuestions: 5, timeLimit: 30, passingMarks: 60, totalSubmissions: 38, averageScore: 74, status: 'active', createdAt: '2025-03-01' },
-  { id: 'a3', title: 'Final Project', type: 'Assignment', courseId: 'c1', courseName: 'Quran Tajweed Masterclass', totalQuestions: 1, timeLimit: 0, passingMarks: 50, totalSubmissions: 28, averageScore: 68, status: 'grading', createdAt: '2025-03-05' },
+  {
+    id: 'a1', title: 'Python Fundamentals Quiz', type: 'quiz', courseId: 'c1', courseName: 'Complete Python Programming',
+    totalQuestions: 10, timeLimit: 15, passingMarks: 70, totalSubmissions: 89, averageScore: 78, status: 'active',
+    createdAt: '2025-02-20',
+    questions: [
+      { id: 'q1', text: 'What is the output of print(type(5))?', type: 'mcq', options: ["<class 'int'>", "<class 'float'>", "<class 'str'>", "<class 'num'>"], correctAnswer: "<class 'int'>", marks: 2 },
+      { id: 'q2', text: 'Which keyword is used to define a function in Python?', type: 'mcq', options: ['function', 'def', 'func', 'define'], correctAnswer: 'def', marks: 2 },
+      { id: 'q3', text: 'Explain the difference between list and tuple in Python.', type: 'descriptive', marks: 5 },
+    ]
+  },
+  {
+    id: 'a2', title: 'NEET Biology Unit Test 1', type: 'test', courseId: 'c2', courseName: 'NEET Biology Masterclass',
+    totalQuestions: 25, timeLimit: 30, passingMarks: 60, totalSubmissions: 156, averageScore: 72, status: 'active',
+    createdAt: '2025-03-01',
+    questions: [
+      { id: 'q4', text: 'Which organelle is known as the powerhouse of the cell?', type: 'mcq', options: ['Nucleus', 'Mitochondria', 'Ribosome', 'Golgi body'], correctAnswer: 'Mitochondria', marks: 2 },
+      { id: 'q5', text: 'Describe the process of mitosis with its phases.', type: 'descriptive', marks: 8 },
+    ]
+  },
+  {
+    id: 'a3', title: 'UPSC GS Paper I Mid-Term', type: 'exam', courseId: 'c3', courseName: 'UPSC GS Paper I Complete',
+    totalQuestions: 8, timeLimit: 120, passingMarks: 50, totalSubmissions: 67, averageScore: 64, status: 'active',
+    createdAt: '2025-02-15',
+    questions: [
+      { id: 'q6', text: 'Discuss the main features of Indus Valley Civilization.', type: 'descriptive', marks: 15 },
+      { id: 'q7', text: 'Analyze the impact of British rule on Indian economy.', type: 'descriptive', marks: 15 },
+    ]
+  },
+  {
+    id: 'a4', title: 'Python OOP Assessment', type: 'test', courseId: 'c1', courseName: 'Complete Python Programming',
+    totalQuestions: 15, timeLimit: 45, passingMarks: 60, totalSubmissions: 45, averageScore: 68, status: 'grading',
+    createdAt: '2025-03-08',
+    questions: [
+      { id: 'q8', text: 'What is inheritance in OOP?', type: 'mcq', options: ['Copying code', 'Acquiring properties from parent class', 'Deleting methods', 'Looping structures'], correctAnswer: 'Acquiring properties from parent class', marks: 2 },
+      { id: 'q9', text: 'Write a Python class for a BankAccount with deposit and withdraw methods.', type: 'descriptive', marks: 10 },
+    ]
+  },
 ]
 
 const mockLiveClasses: LiveClassItem[] = [
-  { id: 'lc1', title: 'Live Tajweed Session', courseId: 'c1', courseName: 'Quran Tajweed Masterclass', startTime: '2025-03-15T10:00:00Z', status: 'scheduled', studentCount: 24 },
-  { id: 'lc2', title: 'Arabic Conversation Practice', courseId: 'c2', courseName: 'Arabic Language Fundamentals', startTime: '2025-03-14T14:00:00Z', status: 'live', studentCount: 18 },
-  { id: 'lc3', title: 'Seerah Discussion', courseId: 'c4', courseName: 'Seerah: Life of the Prophet ﷺ', startTime: '2025-03-13T09:00:00Z', endTime: '2025-03-13T10:30:00Z', duration: 90, status: 'ended', studentCount: 35, recordingUrl: '#', attendanceCount: 30 },
+  { id: 'lc1', title: 'Python Live Coding Session', courseId: 'c1', courseName: 'Complete Python Programming', startTime: '2025-03-16T10:00:00', status: 'scheduled', studentCount: 45 },
+  { id: 'lc2', title: 'NEET Biology Doubt Clearing', courseId: 'c2', courseName: 'NEET Biology Masterclass', startTime: '2025-03-15T14:00:00', status: 'scheduled', studentCount: 78 },
+  { id: 'lc3', title: 'UPSC Answer Writing Practice', courseId: 'c3', courseName: 'UPSC GS Paper I Complete', startTime: '2025-03-14T09:00:00', status: 'live', studentCount: 32 },
+  { id: 'lc4', title: 'Python Project Walkthrough', courseId: 'c1', courseName: 'Complete Python Programming', startTime: '2025-03-17T11:00:00', status: 'scheduled', studentCount: 38 },
+  { id: 'lc5', title: 'NEET Previous Year Paper Discussion', courseId: 'c2', courseName: 'NEET Biology Masterclass', startTime: '2025-03-18T16:00:00', status: 'scheduled', studentCount: 92 },
 ]
 
 const mockTransactions: TransactionItem[] = [
-  { id: 'tx1', type: 'earning', amount: 450.00, currency: 'USD', status: 'released', description: 'Course enrollment - Quran Tajweed', createdAt: '2025-03-10' },
-  { id: 'tx2', type: 'earning', amount: 280.50, currency: 'USD', status: 'pending', description: 'Course enrollment - Arabic Language', createdAt: '2025-03-08' },
-  { id: 'tx3', type: 'withdrawal', amount: 500.00, currency: 'USD', status: 'completed', description: 'Bank withdrawal', createdAt: '2025-03-05' },
-  { id: 'tx4', type: 'earning', amount: 180.00, currency: 'USD', status: 'released', description: 'Course enrollment - Seerah', createdAt: '2025-03-01' },
-  { id: 'tx5', type: 'commission', amount: -90.00, currency: 'USD', status: 'deducted', description: 'Platform commission (20%)', createdAt: '2025-03-01' },
+  { id: 'tx1', type: 'earning', amount: 4497, status: 'released', description: 'Python Programming - 3 enrollments', createdAt: '2025-03-10' },
+  { id: 'tx2', type: 'earning', amount: 8997, status: 'pending', description: 'NEET Biology - 3 enrollments', createdAt: '2025-03-08' },
+  { id: 'tx3', type: 'payout', amount: -10000, status: 'completed', description: 'Bank transfer to HDFC ****4523', createdAt: '2025-03-05' },
+  { id: 'tx4', type: 'earning', amount: 9498, status: 'released', description: 'UPSC GS Paper I - 2 enrollments', createdAt: '2025-03-01' },
+  { id: 'tx5', type: 'commission', amount: -6373, status: 'deducted', description: 'Platform commission (20%)', createdAt: '2025-03-01' },
+  { id: 'tx6', type: 'earning', amount: 5997, status: 'released', description: 'NEET Biology - 2 enrollments', createdAt: '2025-02-25' },
+  { id: 'tx7', type: 'payout', amount: -15000, status: 'completed', description: 'Bank transfer to HDFC ****4523', createdAt: '2025-02-20' },
+  { id: 'tx8', type: 'earning', amount: 2998, status: 'released', description: 'Python Programming - 2 enrollments', createdAt: '2025-02-15' },
 ]
 
-const mockNotifications: NotificationItem[] = [
-  { id: 'n1', title: 'New Student Enrolled', message: 'Ahmed Khan enrolled in Quran Tajweed Masterclass', type: 'enrollment', isRead: false, createdAt: '2025-03-11T10:30:00Z' },
-  { id: 'n2', title: 'Assessment Submitted', message: 'Fatima Ali submitted Arabic Grammar Test', type: 'assessment', isRead: false, createdAt: '2025-03-11T09:15:00Z' },
-  { id: 'n3', title: 'Payout Processed', message: 'Your withdrawal of $500 has been processed', type: 'payment', isRead: true, createdAt: '2025-03-10T16:00:00Z' },
-  { id: 'n4', title: 'New Review', message: 'You received a 5-star review on Quran Tajweed', type: 'review', isRead: true, createdAt: '2025-03-09T12:00:00Z' },
+const monthlyEarningsData = [
+  { month: 'Oct', earnings: 18500 },
+  { month: 'Nov', earnings: 24200 },
+  { month: 'Dec', earnings: 21800 },
+  { month: 'Jan', earnings: 32400 },
+  { month: 'Feb', earnings: 28900 },
+  { month: 'Mar', earnings: 35600 },
 ]
 
-const onboardingSteps = [
-  { id: 'basic-details', label: 'Basic Details', icon: User },
-  { id: 'address', label: 'Address', icon: MapPin },
-  { id: 'profile-photo', label: 'Profile Photo', icon: Camera },
-  { id: 'about-me', label: 'About Me', icon: FileText },
-  { id: 'identity-select', label: 'Identity Type', icon: Shield },
-  { id: 'identity-upload', label: 'Identity Upload', icon: Upload },
-  { id: 'identity-status', label: 'Identity Status', icon: CheckCircle },
-  { id: 'qualification', label: 'Qualifications', icon: GraduationCap },
-  { id: 'certificates', label: 'Certificates', icon: Award },
-  { id: 'registration-fee', label: 'Registration Fee', icon: CreditCard },
-  { id: 'payout-setup', label: 'Payout Setup', icon: Wallet },
-  { id: 'agreement', label: 'Agreement', icon: FileText },
-  { id: 'review-status', label: 'Review Status', icon: Eye },
+const ratingBreakdown = [
+  { stars: 5, count: 245, percentage: 52 },
+  { stars: 4, count: 156, percentage: 33 },
+  { stars: 3, count: 48, percentage: 10 },
+  { stars: 2, count: 18, percentage: 4 },
+  { stars: 1, count: 5, percentage: 1 },
+]
+
+const enrollmentTrend = [
+  { month: 'Oct', count: 42 },
+  { month: 'Nov', count: 65 },
+  { month: 'Dec', count: 53 },
+  { month: 'Jan', count: 89 },
+  { month: 'Feb', count: 76 },
+  { month: 'Mar', count: 112 },
+]
+
+const verificationDocs = [
+  { type: 'Aadhaar Card', status: 'verified', uploadedAt: '2025-01-15', docNumber: 'XXXX XXXX 4523' },
+  { type: 'PAN Card', status: 'verified', uploadedAt: '2025-01-15', docNumber: 'XXXXX4523P' },
+  { type: 'Bank Account (HDFC)', status: 'verified', uploadedAt: '2025-01-16', docNumber: '****4523' },
+  { type: 'Teaching Certificate', status: 'pending', uploadedAt: '2025-03-01', docNumber: '' },
 ]
 
 // ─── Helper Components ──────────────────────────────────────────────────────
@@ -274,517 +330,23 @@ function ScreenHeader({ title, description, onBack, actions }: {
   )
 }
 
-function EmptyState({ icon: Icon, title, description, action }: {
-  icon: React.ElementType; title: string; description: string; action?: React.ReactNode
+function CSSBarChart({ data, height = 200, valuePrefix = '₹', valueSuffix = '' }: {
+  data: { label: string; value: number }[]; height?: number; valuePrefix?: string; valueSuffix?: string
 }) {
+  const maxVal = Math.max(...data.map(d => d.value))
   return (
-    <div className="flex flex-col items-center justify-center py-12 text-center">
-      <div className="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mb-4">
-        <Icon className="h-8 w-8 text-emerald-600" />
-      </div>
-      <h3 className="text-lg font-semibold">{title}</h3>
-      <p className="text-sm text-muted-foreground mt-1 max-w-sm">{description}</p>
-      {action && <div className="mt-4">{action}</div>}
+    <div className="flex items-end gap-1" style={{ height }}>
+      {data.map((d) => (
+        <div key={d.label} className="flex-1 flex flex-col items-center gap-1 group">
+          <span className="text-[10px] font-medium text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+            {valuePrefix}{d.value.toLocaleString('en-IN')}{valueSuffix}
+          </span>
+          <div className="w-full bg-emerald-500/80 hover:bg-emerald-600 rounded-t transition-colors" style={{ height: `${(d.value / maxVal) * (height - 40)}px` }} />
+          <span className="text-[10px] text-muted-foreground">{d.label}</span>
+        </div>
+      ))}
     </div>
   )
-}
-
-function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-4">
-      <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">{title}</h3>
-      {children}
-    </div>
-  )
-}
-
-// ═════════════════════════════════════════════════════════════════════════════
-// ONBOARDING TAB
-// ═════════════════════════════════════════════════════════════════════════════
-
-function OnboardingTab({ screen, setScreen }: { screen: string; setScreen: (s: string) => void }) {
-  const [completedSteps, setCompletedSteps] = useState<string[]>(['basic-details', 'address'])
-  const [currentDocType, setCurrentDocType] = useState('')
-  const [agreedTerms, setAgreedTerms] = useState(false)
-  const [agreedConduct, setAgreedConduct] = useState(false)
-
-  const toggleComplete = (step: string) => {
-    setCompletedSteps(prev =>
-      prev.includes(step) ? prev.filter(s => s !== step) : [...prev, step]
-    )
-  }
-
-  // Default: progress overview
-  if (!screen) {
-    const progress = Math.round((completedSteps.length / onboardingSteps.length) * 100)
-    return (
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold">Teacher Onboarding</h2>
-          <p className="text-sm text-muted-foreground">Complete all steps to start teaching on TeachUs Connect</p>
-        </div>
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm font-medium">Overall Progress</span>
-              <span className="text-sm font-bold text-emerald-600">{progress}%</span>
-            </div>
-            <Progress value={progress} className="h-2" />
-            <p className="text-xs text-muted-foreground mt-2">{completedSteps.length} of {onboardingSteps.length} steps completed</p>
-          </CardContent>
-        </Card>
-        <div className="grid gap-3">
-          {onboardingSteps.map((step, idx) => {
-            const isCompleted = completedSteps.includes(step.id)
-            const StepIcon = step.icon
-            return (
-              <Card key={step.id} className={`cursor-pointer transition-all hover:shadow-md ${isCompleted ? 'border-emerald-200 bg-emerald-50/30' : ''}`}
-                onClick={() => setScreen(step.id)}>
-                <CardContent className="p-4 flex items-center gap-4">
-                  <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${isCompleted ? 'bg-emerald-100' : 'bg-gray-100'}`}>
-                    {isCompleted ? <CheckCircle className="h-5 w-5 text-emerald-600" /> : <StepIcon className="h-5 w-5 text-gray-500" />}
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-medium text-sm">{step.label}</p>
-                    <p className="text-xs text-muted-foreground">Step {idx + 1}</p>
-                  </div>
-                  <Badge variant={isCompleted ? 'default' : 'secondary'} className={isCompleted ? 'bg-emerald-600' : ''}>
-                    {isCompleted ? 'Completed' : 'Pending'}
-                  </Badge>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-      </div>
-    )
-  }
-
-  const goBack = () => setScreen('')
-
-  // Basic Details
-  if (screen === 'basic-details') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Basic Details" description="Your personal information" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('basic-details'); goBack() }}>Save & Continue</Button>} />
-        <Card><CardContent className="p-6 space-y-4">
-          <FormSection title="Personal Information">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><Label>First Name</Label><Input placeholder="Enter first name" defaultValue="Mohammed" /></div>
-              <div><Label>Last Name</Label><Input placeholder="Enter last name" defaultValue="Khan" /></div>
-              <div><Label>Email</Label><Input type="email" placeholder="your@email.com" defaultValue="mohammed@example.com" /></div>
-              <div><Label>Mobile Number</Label><Input type="tel" placeholder="+1 234 567 890" defaultValue="+1 234 567 8900" /></div>
-              <div>
-                <Label>Country</Label>
-                <Select defaultValue="us"><SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value="us">United States</SelectItem><SelectItem value="uk">United Kingdom</SelectItem><SelectItem value="in">India</SelectItem><SelectItem value="ae">UAE</SelectItem><SelectItem value="sa">Saudi Arabia</SelectItem></SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Gender</Label>
-                <Select defaultValue="male"><SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value="male">Male</SelectItem><SelectItem value="female">Female</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent>
-                </Select>
-              </div>
-            </div>
-          </FormSection>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  // Address
-  if (screen === 'address') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Address Details" description="Your residential address" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('address'); goBack() }}>Save & Continue</Button>} />
-        <Card><CardContent className="p-6 space-y-4">
-          <FormSection title="Address">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2"><Label>Street Address</Label><Input placeholder="123 Main Street" /></div>
-              <div><Label>City</Label><Input placeholder="City" /></div>
-              <div><Label>State/Province</Label><Input placeholder="State" /></div>
-              <div><Label>ZIP/Postal Code</Label><Input placeholder="12345" /></div>
-              <div>
-                <Label>Timezone</Label>
-                <Select defaultValue="est"><SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value="est">Eastern Time (ET)</SelectItem><SelectItem value="cst">Central Time (CT)</SelectItem><SelectItem value="mst">Mountain Time (MT)</SelectItem><SelectItem value="pst">Pacific Time (PT)</SelectItem><SelectItem value="ist">India Standard Time (IST)</SelectItem><SelectItem value="gst">Gulf Standard Time (GST)</SelectItem></SelectContent>
-                </Select>
-              </div>
-            </div>
-          </FormSection>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  // Profile Photo
-  if (screen === 'profile-photo') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Profile Photo" description="Upload a professional photo" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('profile-photo'); goBack() }}>Save & Continue</Button>} />
-        <Card><CardContent className="p-6">
-          <div className="flex flex-col items-center gap-6">
-            <div className="relative">
-              <Avatar className="h-32 w-32"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-3xl">MK</AvatarFallback></Avatar>
-              <Button size="icon" className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-emerald-600 hover:bg-emerald-700">
-                <Camera className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="w-full max-w-md">
-              <Label className="mb-2 block">Upload Photo</Label>
-              <div className="border-2 border-dashed border-emerald-200 rounded-lg p-8 text-center hover:border-emerald-400 transition-colors cursor-pointer">
-                <Upload className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
-                <p className="text-sm font-medium">Click or drag to upload</p>
-                <p className="text-xs text-muted-foreground mt-1">JPG, PNG max 5MB</p>
-              </div>
-            </div>
-            <div className="w-full max-w-md bg-emerald-50 p-4 rounded-lg">
-              <p className="text-xs text-emerald-700 font-medium">Photo Guidelines:</p>
-              <ul className="text-xs text-emerald-600 mt-1 space-y-1">
-                <li>• Clear, professional headshot</li>
-                <li>• Neutral or plain background</li>
-                <li>• Face should be clearly visible</li>
-                <li>• Minimum 200x200 pixels</li>
-              </ul>
-            </div>
-          </div>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  // About Me
-  if (screen === 'about-me') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="About Me" description="Tell students about yourself" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('about-me'); goBack() }}>Save & Continue</Button>} />
-        <Card><CardContent className="p-6 space-y-4">
-          <div><Label>Bio</Label><Textarea placeholder="Write a brief bio about yourself..." rows={5} defaultValue="I am a certified Quran teacher with over 10 years of experience in Tajweed and Islamic studies." /></div>
-          <div><Label>Teaching Philosophy</Label><Textarea placeholder="Describe your teaching philosophy..." rows={5} defaultValue="I believe in a student-centered approach that combines traditional methods with modern technology." /></div>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  // Identity Select
-  if (screen === 'identity-select') {
-    const docTypes = [
-      { id: 'aadhaar', label: 'Aadhaar Card', desc: 'Indian national ID', icon: Hash },
-      { id: 'passport', label: 'Passport', desc: 'International travel document', icon: Globe },
-      { id: 'national-id', label: 'National ID', desc: 'Country-issued identification', icon: Shield },
-      { id: 'driving-license', label: 'Driving License', desc: 'Government-issued license', icon: CreditCard },
-    ]
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Identity Verification" description="Choose your document type" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" disabled={!currentDocType} onClick={() => { toggleComplete('identity-select'); goBack() }}>Continue</Button>} />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {docTypes.map(dt => {
-            const DtIcon = dt.icon
-            return (
-              <Card key={dt.id} className={`cursor-pointer transition-all hover:shadow-md ${currentDocType === dt.id ? 'border-emerald-500 ring-2 ring-emerald-200' : ''}`}
-                onClick={() => setCurrentDocType(dt.id)}>
-                <CardContent className="p-6 flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-lg bg-emerald-50 flex items-center justify-center">
-                    <DtIcon className="h-6 w-6 text-emerald-600" />
-                  </div>
-                  <div>
-                    <p className="font-medium">{dt.label}</p>
-                    <p className="text-sm text-muted-foreground">{dt.desc}</p>
-                  </div>
-                  {currentDocType === dt.id && <CheckCircle className="h-5 w-5 text-emerald-600 ml-auto" />}
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-      </div>
-    )
-  }
-
-  // Identity Upload
-  if (screen === 'identity-upload') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Upload Identity Documents" description="Upload front and back of your document" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('identity-upload'); goBack() }}>Upload & Continue</Button>} />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card><CardContent className="p-6">
-            <Label className="mb-3 block">Front Side</Label>
-            <div className="border-2 border-dashed border-emerald-200 rounded-lg p-8 text-center hover:border-emerald-400 transition-colors cursor-pointer">
-              <Upload className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
-              <p className="text-sm font-medium">Upload front side</p>
-              <p className="text-xs text-muted-foreground mt-1">JPG, PNG max 5MB</p>
-            </div>
-          </CardContent></Card>
-          <Card><CardContent className="p-6">
-            <Label className="mb-3 block">Back Side</Label>
-            <div className="border-2 border-dashed border-emerald-200 rounded-lg p-8 text-center hover:border-emerald-400 transition-colors cursor-pointer">
-              <Upload className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
-              <p className="text-sm font-medium">Upload back side</p>
-              <p className="text-xs text-muted-foreground mt-1">JPG, PNG max 5MB</p>
-            </div>
-          </CardContent></Card>
-        </div>
-        <Card><CardContent className="p-6">
-          <Label className="mb-3 block">Live Selfie</Label>
-          <div className="border-2 border-dashed border-emerald-200 rounded-lg p-8 text-center">
-            <Camera className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
-            <p className="text-sm font-medium">Take a selfie for verification</p>
-            <p className="text-xs text-muted-foreground mt-1 mb-3">Ensure good lighting and clear face visibility</p>
-            <Button variant="outline" size="sm"><Camera className="h-4 w-4 mr-2" />Capture Selfie</Button>
-          </div>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  // Identity Status
-  if (screen === 'identity-status') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Identity Verification Status" onBack={goBack} />
-        <Alert>
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>Your identity documents are being verified. This usually takes 24-48 hours.</AlertDescription>
-        </Alert>
-        <Card><CardContent className="p-6 space-y-4">
-          <div className="flex items-center justify-between py-3 border-b">
-            <span className="text-sm">Document Type</span>
-            <Badge variant="secondary">Passport</Badge>
-          </div>
-          <div className="flex items-center justify-between py-3 border-b">
-            <span className="text-sm">Front Side</span>
-            <Badge className="bg-emerald-600">Verified</Badge>
-          </div>
-          <div className="flex items-center justify-between py-3 border-b">
-            <span className="text-sm">Back Side</span>
-            <Badge className="bg-yellow-500">In Review</Badge>
-          </div>
-          <div className="flex items-center justify-between py-3">
-            <span className="text-sm">Selfie Match</span>
-            <Badge className="bg-emerald-600">Matched</Badge>
-          </div>
-        </CardContent></Card>
-        <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>No duplicate or mismatch detected. Your verification is on track.</AlertDescription>
-        </Alert>
-        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('identity-status'); goBack() }}>Continue</Button>
-      </div>
-    )
-  }
-
-  // Qualification
-  if (screen === 'qualification') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Qualifications & Experience" description="Your educational and professional background" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('qualification'); goBack() }}>Save & Continue</Button>} />
-        <Card><CardContent className="p-6 space-y-4">
-          <FormSection title="Education">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><Label>Highest Degree</Label><Input placeholder="e.g., M.A. in Islamic Studies" /></div>
-              <div><Label>University/Institution</Label><Input placeholder="e.g., Al-Azhar University" /></div>
-              <div><Label>Year of Graduation</Label><Input placeholder="e.g., 2015" /></div>
-            </div>
-          </FormSection>
-          <Separator />
-          <FormSection title="Experience">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><Label>Years of Teaching</Label><Input type="number" placeholder="10" /></div>
-              <div><Label>Current Institution</Label><Input placeholder="e.g., Islamic Center of NY" /></div>
-            </div>
-          </FormSection>
-          <Separator />
-          <FormSection title="Subject Expertise">
-            <div className="flex flex-wrap gap-2">
-              {['Quran', 'Tajweed', 'Arabic', 'Islamic Studies', 'Fiqh', 'Seerah', 'Hadith', 'Aqeedah'].map(s => (
-                <Badge key={s} variant="outline" className="cursor-pointer hover:bg-emerald-50">{s}</Badge>
-              ))}
-            </div>
-          </FormSection>
-          <Separator />
-          <FormSection title="Languages">
-            <div className="flex flex-wrap gap-2">
-              {['English', 'Arabic', 'Urdu', 'Hindi', 'French', 'Malay'].map(l => (
-                <Badge key={l} variant="outline" className="cursor-pointer hover:bg-emerald-50">{l}</Badge>
-              ))}
-            </div>
-          </FormSection>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  // Certificates
-  if (screen === 'certificates') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Certificates & Credentials" description="Upload your degrees and certifications" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('certificates'); goBack() }}>Save & Continue</Button>} />
-        {['Degree Certificate', 'Professional Certification', 'Hafiz/Ijazah Certificate'].map((cert, i) => (
-          <Card key={i}><CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-medium">{cert}</h3>
-              <Badge variant="secondary">{i < 1 ? 'Uploaded' : 'Required'}</Badge>
-            </div>
-            <div className="border-2 border-dashed border-emerald-200 rounded-lg p-6 text-center hover:border-emerald-400 transition-colors cursor-pointer">
-              <Upload className="h-6 w-6 mx-auto text-emerald-500 mb-2" />
-              <p className="text-sm">Click or drag to upload</p>
-              <p className="text-xs text-muted-foreground mt-1">PDF, JPG, PNG max 10MB</p>
-            </div>
-          </CardContent></Card>
-        ))}
-      </div>
-    )
-  }
-
-  // Registration Fee
-  if (screen === 'registration-fee') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Registration Fee" description="One-time fee to activate your teacher account" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('registration-fee'); goBack() }}>Pay & Continue</Button>} />
-        <Card><CardContent className="p-6">
-          <div className="text-center mb-6">
-            <div className="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3">
-              <CreditCard className="h-8 w-8 text-emerald-600" />
-            </div>
-            <h3 className="text-3xl font-bold">$9.99</h3>
-            <p className="text-sm text-muted-foreground mt-1">One-time registration fee</p>
-          </div>
-          <Separator className="my-4" />
-          <div className="space-y-3">
-            <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-emerald-600" /><span className="text-sm">Identity verification included</span></div>
-            <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-emerald-600" /><span className="text-sm">Access to teacher dashboard</span></div>
-            <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-emerald-600" /><span className="text-sm">Course creation tools</span></div>
-            <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-emerald-600" /><span className="text-sm">Live class hosting</span></div>
-          </div>
-        </CardContent></Card>
-        <Card><CardContent className="p-6">
-          <Label className="mb-3 block">Payment Method</Label>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {['Credit/Debit Card', 'PayPal'].map((pm, i) => (
-              <div key={i} className={`border rounded-lg p-4 cursor-pointer transition-all ${i === 0 ? 'border-emerald-500 bg-emerald-50/30' : 'hover:border-emerald-300'}`}>
-                <p className="font-medium text-sm">{pm}</p>
-              </div>
-            ))}
-          </div>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  // Payout Setup
-  if (screen === 'payout-setup') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Payout Setup" description="Configure how you receive payments" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toggleComplete('payout-setup'); goBack() }}>Save & Continue</Button>} />
-        <Card><CardContent className="p-6 space-y-4">
-          <FormSection title="Bank Details">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><Label>Account Holder Name</Label><Input placeholder="Full name as per bank" /></div>
-              <div><Label>Account Number</Label><Input placeholder="XXXX XXXX XXXX" /></div>
-              <div><Label>IFSC/Routing Code</Label><Input placeholder="Bank routing code" /></div>
-              <div><Label>Bank Name</Label><Input placeholder="Bank name" /></div>
-            </div>
-          </FormSection>
-          <Separator />
-          <FormSection title="Tax Information">
-            <div><Label>PAN / Tax ID</Label><Input placeholder="Enter your PAN or Tax ID" /></div>
-          </FormSection>
-        </CardContent></Card>
-        <Card><CardContent className="p-6">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-lg bg-emerald-50 flex items-center justify-center">
-              <DollarSign className="h-5 w-5 text-emerald-600" />
-            </div>
-            <div className="flex-1">
-              <p className="font-medium text-sm">Stripe Connect</p>
-              <p className="text-xs text-muted-foreground">Connect your Stripe account for seamless payouts</p>
-            </div>
-            <Button variant="outline" size="sm">Connect</Button>
-          </div>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  // Agreement
-  if (screen === 'agreement') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Agreement & Consent" description="Review and accept our terms" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" disabled={!agreedTerms || !agreedConduct} onClick={() => { toggleComplete('agreement'); goBack() }}>Accept & Continue</Button>} />
-        <Card><CardContent className="p-6 space-y-4">
-          <FormSection title="Code of Conduct">
-            <div className="bg-gray-50 rounded-lg p-4 max-h-48 overflow-y-auto text-sm text-muted-foreground">
-              <p>As a teacher on TeachUs Connect, you agree to:</p>
-              <ul className="list-disc list-inside mt-2 space-y-1">
-                <li>Maintain professional standards in all interactions</li>
-                <li>Deliver quality educational content</li>
-                <li>Respect student privacy and data</li>
-                <li>Not share copyrighted materials without permission</li>
-                <li>Respond to student queries within 48 hours</li>
-                <li>Follow platform guidelines and policies</li>
-              </ul>
-            </div>
-            <div className="flex items-center gap-2">
-              <Checkbox id="conduct" checked={agreedConduct} onCheckedChange={(v) => setAgreedConduct(!!v)} />
-              <Label htmlFor="conduct" className="text-sm">I agree to the Code of Conduct</Label>
-            </div>
-          </FormSection>
-          <Separator />
-          <FormSection title="Terms of Service">
-            <div className="bg-gray-50 rounded-lg p-4 max-h-48 overflow-y-auto text-sm text-muted-foreground">
-              <p>By using TeachUs Connect, you agree to our Terms of Service including:</p>
-              <ul className="list-disc list-inside mt-2 space-y-1">
-                <li>Platform commission of 20% on course sales</li>
-                <li>Content licensing and intellectual property terms</li>
-                <li>Dispute resolution procedures</li>
-                <li>Account suspension and termination policies</li>
-              </ul>
-            </div>
-            <div className="flex items-center gap-2">
-              <Checkbox id="terms" checked={agreedTerms} onCheckedChange={(v) => setAgreedTerms(!!v)} />
-              <Label htmlFor="terms" className="text-sm">I agree to the Terms of Service</Label>
-            </div>
-          </FormSection>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  // Review Status
-  if (screen === 'review-status') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Review Status" onBack={goBack} />
-        <Card><CardContent className="p-6 text-center">
-          <div className="h-20 w-20 rounded-full bg-yellow-50 flex items-center justify-center mx-auto mb-4">
-            <Clock className="h-10 w-10 text-yellow-500" />
-          </div>
-          <h3 className="text-xl font-bold">Under Review</h3>
-          <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">Your application is being reviewed by our team. We will notify you once the review is complete.</p>
-          <p className="text-xs text-muted-foreground mt-4">Estimated time: 2-3 business days</p>
-          <div className="mt-6">
-            <Progress value={65} className="h-2" />
-            <p className="text-xs text-muted-foreground mt-2">65% - Documents verified, background check pending</p>
-          </div>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  return null
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -792,14 +354,24 @@ function OnboardingTab({ screen, setScreen }: { screen: string; setScreen: (s: s
 // ═════════════════════════════════════════════════════════════════════════════
 
 function DashboardTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
-  const [monthlyEarnings] = useState(generateMonthlyEarnings)
+  const totalStudents = mockStudents.length
+  const totalEarnings = monthlyEarningsData.reduce((s, m) => s + m.earnings, 0)
+  const avgRating = (mockCourses.filter(c => c.rating > 0).reduce((s, c) => s + c.rating, 0) / mockCourses.filter(c => c.rating > 0).length).toFixed(1)
 
   if (screen === 'notifications') {
+    const notifications = [
+      { id: 'n1', title: 'New Enrollment', message: 'Aarav Sharma enrolled in Complete Python Programming', type: 'enrollment', isRead: false, time: '2 hours ago' },
+      { id: 'n2', title: 'Assessment Submitted', message: 'Priya Patel submitted Python OOP Assessment', type: 'assessment', isRead: false, time: '3 hours ago' },
+      { id: 'n3', title: 'Payout Processed', message: '₹10,000 transferred to your HDFC account', type: 'payment', isRead: true, time: '1 day ago' },
+      { id: 'n4', title: 'New Review', message: '5-star review on UPSC GS Paper I Complete', type: 'review', isRead: true, time: '2 days ago' },
+      { id: 'n5', title: 'Course Under Review', message: 'Data Science with R & Python is being reviewed', type: 'system', isRead: true, time: '3 days ago' },
+      { id: 'n6', title: 'Live Class Reminder', message: 'NEET Biology Doubt Clearing starts in 2 hours', type: 'reminder', isRead: true, time: '4 days ago' },
+    ]
     return (
       <div className="space-y-6">
         <ScreenHeader title="Notifications" onBack={() => setScreen('')} actions={<Button variant="outline" size="sm">Mark all read</Button>} />
         <div className="space-y-3">
-          {mockNotifications.map(n => (
+          {notifications.map(n => (
             <Card key={n.id} className={n.isRead ? '' : 'border-emerald-200 bg-emerald-50/30'}>
               <CardContent className="p-4 flex items-start gap-3">
                 <div className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 ${n.isRead ? 'bg-gray-100' : 'bg-emerald-100'}`}>
@@ -808,7 +380,7 @@ function DashboardTab({ screen, setScreen }: { screen: string; setScreen: (s: st
                 <div className="flex-1 min-w-0">
                   <p className={`text-sm font-medium ${n.isRead ? '' : 'text-emerald-700'}`}>{n.title}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{n.message}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{new Date(n.createdAt).toLocaleDateString()}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{n.time}</p>
                 </div>
                 {!n.isRead && <div className="h-2 w-2 rounded-full bg-emerald-500 shrink-0 mt-2" />}
               </CardContent>
@@ -821,10 +393,11 @@ function DashboardTab({ screen, setScreen }: { screen: string; setScreen: (s: st
 
   if (screen === 'badges') {
     const badges = [
-      { name: 'Verified Teacher', icon: Shield, desc: 'Identity verified', earned: true, color: 'text-emerald-600' },
-      { name: 'Certified Teacher', icon: Award, desc: 'Completed certification', earned: true, color: 'text-teal-600' },
-      { name: 'Top Educator', icon: Crown, desc: 'Top 10% rating', earned: false, progress: 72, color: 'text-amber-600' },
-      { name: 'Featured Educator', icon: Star, desc: 'Featured on homepage', earned: false, progress: 45, color: 'text-rose-600' },
+      { name: 'Verified Teacher', icon: Shield, desc: 'Identity verified', earned: true },
+      { name: 'Certified Educator', icon: Award, desc: 'Completed certification', earned: true },
+      { name: '100+ Students', icon: Users, desc: '100+ total enrollments', earned: true },
+      { name: 'Top Educator', icon: Crown, desc: 'Top 10% rating', earned: false, progress: 72 },
+      { name: 'Featured Educator', icon: Star, desc: 'Featured on homepage', earned: false, progress: 45 },
     ]
     return (
       <div className="space-y-6">
@@ -837,7 +410,7 @@ function DashboardTab({ screen, setScreen }: { screen: string; setScreen: (s: st
                 <CardContent className="p-6">
                   <div className="flex items-center gap-4">
                     <div className={`h-12 w-12 rounded-full ${b.earned ? 'bg-emerald-50' : 'bg-gray-100'} flex items-center justify-center`}>
-                      <BIcon className={`h-6 w-6 ${b.earned ? b.color : 'text-gray-400'}`} />
+                      <BIcon className={`h-6 w-6 ${b.earned ? 'text-emerald-600' : 'text-gray-400'}`} />
                     </div>
                     <div className="flex-1">
                       <p className="font-medium">{b.name}</p>
@@ -859,47 +432,44 @@ function DashboardTab({ screen, setScreen }: { screen: string; setScreen: (s: st
   }
 
   // Default dashboard
+  const recentEnrollments = [
+    { name: 'Aarav Sharma', course: 'Complete Python Programming', time: '2 hours ago' },
+    { name: 'Kavya Menon', course: 'NEET Biology Masterclass', time: '5 hours ago' },
+    { name: 'Deepak Chauhan', course: 'UPSC GS Paper I Complete', time: '1 day ago' },
+    { name: 'Nisha Agarwal', course: 'NEET Biology Masterclass', time: '1 day ago' },
+    { name: 'Rahul Gupta', course: 'Complete Python Programming', time: '2 days ago' },
+  ]
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-xl font-bold">Welcome back, Mohammed! 👋</h2>
+          <h2 className="text-xl font-bold">Welcome back, Dr. Vikram! 👋</h2>
           <p className="text-sm text-muted-foreground">Here&apos;s what&apos;s happening with your courses</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => setScreen('notifications')}>
-            <Bell className="h-4 w-4 mr-2" />Notifications
-            <Badge className="ml-2 bg-red-500 text-white h-5 w-5 p-0 flex items-center justify-center text-xs">2</Badge>
+            <Bell className="h-4 w-4 mr-1" />Notifications
+            <Badge className="ml-1 bg-red-500 text-white h-5 w-5 p-0 flex items-center justify-center text-xs">2</Badge>
           </Button>
           <Button variant="outline" size="sm" onClick={() => setScreen('badges')}>
-            <Award className="h-4 w-4 mr-2" />Badges
+            <Award className="h-4 w-4 mr-1" />Badges
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Total Courses" value="4" icon={BookOpen} change="+1 this month" changeType="up" />
-        <StatCard title="Total Students" value="802" icon={Users} change="+45 this week" changeType="up" />
-        <StatCard title="Total Earnings" value="$4,230" icon={DollarSign} change="+12% vs last month" changeType="up" />
-        <StatCard title="Avg Rating" value="4.7" icon={Star} change="+0.2 this month" changeType="up" />
+        <StatCard title="Total Courses" value="5" icon={BookOpen} change="+2 this month" changeType="up" />
+        <StatCard title="Total Students" value={totalStudents.toString()} icon={Users} change={`+${mockStudents.filter(s => s.lastActive > '2025-03-09').length} this week`} changeType="up" />
+        <StatCard title="Total Earnings" value={`₹${totalEarnings.toLocaleString('en-IN')}`} icon={DollarSign} change="+12% vs last month" changeType="up" />
+        <StatCard title="Avg Rating" value={avgRating} icon={Star} change="+0.2 this month" changeType="up" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">Monthly Earnings</CardTitle></CardHeader>
           <CardContent>
-            <div className="flex items-end gap-1 h-[250px] pt-2">
-              {monthlyEarnings.map((d) => {
-                const maxE = Math.max(...monthlyEarnings.map(m => m.earnings))
-                return (
-                  <div key={d.month} className="flex-1 flex flex-col items-center gap-1 group">
-                    <span className="text-[10px] font-medium text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity">${(d.earnings / 1000).toFixed(1)}k</span>
-                    <div className="w-full bg-emerald-500/80 hover:bg-emerald-600 rounded-t transition-colors" style={{ height: `${(d.earnings / maxE) * 190}px` }} />
-                    <span className="text-[10px] text-muted-foreground">{d.month}</span>
-                  </div>
-                )
-              })}
-            </div>
+            <CSSBarChart data={monthlyEarningsData.map(m => ({ label: m.month, value: m.earnings }))} />
           </CardContent>
         </Card>
 
@@ -907,15 +477,15 @@ function DashboardTab({ screen, setScreen }: { screen: string; setScreen: (s: st
           <CardHeader className="pb-2"><CardTitle className="text-base">Upcoming Classes</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-3 max-h-64 overflow-y-auto">
-              {mockLiveClasses.filter(lc => lc.status === 'scheduled' || lc.status === 'live').map(lc => (
+              {mockLiveClasses.map(lc => (
                 <div key={lc.id} className="flex items-center gap-3 p-3 rounded-lg bg-gray-50">
-                  <div className={`h-2 w-2 rounded-full ${lc.status === 'live' ? 'bg-red-500 animate-pulse' : 'bg-emerald-500'}`} />
+                  <div className={`h-2 w-2 rounded-full shrink-0 ${lc.status === 'live' ? 'bg-red-500 animate-pulse' : 'bg-emerald-500'}`} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{lc.title}</p>
                     <p className="text-xs text-muted-foreground">{lc.courseName}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-xs font-medium">{new Date(lc.startTime).toLocaleDateString()}</p>
+                    <p className="text-xs font-medium">{new Date(lc.startTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
                     <p className="text-xs text-muted-foreground">{lc.studentCount} students</p>
                   </div>
                   {lc.status === 'live' && <Button size="sm" className="bg-red-500 hover:bg-red-600 h-7 text-xs">Join</Button>}
@@ -927,30 +497,34 @@ function DashboardTab({ screen, setScreen }: { screen: string; setScreen: (s: st
       </div>
 
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-base">Recent Student Requests</CardTitle></CardHeader>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Recent Enrollments</CardTitle></CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {[
-              { name: 'Ahmed Khan', course: 'Quran Tajweed Masterclass', date: '2 hours ago' },
-              { name: 'Fatima Ali', course: 'Arabic Language Fundamentals', date: '5 hours ago' },
-              { name: 'Yusuf Malik', course: 'Seerah Study', date: '1 day ago' },
-            ].map((req, i) => (
+            {recentEnrollments.map((req, i) => (
               <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-gray-50">
                 <div className="flex items-center gap-3">
-                  <Avatar className="h-8 w-8"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs">{req.name.charAt(0)}</AvatarFallback></Avatar>
+                  <Avatar className="h-8 w-8"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs">{req.name.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar>
                   <div>
                     <p className="text-sm font-medium">{req.name}</p>
-                    <p className="text-xs text-muted-foreground">Requested: {req.course}</p>
+                    <p className="text-xs text-muted-foreground">Enrolled: {req.course}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">{req.date}</span>
-                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-7 text-xs">Accept</Button>
-                  <Button variant="outline" size="sm" className="h-7 text-xs">Decline</Button>
-                </div>
+                <span className="text-xs text-muted-foreground">{req.time}</span>
               </div>
             ))}
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Pending verification badges */}
+      <Card className="border-amber-200 bg-amber-50/30">
+        <CardContent className="p-4 flex items-center gap-3">
+          <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-medium text-amber-800">1 document pending verification</p>
+            <p className="text-xs text-amber-700">Teaching Certificate uploaded on Mar 1, 2025</p>
+          </div>
+          <Button variant="outline" size="sm" className="border-amber-300 text-amber-700 hover:bg-amber-100" onClick={() => setScreen('badges')}>View Status</Button>
         </CardContent>
       </Card>
     </div>
@@ -962,14 +536,16 @@ function DashboardTab({ screen, setScreen }: { screen: string; setScreen: (s: st
 // ═════════════════════════════════════════════════════════════════════════════
 
 function CoursesTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+  const { toast } = useToast()
   const [createStep, setCreateStep] = useState(1)
+  const [courseForm, setCourseForm] = useState({ title: '', description: '', category: '', level: '', language: '', price: '', isFree: false, whatYouLearn: '', requirements: '', thumbnailUrl: '' })
 
   if (screen === 'create') {
-    const steps = ['Category & Pricing', 'Description', 'Curriculum', 'Preview & Publish']
+    const steps = ['Category & Pricing', 'Description', 'Preview & Publish']
     return (
       <div className="space-y-6">
         <ScreenHeader title="Create New Course" onBack={() => { setScreen(''); setCreateStep(1) }} />
-        <div className="flex items-center gap-2 mb-6">
+        <div className="flex items-center gap-2 mb-4">
           {steps.map((s, i) => (
             <div key={i} className="flex items-center gap-2 flex-1">
               <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${createStep > i + 1 ? 'bg-emerald-600 text-white' : createStep === i + 1 ? 'bg-emerald-100 text-emerald-700 ring-2 ring-emerald-500' : 'bg-gray-100 text-gray-400'}`}>
@@ -983,102 +559,72 @@ function CoursesTab({ screen, setScreen }: { screen: string; setScreen: (s: stri
 
         {createStep === 1 && (
           <Card><CardContent className="p-6 space-y-4">
-            <FormSection title="Course Category & Type">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div><Label>Category</Label>
-                  <Select><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
-                    <SelectContent><SelectItem value="islamic">Islamic Studies</SelectItem><SelectItem value="languages">Languages</SelectItem><SelectItem value="quran">Quran</SelectItem><SelectItem value="tech">Technology</SelectItem></SelectContent>
-                  </Select>
-                </div>
-                <div><Label>Course Type</Label>
-                  <Select><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                    <SelectContent><SelectItem value="live">Live</SelectItem><SelectItem value="recorded">Recorded</SelectItem><SelectItem value="hybrid">Hybrid</SelectItem><SelectItem value="monthly">Monthly Tuition</SelectItem></SelectContent>
-                  </Select>
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div><Label>Category</Label>
+                <Select value={courseForm.category} onValueChange={v => setCourseForm(f => ({ ...f, category: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="programming">Programming</SelectItem><SelectItem value="medical">Medical Entrance</SelectItem>
+                    <SelectItem value="civil-services">Civil Services</SelectItem><SelectItem value="languages">Languages</SelectItem>
+                    <SelectItem value="data-science">Data Science</SelectItem><SelectItem value="commerce">Commerce</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-            </FormSection>
+              <div><Label>Level</Label>
+                <Select value={courseForm.level} onValueChange={v => setCourseForm(f => ({ ...f, level: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Select level" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="beginner">Beginner</SelectItem><SelectItem value="intermediate">Intermediate</SelectItem><SelectItem value="advanced">Advanced</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div><Label>Language</Label>
+                <Select value={courseForm.language} onValueChange={v => setCourseForm(f => ({ ...f, language: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Select language" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="hindi">Hindi</SelectItem><SelectItem value="english">English</SelectItem><SelectItem value="hindi-english">Hindi & English</SelectItem><SelectItem value="tamil">Tamil</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-end gap-3">
+                <div className="flex-1"><Label>Price (₹)</Label><Input type="number" placeholder="1499" value={courseForm.price} onChange={e => setCourseForm(f => ({ ...f, price: e.target.value }))} disabled={courseForm.isFree} /></div>
+                <div className="flex items-center gap-2 pb-2"><Switch checked={courseForm.isFree} onCheckedChange={v => setCourseForm(f => ({ ...f, isFree: v, price: v ? '' : f.price }))} /><Label className="text-sm">Free</Label></div>
+              </div>
+            </div>
             <Separator />
-            <FormSection title="Pricing">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div><Label>Price (USD)</Label><Input type="number" placeholder="49.99" /></div>
-                <div className="flex items-end gap-2"><Switch /><Label>Free Course</Label></div>
-              </div>
-            </FormSection>
-            <Separator />
-            <FormSection title="Thumbnail">
-              <div className="border-2 border-dashed border-emerald-200 rounded-lg p-8 text-center hover:border-emerald-400 transition-colors cursor-pointer">
-                <ImageIcon className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
-                <p className="text-sm font-medium">Upload course thumbnail</p>
-                <p className="text-xs text-muted-foreground mt-1">Recommended: 1280x720px</p>
-              </div>
-            </FormSection>
+            <div><Label>Thumbnail URL</Label><Input placeholder="https://example.com/thumbnail.jpg" value={courseForm.thumbnailUrl} onChange={e => setCourseForm(f => ({ ...f, thumbnailUrl: e.target.value }))} /></div>
           </CardContent></Card>
         )}
 
         {createStep === 2 && (
           <Card><CardContent className="p-6 space-y-4">
-            <FormSection title="Course Description">
-              <div><Label>Course Title</Label><Input placeholder="Enter course title" /></div>
-              <div><Label>Description</Label><Textarea placeholder="Describe your course in detail..." rows={6} /></div>
-            </FormSection>
+            <div><Label>Course Title</Label><Input placeholder="Enter course title" value={courseForm.title} onChange={e => setCourseForm(f => ({ ...f, title: e.target.value }))} /></div>
+            <div><Label>Description</Label><Textarea placeholder="Describe your course in detail..." rows={5} value={courseForm.description} onChange={e => setCourseForm(f => ({ ...f, description: e.target.value }))} /></div>
             <Separator />
-            <FormSection title="What You'll Learn">
-              <div><Label>Learning Objectives (one per line)</Label><Textarea placeholder="Students will learn Tajweed rules&#10;Students will improve recitation&#10;Students will master pronunciation" rows={4} /></div>
-            </FormSection>
+            <div><Label>What You&apos;ll Learn (one per line)</Label><Textarea placeholder="Students will learn Python fundamentals&#10;Students will build real projects&#10;Students will master OOP concepts" rows={4} value={courseForm.whatYouLearn} onChange={e => setCourseForm(f => ({ ...f, whatYouLearn: e.target.value }))} /></div>
             <Separator />
-            <FormSection title="Requirements">
-              <div><Label>Prerequisites (one per line)</Label><Textarea placeholder="Basic Arabic reading ability&#10;Commitment to practice daily" rows={3} /></div>
-            </FormSection>
+            <div><Label>Requirements (one per line)</Label><Textarea placeholder="Basic computer knowledge&#10;No prior programming experience" rows={3} value={courseForm.requirements} onChange={e => setCourseForm(f => ({ ...f, requirements: e.target.value }))} /></div>
           </CardContent></Card>
         )}
 
         {createStep === 3 && (
           <Card><CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-medium">Curriculum Builder</h3>
-              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700"><Plus className="h-4 w-4 mr-1" />Add Module</Button>
-            </div>
-            <div className="space-y-4">
-              {mockModules.map(mod => (
-                <div key={mod.id} className="border rounded-lg p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="font-medium">{mod.name}</p>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" className="h-7 w-7"><Edit className="h-3 w-3" /></Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7"><Trash2 className="h-3 w-3" /></Button>
-                    </div>
-                  </div>
-                  <div className="space-y-2 ml-4">
-                    {mod.lessons.map(les => (
-                      <div key={les.id} className="flex items-center gap-2 p-2 rounded bg-gray-50 text-sm">
-                        {les.type === 'video' ? <Play className="h-3 w-3 text-emerald-600" /> : les.type === 'pdf' ? <File className="h-3 w-3 text-teal-600" /> : <Headphones className="h-3 w-3 text-amber-600" />}
-                        <span className="flex-1">{les.title}</span>
-                        <span className="text-xs text-muted-foreground">{les.duration}min</span>
-                        <Badge variant="outline" className="text-xs">{les.isFree ? 'Free' : 'Locked'}</Badge>
-                      </div>
-                    ))}
-                    <Button variant="ghost" size="sm" className="text-xs text-emerald-600"><Plus className="h-3 w-3 mr-1" />Add Lesson</Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent></Card>
-        )}
-
-        {createStep === 4 && (
-          <Card><CardContent className="p-6">
             <div className="text-center mb-6">
-              <div className="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3">
-                <Eye className="h-8 w-8 text-emerald-600" />
-              </div>
+              <div className="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3"><Eye className="h-8 w-8 text-emerald-600" /></div>
               <h3 className="text-lg font-bold">Preview Your Course</h3>
               <p className="text-sm text-muted-foreground">Review all details before publishing</p>
             </div>
-            <div className="space-y-3 max-h-64 overflow-y-auto">
-              {['Category: Islamic Studies', 'Type: Live', 'Price: $49.99', '4 Modules, 24 Lessons', 'Estimated Duration: 24 hours'].map((item, i) => (
+            <div className="space-y-3 max-h-72 overflow-y-auto">
+              {[
+                { label: 'Title', value: courseForm.title || 'Not set' },
+                { label: 'Category', value: courseForm.category || 'Not set' },
+                { label: 'Level', value: courseForm.level || 'Not set' },
+                { label: 'Language', value: courseForm.language || 'Not set' },
+                { label: 'Price', value: courseForm.isFree ? 'Free' : `₹${courseForm.price || '0'}` },
+              ].map((item, i) => (
                 <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-gray-50">
-                  <span className="text-sm">{item}</span>
-                  <CheckCircle className="h-4 w-4 text-emerald-600" />
+                  <span className="text-sm font-medium">{item.label}</span>
+                  <span className="text-sm text-muted-foreground">{item.value}</span>
                 </div>
               ))}
             </div>
@@ -1089,16 +635,36 @@ function CoursesTab({ screen, setScreen }: { screen: string; setScreen: (s: stri
           <Button variant="outline" onClick={() => setCreateStep(Math.max(1, createStep - 1))} disabled={createStep === 1}>
             <ChevronLeft className="h-4 w-4 mr-1" />Previous
           </Button>
-          {createStep < 4 ? (
-            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setCreateStep(createStep + 1)}>
-              Next<ChevronRight className="h-4 w-4 ml-1" />
-            </Button>
+          {createStep < 3 ? (
+            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setCreateStep(createStep + 1)}>Next<ChevronRight className="h-4 w-4 ml-1" /></Button>
           ) : (
-            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('')}>
+            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toast({ title: 'Course Created!', description: 'Your course has been submitted for review.' }); setScreen('') }}>
               <CheckCircle className="h-4 w-4 mr-1" />Publish Course
             </Button>
           )}
         </div>
+      </div>
+    )
+  }
+
+  if (screen === 'edit') {
+    const courseId = useAppStore.getState().screenParams?.courseId
+    const course = mockCourses.find(c => c.id === courseId) || mockCourses[0]
+    return (
+      <div className="space-y-6">
+        <ScreenHeader title="Edit Course" description={course.title} onBack={() => setScreen('')}
+          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toast({ title: 'Course Updated', description: 'Changes saved successfully' }); setScreen('') }}>Save Changes</Button>} />
+        <Card><CardContent className="p-6 space-y-4">
+          <div><Label>Course Title</Label><Input defaultValue={course.title} /></div>
+          <div><Label>Description</Label><Textarea defaultValue={course.description} rows={4} /></div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div><Label>Category</Label><Input defaultValue={course.category} /></div>
+            <div><Label>Level</Label><Select defaultValue={course.level}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="beginner">Beginner</SelectItem><SelectItem value="intermediate">Intermediate</SelectItem><SelectItem value="advanced">Advanced</SelectItem></SelectContent></Select></div>
+            <div><Label>Price (₹)</Label><Input type="number" defaultValue={course.price} disabled={course.isFree} /></div>
+          </div>
+          <div><Label>What You&apos;ll Learn (one per line)</Label><Textarea defaultValue={course.whatYouLearn.join('\n')} rows={4} /></div>
+          <div><Label>Requirements (one per line)</Label><Textarea defaultValue={course.requirements.join('\n')} rows={3} /></div>
+        </CardContent></Card>
       </div>
     )
   }
@@ -1108,9 +674,7 @@ function CoursesTab({ screen, setScreen }: { screen: string; setScreen: (s: stri
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold">My Courses</h2>
-        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('create')}>
-          <Plus className="h-4 w-4 mr-2" />Create Course
-        </Button>
+        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('create')}><Plus className="h-4 w-4 mr-2" />Create Course</Button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {mockCourses.map(course => (
@@ -1118,8 +682,8 @@ function CoursesTab({ screen, setScreen }: { screen: string; setScreen: (s: stri
             <div className="h-32 bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center relative">
               <BookOpen className="h-10 w-10 text-white/80" />
               <div className="absolute top-2 right-2 flex gap-1">
-                <Badge className={`${course.isPublished ? 'bg-emerald-600' : 'bg-yellow-500'} text-white text-xs`}>
-                  {course.isPublished ? 'Published' : 'Draft'}
+                <Badge className={`${course.status === 'published' ? 'bg-emerald-600' : course.status === 'draft' ? 'bg-yellow-500' : 'bg-orange-500'} text-white text-xs`}>
+                  {course.status === 'published' ? 'Published' : course.status === 'draft' ? 'Draft' : 'Under Review'}
                 </Badge>
                 {course.isFeatured && <Badge className="bg-amber-500 text-white text-xs">Featured</Badge>}
               </div>
@@ -1131,14 +695,22 @@ function CoursesTab({ screen, setScreen }: { screen: string; setScreen: (s: stri
               <div className="flex items-center justify-between mt-3">
                 <div className="flex items-center gap-1">
                   <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
-                  <span className="text-xs font-medium">{course.rating}</span>
+                  <span className="text-xs font-medium">{course.rating || 'N/A'}</span>
                   <span className="text-xs text-muted-foreground">({course.totalReviews})</span>
                 </div>
-                <span className="text-xs text-muted-foreground">{course.totalEnrolled} students</span>
+                <span className="text-xs font-semibold text-emerald-600">{course.isFree ? 'Free' : `₹${course.price.toLocaleString('en-IN')}`}</span>
               </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t">
-                <span className="text-sm font-bold text-emerald-600">{course.isFree ? 'Free' : `$${course.price}`}</span>
-                <Button variant="outline" size="sm" className="h-7 text-xs">Manage</Button>
+              <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
+                <span>{course.totalLessons} lessons</span>
+                <span>{course.totalEnrolled} students</span>
+              </div>
+              <div className="flex gap-2 mt-3">
+                <Button variant="outline" size="sm" className="flex-1 h-8 text-xs" onClick={() => setScreen('edit', { courseId: course.id })}><Edit className="h-3 w-3 mr-1" />Edit</Button>
+                {course.isPublished ? (
+                  <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => toast({ title: 'Course Unpublished', description: `${course.title} is now in draft` })}><Unlock className="h-3 w-3 mr-1" />Unpublish</Button>
+                ) : course.status === 'draft' ? (
+                  <Button size="sm" className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700" onClick={() => toast({ title: 'Course Published', description: `${course.title} is now live` })}><Lock className="h-3 w-3 mr-1" />Publish</Button>
+                ) : null}
               </div>
             </CardContent>
           </Card>
@@ -1153,152 +725,121 @@ function CoursesTab({ screen, setScreen }: { screen: string; setScreen: (s: stri
 // ═════════════════════════════════════════════════════════════════════════════
 
 function CurriculumTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
-  const [modules, setModules] = useState<ModuleItem[]>(mockModules)
+  const { toast } = useToast()
+  const [selectedCourse, setSelectedCourse] = useState('')
+  const [addModuleOpen, setAddModuleOpen] = useState(false)
+  const [newModuleName, setNewModuleName] = useState('')
+  const [newLessonTitle, setNewLessonTitle] = useState('')
+  const [addLessonModuleId, setAddLessonModuleId] = useState('')
 
-  const goBack = () => setScreen('')
+  const modules = selectedCourse ? (mockModules[selectedCourse] || []) : []
 
-  if (screen === 'add-module' || screen === 'edit-module') {
+  if (screen === 'add-module') {
     return (
       <div className="space-y-6">
-        <ScreenHeader title={screen === 'add-module' ? 'Add Module' : 'Edit Module'} onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Save Module</Button>} />
+        <ScreenHeader title="Add Module" onBack={() => setScreen('')} />
         <Card><CardContent className="p-6 space-y-4">
-          <div><Label>Module Name</Label><Input placeholder="Enter module name" /></div>
-          <div><Label>Description</Label><Textarea placeholder="Module description..." rows={3} /></div>
-          <div><Label>Order</Label><Input type="number" placeholder="1" /></div>
+          <div><Label>Module Name</Label><Input placeholder="e.g., Advanced Python Concepts" value={newModuleName} onChange={e => setNewModuleName(e.target.value)} /></div>
+          <div><Label>Description</Label><Textarea placeholder="Brief description of this module..." rows={3} /></div>
+          <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toast({ title: 'Module Added', description: `"${newModuleName}" has been added` }); setNewModuleName(''); setScreen('') }}>Add Module</Button>
         </CardContent></Card>
       </div>
     )
   }
 
-  if (screen === 'add-lesson' || screen === 'edit-lesson') {
+  if (screen === 'add-lesson') {
     return (
       <div className="space-y-6">
-        <ScreenHeader title={screen === 'add-lesson' ? 'Add Lesson' : 'Edit Lesson'} onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Save Lesson</Button>} />
+        <ScreenHeader title="Add Lesson" onBack={() => setScreen('')} />
         <Card><CardContent className="p-6 space-y-4">
-          <div><Label>Lesson Title</Label><Input placeholder="Enter lesson title" /></div>
-          <div>
-            <Label>Lesson Type</Label>
-            <Select defaultValue="video"><SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="video">Video</SelectItem><SelectItem value="pdf">PDF Document</SelectItem>
-                <SelectItem value="audio">Audio</SelectItem><SelectItem value="assignment">Assignment</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>Content Upload</Label>
-            <div className="border-2 border-dashed border-emerald-200 rounded-lg p-6 text-center hover:border-emerald-400 transition-colors cursor-pointer">
-              <Upload className="h-6 w-6 mx-auto text-emerald-500 mb-2" />
-              <p className="text-sm">Upload content file</p>
+          <div><Label>Lesson Title</Label><Input placeholder="e.g., Introduction to Decorators" value={newLessonTitle} onChange={e => setNewLessonTitle(e.target.value)} /></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div><Label>Content Type</Label>
+              <Select><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                <SelectContent><SelectItem value="video">Video</SelectItem><SelectItem value="pdf">PDF Document</SelectItem><SelectItem value="audio">Audio</SelectItem><SelectItem value="quiz">Quiz</SelectItem></SelectContent>
+              </Select>
             </div>
+            <div><Label>Duration (minutes)</Label><Input type="number" placeholder="30" /></div>
           </div>
-          <div><Label>Duration (minutes)</Label><Input type="number" placeholder="15" /></div>
-          <div className="flex items-center gap-2"><Switch /><Label>Free preview lesson</Label></div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2"><Switch /><Label className="text-sm">Free Preview</Label></div>
+            <div className="flex items-center gap-2"><Switch defaultChecked /><Label className="text-sm">Published</Label></div>
+          </div>
+          <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toast({ title: 'Lesson Added', description: `"${newLessonTitle}" has been added` }); setNewLessonTitle(''); setScreen('') }}>Add Lesson</Button>
         </CardContent></Card>
       </div>
     )
   }
 
-  if (screen === 'reorder') {
-    const moveModule = (idx: number, dir: 'up' | 'down') => {
-      const newModules = [...modules]
-      const target = dir === 'up' ? idx - 1 : idx + 1
-      if (target < 0 || target >= newModules.length) return
-      ;[newModules[idx], newModules[target]] = [newModules[target], newModules[idx]]
-      setModules(newModules)
-    }
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Reorder Curriculum" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Save Order</Button>} />
-        <div className="space-y-3">
-          {modules.map((mod, idx) => (
-            <Card key={mod.id}>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3 mb-3">
-                  <GripVertical className="h-5 w-5 text-gray-400" />
-                  <span className="font-medium flex-1">{mod.name}</span>
-                  <div className="flex gap-1">
-                    <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => moveModule(idx, 'up')} disabled={idx === 0}><ArrowUp className="h-3 w-3" /></Button>
-                    <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => moveModule(idx, 'down')} disabled={idx === modules.length - 1}><ArrowDown className="h-3 w-3" /></Button>
-                  </div>
-                </div>
-                <div className="ml-8 space-y-2">
-                  {mod.lessons.map(les => (
-                    <div key={les.id} className="flex items-center gap-2 p-2 rounded bg-gray-50 text-sm">
-                      <GripVertical className="h-4 w-4 text-gray-400" />
-                      <span className="flex-1">{les.title}</span>
-                      <Badge variant="outline" className="text-xs">{les.type}</Badge>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  // Default: curriculum overview
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold">Curriculum</h2>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setScreen('reorder')}><ArrowUp className="h-4 w-4 mr-1" />Reorder</Button>
-          <Button className="bg-emerald-600 hover:bg-emerald-700" size="sm" onClick={() => setScreen('add-module')}><Plus className="h-4 w-4 mr-1" />Add Module</Button>
-        </div>
       </div>
-      {modules.map(mod => (
-        <Card key={mod.id}>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-base">Module {mod.order}: {mod.name}</CardTitle>
-                <CardDescription className="text-xs">{mod.description} • {mod.lessons.length} lessons</CardDescription>
-              </div>
-              <div className="flex gap-1">
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setScreen('edit-module')}><Edit className="h-3 w-3" /></Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setScreen('add-lesson')}><Plus className="h-3 w-3" /></Button>
-              </div>
+
+      <div className="max-w-sm">
+        <Label>Select Course</Label>
+        <Select value={selectedCourse} onValueChange={setSelectedCourse}>
+          <SelectTrigger><SelectValue placeholder="Choose a course" /></SelectTrigger>
+          <SelectContent>
+            {mockCourses.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {!selectedCourse ? (
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <div className="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mb-4"><Layers className="h-8 w-8 text-emerald-600" /></div>
+          <h3 className="text-lg font-semibold">Select a Course</h3>
+          <p className="text-sm text-muted-foreground mt-1">Choose a course to view and edit its curriculum</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex gap-2">
+            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('add-module')}><Plus className="h-4 w-4 mr-1" />Add Module</Button>
+            <Button variant="outline" size="sm"><GripVertical className="h-4 w-4 mr-1" />Reorder</Button>
+          </div>
+
+          {modules.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <p className="text-sm text-muted-foreground">No modules yet. Add your first module!</p>
             </div>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-8">#</TableHead>
-                  <TableHead>Lesson</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Duration</TableHead>
-                  <TableHead>Access</TableHead>
-                  <TableHead className="w-20">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {mod.lessons.map(les => (
-                  <TableRow key={les.id}>
-                    <TableCell className="text-xs text-muted-foreground">{les.order}</TableCell>
-                    <TableCell className="font-medium text-sm">{les.title}</TableCell>
-                    <TableCell><Badge variant="outline" className="text-xs">{les.type}</Badge></TableCell>
-                    <TableCell className="text-sm">{les.duration} min</TableCell>
-                    <TableCell>{les.isFree ? <Badge className="bg-emerald-600 text-xs">Free</Badge> : <Badge variant="secondary" className="text-xs"><Lock className="h-3 w-3 mr-1" />Locked</Badge>}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setScreen('edit-lesson')}><Edit className="h-3 w-3" /></Button>
-                        <Button variant="ghost" size="icon" className="h-6 w-6"><Trash2 className="h-3 w-3" /></Button>
+          ) : (
+            modules.map(mod => (
+              <Card key={mod.id}>
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
+                      <p className="font-medium">{mod.name}</p>
+                      <Badge variant="secondary" className="text-xs">{mod.lessons.length} lessons</Badge>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="icon" className="h-7 w-7"><Edit className="h-3 w-3" /></Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7"><Trash2 className="h-3 w-3" /></Button>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground mb-3">{mod.description}</p>
+                  <div className="space-y-2 ml-6">
+                    {mod.lessons.map(les => (
+                      <div key={les.id} className="flex items-center gap-2 p-2 rounded bg-gray-50 text-sm">
+                        {les.type === 'video' ? <Play className="h-3 w-3 text-emerald-600" /> : les.type === 'pdf' ? <File className="h-3 w-3 text-teal-600" /> : les.type === 'quiz' ? <ClipboardList className="h-3 w-3 text-purple-600" /> : <Headphones className="h-3 w-3 text-amber-600" />}
+                        <span className="flex-1">{les.title}</span>
+                        <span className="text-xs text-muted-foreground">{les.duration}m</span>
+                        <Badge variant="outline" className="text-xs">{les.isFree ? 'Free' : 'Locked'}</Badge>
+                        <Badge variant="outline" className="text-xs">{les.isPublished ? 'Live' : 'Draft'}</Badge>
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      ))}
+                    ))}
+                    <Button variant="ghost" size="sm" className="text-xs text-emerald-600" onClick={() => { setAddLessonModuleId(mod.id); setScreen('add-lesson') }}>
+                      <Plus className="h-3 w-3 mr-1" />Add Lesson
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -1308,216 +849,98 @@ function CurriculumTab({ screen, setScreen }: { screen: string; setScreen: (s: s
 // ═════════════════════════════════════════════════════════════════════════════
 
 function LiveClassesTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
-  const [micOn, setMicOn] = useState(true)
-  const [camOn, setCamOn] = useState(true)
-  const [screenSharing, setScreenSharing] = useState(false)
+  const { toast } = useToast()
 
-  const goBack = () => setScreen('')
-
-  if (screen === 'schedule') {
+  if (screen === 'create-class') {
     return (
       <div className="space-y-6">
-        <ScreenHeader title="Schedule Live Class" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Schedule Class</Button>} />
+        <ScreenHeader title="Schedule Live Class" onBack={() => setScreen('')}
+          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toast({ title: 'Class Scheduled', description: 'Live class has been scheduled' }); setScreen('') }}>Schedule Class</Button>} />
         <Card><CardContent className="p-6 space-y-4">
+          <div><Label>Class Title</Label><Input placeholder="e.g., Python Doubt Clearing Session" /></div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><Label>Course</Label>
               <Select><SelectTrigger><SelectValue placeholder="Select course" /></SelectTrigger>
-                <SelectContent>{mockCourses.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
+                <SelectContent>{mockCourses.filter(c => c.isPublished).map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div><Label>Module</Label>
-              <Select><SelectTrigger><SelectValue placeholder="Select module" /></SelectTrigger>
-                <SelectContent>{mockModules.map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
+            <div><Label>Duration (minutes)</Label><Input type="number" placeholder="60" /></div>
             <div><Label>Date</Label><Input type="date" /></div>
             <div><Label>Time</Label><Input type="time" /></div>
-            <div><Label>Duration (minutes)</Label><Input type="number" placeholder="60" /></div>
           </div>
+          <div><Label>Description</Label><Textarea placeholder="What will be covered in this session..." rows={3} /></div>
         </CardContent></Card>
       </div>
     )
   }
 
-  if (screen === 'lobby') {
+  if (screen === 'attendance') {
+    const attendees = mockStudents.slice(0, 8).map(s => ({ ...s, attended: Math.random() > 0.3 }))
     return (
       <div className="space-y-6">
-        <ScreenHeader title="Pre-Class Lobby" description="Live Tajweed Session" onBack={goBack} />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card><CardContent className="p-6">
-            <h3 className="font-medium mb-4">Camera & Mic Check</h3>
-            <div className="aspect-video bg-gray-900 rounded-lg flex items-center justify-center mb-4">
-              <div className="text-center text-white">
-                <Video className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                <p className="text-sm opacity-50">Camera Preview</p>
-              </div>
-            </div>
-            <div className="flex items-center justify-center gap-4">
-              <Button variant={micOn ? 'default' : 'destructive'} size="icon" className="h-12 w-12 rounded-full" onClick={() => setMicOn(!micOn)}>
-                {micOn ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
-              </Button>
-              <Button variant={camOn ? 'default' : 'destructive'} size="icon" className="h-12 w-12 rounded-full" onClick={() => setCamOn(!camOn)}>
-                {camOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
-              </Button>
-            </div>
-          </CardContent></Card>
-          <Card><CardContent className="p-6">
-            <h3 className="font-medium mb-4">Class Info</h3>
-            <div className="space-y-3">
-              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Course</span><span>Quran Tajweed Masterclass</span></div>
-              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Time</span><span>10:00 AM - 11:00 AM</span></div>
-              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Students Joined</span><span className="font-medium">18 / 30</span></div>
-            </div>
-            <Separator className="my-4" />
-            <div className="space-y-2">
-              <p className="text-sm font-medium">Students Waiting</p>
-              {['Ahmed K.', 'Fatima A.', 'Omar H.', '+15 more'].map((s, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm"><div className="h-2 w-2 rounded-full bg-emerald-500" />{s}</div>
-              ))}
-            </div>
-            <Button className="w-full mt-4 bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('session')}>
-              <Video className="h-4 w-4 mr-2" />Start Class
-            </Button>
-          </CardContent></Card>
-        </div>
-      </div>
-    )
-  }
-
-  if (screen === 'session') {
-    return (
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="h-3 w-3 rounded-full bg-red-500 animate-pulse" />
-            <span className="text-sm font-medium text-red-600">LIVE</span>
-            <span className="text-sm text-muted-foreground">• 00:34:12</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary">18 students</Badge>
-            <Button variant="destructive" size="sm" onClick={() => setScreen('summary')}><Square className="h-4 w-4 mr-1" />End Class</Button>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-          <div className="lg:col-span-3">
-            <div className="aspect-video bg-gray-900 rounded-lg flex items-center justify-center">
-              <div className="text-center text-white">
-                <Video className="h-16 w-16 mx-auto mb-3 opacity-50" />
-                <p className="text-sm opacity-50">Live class video area</p>
-              </div>
-            </div>
-            <div className="flex items-center justify-center gap-3 mt-4">
-              <Button variant={micOn ? 'default' : 'destructive'} size="icon" className="h-10 w-10 rounded-full" onClick={() => setMicOn(!micOn)}>
-                {micOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
-              </Button>
-              <Button variant={camOn ? 'default' : 'destructive'} size="icon" className="h-10 w-10 rounded-full" onClick={() => setCamOn(!camOn)}>
-                {camOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
-              </Button>
-              <Button variant={screenSharing ? 'default' : 'outline'} size="icon" className="h-10 w-10 rounded-full" onClick={() => setScreenSharing(!screenSharing)}>
-                <Monitor className="h-4 w-4" />
-              </Button>
-              <Button variant="outline" size="icon" className="h-10 w-10 rounded-full"><PenTool className="h-4 w-4" /></Button>
-            </div>
-          </div>
-          <Card className="h-fit">
-            <CardHeader className="pb-2"><CardTitle className="text-sm">Chat & Attendance</CardTitle></CardHeader>
-            <CardContent>
-              <Tabs defaultValue="chat">
-                <TabsList className="w-full"><TabsTrigger value="chat" className="flex-1">Chat</TabsTrigger><TabsTrigger value="attendance" className="flex-1">Attendance</TabsTrigger></TabsList>
-                <TabsContent value="chat">
-                  <div className="h-48 overflow-y-auto space-y-2 mb-3">
-                    {['Ahmed: Great explanation!', 'Fatima: Can you repeat that?', 'Omar: JazakAllah khair'].map((msg, i) => (
-                      <p key={i} className="text-xs bg-gray-50 p-2 rounded">{msg}</p>
-                    ))}
-                  </div>
-                  <div className="flex gap-2"><Input placeholder="Message..." className="h-8 text-xs" /><Button size="icon" className="h-8 w-8 bg-emerald-600 hover:bg-emerald-700"><Send className="h-3 w-3" /></Button></div>
-                </TabsContent>
-                <TabsContent value="attendance">
-                  <div className="space-y-2 max-h-56 overflow-y-auto">
-                    {mockStudents.slice(0, 4).map(s => (
-                      <div key={s.id} className="flex items-center gap-2 text-sm">
-                        <CheckCircle className="h-3 w-3 text-emerald-600" />{s.name}
+        <ScreenHeader title="Attendance" description="UPSC Answer Writing Practice" onBack={() => setScreen('')} />
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {attendees.map(s => (
+                  <TableRow key={s.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Avatar className="h-7 w-7"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs">{s.name.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar>
+                        <span className="text-sm">{s.name}</span>
                       </div>
-                    ))}
-                  </div>
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-          </Card>
-        </div>
+                    </TableCell>
+                    <TableCell><Badge className={s.attended ? 'bg-emerald-600' : 'bg-red-500'}>{s.attended ? 'Present' : 'Absent'}</Badge></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
     )
   }
 
-  if (screen === 'summary') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Class Summary" onBack={goBack} />
-        <Card><CardContent className="p-6">
-          <div className="text-center mb-6">
-            <div className="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3">
-              <CheckCircle className="h-8 w-8 text-emerald-600" />
-            </div>
-            <h3 className="text-lg font-bold">Class Ended Successfully</h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="text-center p-4 rounded-lg bg-gray-50">
-              <p className="text-2xl font-bold">90 min</p>
-              <p className="text-xs text-muted-foreground">Duration</p>
-            </div>
-            <div className="text-center p-4 rounded-lg bg-gray-50">
-              <p className="text-2xl font-bold">16</p>
-              <p className="text-xs text-muted-foreground">Attendance</p>
-            </div>
-            <div className="text-center p-4 rounded-lg bg-gray-50">
-              <p className="text-2xl font-bold text-emerald-600">89%</p>
-              <p className="text-xs text-muted-foreground">Attendance Rate</p>
-            </div>
-          </div>
-          <Separator className="my-4" />
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Recording Available</p>
-              <p className="text-xs text-muted-foreground">Class recording is being processed</p>
-            </div>
-            <Button variant="outline" size="sm"><Download className="h-4 w-4 mr-1" />Download</Button>
-          </div>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  // Default: live classes list
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold">Live Classes</h2>
-        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('schedule')}>
-          <Plus className="h-4 w-4 mr-2" />Schedule Class
-        </Button>
+        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('create-class')}><Plus className="h-4 w-4 mr-2" />Schedule Class</Button>
       </div>
-      <div className="space-y-4">
+
+      <div className="grid gap-4">
         {mockLiveClasses.map(lc => (
-          <Card key={lc.id} className={lc.status === 'live' ? 'border-red-200' : ''}>
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className={`h-12 w-12 rounded-lg flex items-center justify-center ${lc.status === 'live' ? 'bg-red-50' : lc.status === 'scheduled' ? 'bg-emerald-50' : 'bg-gray-100'}`}>
-                {lc.status === 'live' ? <Video className="h-6 w-6 text-red-600" /> : lc.status === 'scheduled' ? <Clock className="h-6 w-6 text-emerald-600" /> : <CheckCircle className="h-6 w-6 text-gray-400" />}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-medium text-sm">{lc.title}</p>
-                  {lc.status === 'live' && <Badge className="bg-red-500 text-xs animate-pulse">LIVE</Badge>}
-                  {lc.status === 'scheduled' && <Badge className="bg-emerald-600 text-xs">Scheduled</Badge>}
-                  {lc.status === 'ended' && <Badge variant="secondary" className="text-xs">Ended</Badge>}
+          <Card key={lc.id} className={lc.status === 'live' ? 'border-red-200 bg-red-50/20' : ''}>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${lc.status === 'live' ? 'bg-red-100' : 'bg-emerald-50'}`}>
+                    {lc.status === 'live' ? <Video className="h-5 w-5 text-red-600" /> : <Monitor className="h-5 w-5 text-emerald-600" />}
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm">{lc.title}</p>
+                    <p className="text-xs text-muted-foreground">{lc.courseName}</p>
+                    <div className="flex items-center gap-3 mt-1">
+                      <span className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(lc.startTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                      <span className="text-xs text-muted-foreground flex items-center gap-1"><Clock className="h-3 w-3" />{new Date(lc.startTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
+                      <span className="text-xs text-muted-foreground flex items-center gap-1"><Users className="h-3 w-3" />{lc.studentCount} enrolled</span>
+                    </div>
+                  </div>
                 </div>
-                <p className="text-xs text-muted-foreground">{lc.courseName}</p>
-                <p className="text-xs text-muted-foreground">{new Date(lc.startTime).toLocaleString()} • {lc.studentCount} students</p>
-              </div>
-              <div className="flex gap-2">
-                {lc.status === 'live' && <Button size="sm" className="bg-red-500 hover:bg-red-600" onClick={() => setScreen('lobby')}>Join</Button>}
-                {lc.status === 'scheduled' && <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('lobby')}>Start</Button>}
-                {lc.status === 'ended' && lc.recordingUrl && <Button variant="outline" size="sm"><Play className="h-4 w-4 mr-1" />Recording</Button>}
+                <div className="flex items-center gap-2">
+                  {lc.status === 'live' && <Badge className="bg-red-500 animate-pulse">🔴 LIVE</Badge>}
+                  {lc.status === 'scheduled' && <Badge variant="secondary">Scheduled</Badge>}
+                  {lc.status === 'live' ? (
+                    <Button size="sm" className="bg-red-500 hover:bg-red-600"><Video className="h-4 w-4 mr-1" />Start</Button>
+                  ) : (
+                    <>
+                      <Button variant="outline" size="sm" onClick={() => setScreen('attendance')}><Users className="h-4 w-4 mr-1" />Attendance</Button>
+                      <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700"><Play className="h-4 w-4 mr-1" />Start</Button>
+                    </>
+                  )}
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -1532,19 +955,22 @@ function LiveClassesTab({ screen, setScreen }: { screen: string; setScreen: (s: 
 // ═════════════════════════════════════════════════════════════════════════════
 
 function AssessmentsTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
-  const goBack = () => setScreen('')
+  const { toast } = useToast()
+  const [questions, setQuestions] = useState<{ text: string; type: string; marks: number }[]>([{ text: '', type: 'mcq', marks: 2 }])
 
   if (screen === 'create') {
+    const addQuestion = () => setQuestions([...questions, { text: '', type: 'mcq', marks: 2 }])
+    const removeQuestion = (i: number) => setQuestions(questions.filter((_, idx) => idx !== i))
     return (
       <div className="space-y-6">
-        <ScreenHeader title="Create Assessment" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('add-question')}>Create & Add Questions</Button>} />
+        <ScreenHeader title="Create Assessment" onBack={() => setScreen('')}
+          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toast({ title: 'Assessment Created', description: 'Your assessment is now active' }); setScreen('') }}>Create Assessment</Button>} />
         <Card><CardContent className="p-6 space-y-4">
-          <div><Label>Assessment Title</Label><Input placeholder="Enter assessment title" /></div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div><Label>Assessment Title</Label><Input placeholder="e.g., Chapter 5 Quiz" /></div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div><Label>Type</Label>
               <Select><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                <SelectContent><SelectItem value="mcq">MCQ</SelectItem><SelectItem value="subjective">Subjective</SelectItem><SelectItem value="assignment">Assignment</SelectItem></SelectContent>
+                <SelectContent><SelectItem value="quiz">Quiz</SelectItem><SelectItem value="test">Test</SelectItem><SelectItem value="exam">Exam</SelectItem></SelectContent>
               </Select>
             </div>
             <div><Label>Course</Label>
@@ -1553,58 +979,76 @@ function AssessmentsTab({ screen, setScreen }: { screen: string; setScreen: (s: 
               </Select>
             </div>
             <div><Label>Time Limit (minutes)</Label><Input type="number" placeholder="30" /></div>
-            <div><Label>Passing Marks (%)</Label><Input type="number" placeholder="70" /></div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div><Label>Passing Marks (%)</Label><Input type="number" placeholder="60" /></div>
           </div>
         </CardContent></Card>
-      </div>
-    )
-  }
 
-  if (screen === 'add-question') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Add Question" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Save Question</Button>} />
-        <Card><CardContent className="p-6 space-y-4">
-          <div>
-            <Label>Question Type</Label>
-            <Select defaultValue="mcq"><SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="mcq">MCQ</SelectItem><SelectItem value="subjective">Subjective</SelectItem></SelectContent>
-            </Select>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold">Questions</h3>
+            <Button variant="outline" size="sm" onClick={addQuestion}><Plus className="h-4 w-4 mr-1" />Add Question</Button>
           </div>
-          <div><Label>Question</Label><Textarea placeholder="Enter your question..." rows={3} /></div>
-          <FormSection title="Options (for MCQ)">
-            {['Option A', 'Option B', 'Option C', 'Option D'].map((opt, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <Checkbox />
-                <Input placeholder={opt} className="flex-1" />
+          {questions.map((q, i) => (
+            <Card key={i}><CardContent className="p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Question {i + 1}</span>
+                {questions.length > 1 && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => removeQuestion(i)}><Trash2 className="h-3 w-3" /></Button>}
               </div>
-            ))}
-          </FormSection>
-          <div><Label>Marks</Label><Input type="number" placeholder="1" /></div>
-        </CardContent></Card>
+              <div><Label>Question Text</Label><Textarea placeholder="Enter your question..." rows={2} /></div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div><Label>Type</Label>
+                  <Select value={q.type} onValueChange={v => { const nq = [...questions]; nq[i] = { ...nq[i], type: v }; setQuestions(nq) }}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="mcq">Multiple Choice</SelectItem><SelectItem value="true-false">True/False</SelectItem><SelectItem value="descriptive">Descriptive</SelectItem></SelectContent>
+                  </Select>
+                </div>
+                <div><Label>Marks</Label><Input type="number" value={q.marks} onChange={e => { const nq = [...questions]; nq[i] = { ...nq[i], marks: parseInt(e.target.value) || 0 }; setQuestions(nq) }} /></div>
+              </div>
+              {q.type === 'mcq' && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {['Option A', 'Option B', 'Option C', 'Option D'].map((opt, oi) => (
+                    <Input key={oi} placeholder={opt} />
+                  ))}
+                </div>
+              )}
+            </CardContent></Card>
+          ))}
+        </div>
       </div>
     )
   }
 
   if (screen === 'submissions') {
+    const submissions = [
+      { id: 'sub1', student: 'Aarav Sharma', score: 85, submittedAt: 'Mar 10, 2025', status: 'graded' },
+      { id: 'sub2', student: 'Priya Patel', score: 92, submittedAt: 'Mar 10, 2025', status: 'graded' },
+      { id: 'sub3', student: 'Rohan Kumar', score: null, submittedAt: 'Mar 9, 2025', status: 'pending' },
+      { id: 'sub4', student: 'Ananya Singh', score: null, submittedAt: 'Mar 9, 2025', status: 'pending' },
+      { id: 'sub5', student: 'Vikram Reddy', score: 68, submittedAt: 'Mar 8, 2025', status: 'graded' },
+    ]
     return (
       <div className="space-y-6">
-        <ScreenHeader title="Student Submissions" onBack={goBack} />
-        <Table>
-          <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Submitted</TableHead><TableHead>Score</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
-          <TableBody>
-            {mockStudents.map(s => (
-              <TableRow key={s.id}>
-                <TableCell className="font-medium text-sm">{s.name}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">Mar 10, 2025</TableCell>
-                <TableCell className="text-sm">--</TableCell>
-                <TableCell><Badge variant="secondary" className="text-xs">Pending</Badge></TableCell>
-                <TableCell><Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setScreen('grade')}>Grade</Button></TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <ScreenHeader title="Submissions" description="Python OOP Assessment" onBack={() => setScreen('')} />
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Submitted</TableHead><TableHead>Score</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {submissions.map(s => (
+                  <TableRow key={s.id}>
+                    <TableCell className="text-sm font-medium">{s.student}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{s.submittedAt}</TableCell>
+                    <TableCell className="text-sm">{s.score ?? '--'}</TableCell>
+                    <TableCell><Badge className={s.status === 'graded' ? 'bg-emerald-600' : 'bg-yellow-500'}>{s.status === 'graded' ? 'Graded' : 'Pending'}</Badge></TableCell>
+                    <TableCell><Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setScreen('grade')}>{s.status === 'graded' ? 'View' : 'Grade'}</Button></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
     )
   }
@@ -1613,105 +1057,99 @@ function AssessmentsTab({ screen, setScreen }: { screen: string; setScreen: (s: 
     return (
       <div className="space-y-6">
         <ScreenHeader title="Grade Submission" onBack={() => setScreen('submissions')}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('submissions')}>Submit Grade</Button>} />
+          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toast({ title: 'Grade Submitted', description: 'Score has been saved' }); setScreen('submissions') }}>Submit Grade</Button>} />
         <Card><CardContent className="p-6 space-y-4">
           <div className="flex items-center gap-3 mb-4">
-            <Avatar><AvatarFallback className="bg-emerald-100 text-emerald-700">AK</AvatarFallback></Avatar>
-            <div><p className="font-medium">Ahmed Khan</p><p className="text-xs text-muted-foreground">Submitted: Mar 10, 2025 at 2:30 PM</p></div>
+            <Avatar><AvatarFallback className="bg-emerald-100 text-emerald-700">RK</AvatarFallback></Avatar>
+            <div><p className="font-medium">Rohan Kumar</p><p className="text-xs text-muted-foreground">Submitted: Mar 9, 2025 at 3:45 PM</p></div>
           </div>
           <Separator />
           <div>
-            <p className="text-sm font-medium mb-2">Question 1: Explain the rules of Tajweed for Noon Sakinah</p>
-            <div className="bg-gray-50 p-4 rounded-lg text-sm">The rules of Tajweed for Noon Sakinah include Izhar, Idgham, Iqlab, and Ikhfa. Each rule applies based on the letter that follows the Noon Sakinah...</div>
+            <p className="text-sm font-medium mb-2">Q1: What is inheritance in OOP?</p>
+            <div className="bg-gray-50 p-4 rounded-lg text-sm">Inheritance is a mechanism where a new class derives properties and methods from an existing class, enabling code reuse and establishing a parent-child relationship.</div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><Label>Marks Awarded</Label><Input type="number" placeholder="0" /></div>
-            <div><Label>Total Marks</Label><Input type="number" value="10" disabled /></div>
+            <div><Label>Out of</Label><Input type="number" defaultValue="2" disabled /></div>
           </div>
-          <div><Label>Feedback</Label><Textarea placeholder="Provide feedback to the student..." rows={3} /></div>
+          <div><Label>Feedback</Label><Textarea placeholder="Write feedback for the student..." rows={3} /></div>
+          <Separator />
+          <div>
+            <p className="text-sm font-medium mb-2">Q2: Write a Python class for a BankAccount with deposit and withdraw methods.</p>
+            <div className="bg-gray-50 p-4 rounded-lg text-sm font-mono whitespace-pre">{"class BankAccount:\n  def __init__(self, balance=0):\n    self.balance = balance\n  def deposit(self, amount):\n    self.balance += amount\n  def withdraw(self, amount):\n    if amount <= self.balance:\n      self.balance -= amount"}</div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div><Label>Marks Awarded</Label><Input type="number" placeholder="0" /></div>
+            <div><Label>Out of</Label><Input type="number" defaultValue="10" disabled /></div>
+          </div>
+          <div><Label>Feedback</Label><Textarea placeholder="Write feedback for the student..." rows={3} /></div>
         </CardContent></Card>
       </div>
     )
   }
 
-  if (screen === 'analytics') {
-    const analyticsData = [
-      { name: 'Tajweed Quiz', avg: 82, pass: 78 },
-      { name: 'Grammar Test', avg: 74, pass: 68 },
-      { name: 'Final Project', avg: 68, pass: 55 },
-    ]
+  if (screen === 'question-bank') {
+    const allQuestions = mockAssessments.flatMap(a => a.questions)
     return (
       <div className="space-y-6">
-        <ScreenHeader title="Assessment Analytics" onBack={goBack} />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <StatCard title="Average Score" value="74.7%" icon={Target} change="+3.2%" changeType="up" />
-          <StatCard title="Pass Rate" value="67%" icon={CheckCircle} />
-          <StatCard title="Total Submissions" value="111" icon={ClipboardList} />
-        </div>
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-base">Assessment Performance</CardTitle></CardHeader>
-          <CardContent>
-            <div className="space-y-5">
-              {analyticsData.map((d) => (
-                <div key={d.name} className="space-y-2">
-                  <p className="text-sm font-medium">{d.name}</p>
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground w-16">Avg Score</span>
-                      <div className="flex-1 bg-gray-100 rounded-full h-3 overflow-hidden">
-                        <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: `${d.avg}%` }} />
-                      </div>
-                      <span className="text-xs font-semibold w-10 text-right">{d.avg}%</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground w-16">Pass Rate</span>
-                      <div className="flex-1 bg-gray-100 rounded-full h-3 overflow-hidden">
-                        <div className="bg-teal-500 h-full rounded-full transition-all" style={{ width: `${d.pass}%` }} />
-                      </div>
-                      <span className="text-xs font-semibold w-10 text-right">{d.pass}%</span>
-                    </div>
+        <ScreenHeader title="Question Bank" onBack={() => setScreen('')} />
+        <div className="space-y-3">
+          {allQuestions.map((q, i) => (
+            <Card key={q.id}><CardContent className="p-4">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <p className="text-sm font-medium">Q{i + 1}: {q.text}</p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="outline" className="text-xs">{q.type === 'mcq' ? 'MCQ' : q.type === 'descriptive' ? 'Descriptive' : q.type}</Badge>
+                    <Badge variant="secondary" className="text-xs">{q.marks} marks</Badge>
                   </div>
+                  {q.options && (
+                    <div className="mt-2 grid grid-cols-2 gap-1">
+                      {q.options.map((opt, oi) => (
+                        <div key={oi} className={`text-xs p-1.5 rounded ${opt === q.correctAnswer ? 'bg-emerald-50 text-emerald-700 font-medium' : 'bg-gray-50'}`}>{String.fromCharCode(65 + oi)}. {opt}</div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+              </div>
+            </CardContent></Card>
+          ))}
+        </div>
       </div>
     )
   }
 
-  // Default: assessment list
+  // Default: assessments list
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold">Assessments</h2>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setScreen('analytics')}><BarChart3 className="h-4 w-4 mr-1" />Analytics</Button>
-          <Button className="bg-emerald-600 hover:bg-emerald-700" size="sm" onClick={() => setScreen('create')}><Plus className="h-4 w-4 mr-1" />Create Assessment</Button>
-        </div>
+        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('create')}><Plus className="h-4 w-4 mr-2" />Create Assessment</Button>
       </div>
-      <div className="space-y-4">
+      <div className="grid gap-4">
         {mockAssessments.map(a => (
-          <Card key={a.id}>
+          <Card key={a.id} className="hover:shadow-md transition-shadow">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-emerald-50 flex items-center justify-center">
-                    <FileText className="h-5 w-5 text-emerald-600" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm">{a.title}</p>
-                    <p className="text-xs text-muted-foreground">{a.courseName} • {a.type} • {a.totalQuestions} questions</p>
+                <div>
+                  <p className="font-medium">{a.title}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{a.courseName}</p>
+                  <div className="flex items-center gap-3 mt-2">
+                    <Badge variant="outline" className="text-xs">{a.type.toUpperCase()}</Badge>
+                    <span className="text-xs text-muted-foreground">{a.totalQuestions} questions</span>
+                    <span className="text-xs text-muted-foreground">{a.timeLimit} min</span>
+                    <span className="text-xs text-muted-foreground">Pass: {a.passingMarks}%</span>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="text-right hidden sm:block">
-                    <p className="text-xs text-muted-foreground">Avg Score: {a.averageScore}%</p>
-                    <p className="text-xs text-muted-foreground">Submissions: {a.totalSubmissions}</p>
-                  </div>
-                  <Badge className={a.status === 'active' ? 'bg-emerald-600' : 'bg-yellow-500'}>{a.status}</Badge>
-                  <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setScreen('submissions')}>View</Button>
+                <div className="text-right">
+                  <Badge className={a.status === 'active' ? 'bg-emerald-600' : 'bg-yellow-500'}>{a.status === 'active' ? 'Active' : 'Grading'}</Badge>
+                  <p className="text-xs text-muted-foreground mt-2">{a.totalSubmissions} submissions</p>
+                  <p className="text-xs text-muted-foreground">Avg: {a.averageScore}%</p>
                 </div>
+              </div>
+              <div className="flex gap-2 mt-3">
+                <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setScreen('submissions')}><ClipboardList className="h-3 w-3 mr-1" />Submissions</Button>
+                <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setScreen('question-bank')}><FileText className="h-3 w-3 mr-1" />Questions</Button>
               </div>
             </CardContent>
           </Card>
@@ -1726,182 +1164,122 @@ function AssessmentsTab({ screen, setScreen }: { screen: string; setScreen: (s: 
 // ═════════════════════════════════════════════════════════════════════════════
 
 function StudentsTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
-  const goBack = () => setScreen('')
+  const { toast } = useToast()
+  const [searchQuery, setSearchQuery] = useState('')
+  const [messageText, setMessageText] = useState('')
+
+  const filtered = mockStudents.filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.email.toLowerCase().includes(searchQuery.toLowerCase()))
 
   if (screen === 'detail') {
-    const student = mockStudents[0]
+    const studentId = useAppStore.getState().screenParams?.studentId
+    const student = mockStudents.find(s => s.id === studentId) || mockStudents[0]
     return (
       <div className="space-y-6">
-        <ScreenHeader title={student.name} onBack={goBack} />
+        <ScreenHeader title={student.name} description={student.email} onBack={() => setScreen('')} />
         <Card><CardContent className="p-6">
-          <div className="flex items-center gap-4 mb-6">
-            <Avatar className="h-16 w-16"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-xl">AK</AvatarFallback></Avatar>
-            <div>
-              <h3 className="font-bold text-lg">{student.name}</h3>
+          <div className="flex items-center gap-4">
+            <Avatar className="h-16 w-16"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-xl">{student.name.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar>
+            <div className="flex-1">
+              <h3 className="text-lg font-bold">{student.name}</h3>
               <p className="text-sm text-muted-foreground">{student.email}</p>
-              <div className="flex gap-2 mt-2">
-                <Badge variant="secondary">{student.enrolledCourses} Courses</Badge>
-                <Badge className="bg-emerald-600">Active</Badge>
+              <div className="flex items-center gap-3 mt-2">
+                <Badge variant="secondary">{student.enrolledCourses.length} courses</Badge>
+                <span className="text-xs text-muted-foreground">Last active: {new Date(student.lastActive).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-lg bg-gray-50 text-center">
-              <p className="text-2xl font-bold">{student.progress}%</p><p className="text-xs text-muted-foreground">Avg Progress</p>
-              <Progress value={student.progress} className="h-1.5 mt-2" />
-            </div>
-            <div className="p-4 rounded-lg bg-gray-50 text-center">
-              <p className="text-2xl font-bold">{student.attendance}%</p><p className="text-xs text-muted-foreground">Attendance</p>
-              <Progress value={student.attendance} className="h-1.5 mt-2" />
-            </div>
-            <div className="p-4 rounded-lg bg-gray-50 text-center">
-              <p className="text-2xl font-bold">3</p><p className="text-xs text-muted-foreground">Enrolled Courses</p>
-            </div>
-          </div>
         </CardContent></Card>
-        <div className="grid grid-cols-2 gap-3">
-          <Button variant="outline" onClick={() => setScreen('progress')}><TrendingUp className="h-4 w-4 mr-2" />View Progress</Button>
-          <Button variant="outline" onClick={() => setScreen('attendance')}><Calendar className="h-4 w-4 mr-2" />Attendance</Button>
-          <Button variant="outline" onClick={() => setScreen('performance')}><BarChart3 className="h-4 w-4 mr-2" />Performance</Button>
-        </div>
-      </div>
-    )
-  }
 
-  if (screen === 'progress') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Student Progress" description="Ahmed Khan - Quran Tajweed Masterclass" onBack={() => setScreen('detail')} />
-        <Card><CardContent className="p-6 space-y-4">
-          <div className="flex items-center justify-between"><span className="text-sm font-medium">Overall Progress</span><span className="text-sm font-bold text-emerald-600">78%</span></div>
-          <Progress value={78} className="h-2" />
-        </CardContent></Card>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Card><CardContent className="p-4 text-center"><p className="text-sm text-muted-foreground">Progress</p><p className="text-2xl font-bold text-emerald-600">{student.progress}%</p><Progress value={student.progress} className="h-2 mt-2" /></CardContent></Card>
+          <Card><CardContent className="p-4 text-center"><p className="text-sm text-muted-foreground">Attendance</p><p className="text-2xl font-bold text-teal-600">{student.attendance}%</p><Progress value={student.attendance} className="h-2 mt-2" /></CardContent></Card>
+          <Card><CardContent className="p-4 text-center"><p className="text-sm text-muted-foreground">Avg Grade</p><p className="text-2xl font-bold text-amber-600">{student.grades.length > 0 ? Math.round(student.grades.reduce((s, g) => s + g.grade, 0) / student.grades.length) : 0}%</p></CardContent></Card>
+        </div>
+
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-base">Module Progress</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
-            {mockModules.map(mod => {
-              const prog = Math.floor(Math.random() * 100)
-              return (
-                <div key={mod.id}>
-                  <div className="flex justify-between text-sm mb-1"><span>{mod.name}</span><span className="text-emerald-600">{prog}%</span></div>
-                  <Progress value={prog} className="h-1.5" />
-                </div>
-              )
-            })}
+          <CardHeader className="pb-2"><CardTitle className="text-base">Course Grades</CardTitle></CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader><TableRow><TableHead>Course</TableHead><TableHead>Grade</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {student.grades.map(g => {
+                  const course = mockCourses.find(c => c.id === g.courseId)
+                  return (
+                    <TableRow key={g.courseId}>
+                      <TableCell className="text-sm">{course?.title || g.courseId}</TableCell>
+                      <TableCell className="text-sm font-medium">{g.grade}%</TableCell>
+                      <TableCell><Badge className={g.grade >= 60 ? 'bg-emerald-600' : 'bg-red-500'}>{g.grade >= 60 ? 'Pass' : 'Needs Improvement'}</Badge></TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       </div>
     )
   }
 
-  if (screen === 'attendance') {
+  if (screen === 'message') {
+    const studentId = useAppStore.getState().screenParams?.studentId
+    const student = mockStudents.find(s => s.id === studentId) || mockStudents[0]
     return (
       <div className="space-y-6">
-        <ScreenHeader title="Attendance Records" onBack={() => setScreen('detail')}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">Mark Attendance</Button>} />
-        <Card><CardContent className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            <div><Label>Student</Label><Input value="Ahmed Khan" disabled /></div>
-            <div><Label>Date</Label><Input type="date" /></div>
-            <div>
-              <Label>Status</Label>
-              <Select defaultValue="present"><SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="present">Present</SelectItem><SelectItem value="absent">Absent</SelectItem><SelectItem value="late">Late</SelectItem><SelectItem value="excused">Excused</SelectItem></SelectContent>
-              </Select>
-            </div>
+        <ScreenHeader title={`Message ${student.name}`} onBack={() => setScreen('')} />
+        <Card><CardContent className="p-6 space-y-4">
+          <div className="flex items-center gap-3 mb-4">
+            <Avatar><AvatarFallback className="bg-emerald-100 text-emerald-700">{student.name.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar>
+            <div><p className="font-medium">{student.name}</p><p className="text-xs text-muted-foreground">{student.email}</p></div>
           </div>
+          <Separator />
+          <div><Label>Message</Label><Textarea placeholder="Type your message..." rows={5} value={messageText} onChange={e => setMessageText(e.target.value)} /></div>
+          <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toast({ title: 'Message Sent', description: `Message sent to ${student.name}` }); setMessageText(''); setScreen('') }}><Send className="h-4 w-4 mr-2" />Send Message</Button>
+        </CardContent></Card>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold">Students</h2>
+        <span className="text-sm text-muted-foreground">{mockStudents.length} total students</span>
+      </div>
+      <div className="relative max-w-sm">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input placeholder="Search students..." className="pl-9" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+      </div>
+      <Card>
+        <CardContent className="p-0">
           <Table>
-            <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Class</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Courses</TableHead><TableHead>Progress</TableHead><TableHead>Attendance</TableHead><TableHead>Last Active</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
             <TableBody>
-              {[
-                { date: 'Mar 10', cls: 'Tajweed Session', status: 'Present' },
-                { date: 'Mar 8', cls: 'Arabic Practice', status: 'Present' },
-                { date: 'Mar 6', cls: 'Tajweed Session', status: 'Absent' },
-                { date: 'Mar 4', cls: 'Arabic Practice', status: 'Late' },
-              ].map((r, i) => (
-                <TableRow key={i}>
-                  <TableCell className="text-sm">{r.date}</TableCell>
-                  <TableCell className="text-sm">{r.cls}</TableCell>
+              {filtered.map(s => (
+                <TableRow key={s.id}>
                   <TableCell>
-                    <Badge className={r.status === 'Present' ? 'bg-emerald-600' : r.status === 'Absent' ? 'bg-red-500' : 'bg-yellow-500'}>{r.status}</Badge>
+                    <div className="flex items-center gap-2">
+                      <Avatar className="h-7 w-7"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs">{s.name.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar>
+                      <div><p className="text-sm font-medium">{s.name}</p><p className="text-xs text-muted-foreground">{s.email}</p></div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-sm">{s.enrolledCourses.length}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2"><Progress value={s.progress} className="h-1.5 w-16" /><span className="text-xs">{s.progress}%</span></div>
+                  </TableCell>
+                  <TableCell><Badge variant={s.attendance >= 80 ? 'default' : 'secondary'} className={s.attendance >= 80 ? 'bg-emerald-600' : ''}>{s.attendance}%</Badge></TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{new Date(s.lastActive).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</TableCell>
+                  <TableCell>
+                    <div className="flex gap-1">
+                      <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setScreen('detail', { studentId: s.id })}><Eye className="h-3 w-3 mr-1" />View</Button>
+                      <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setScreen('message', { studentId: s.id })}><Send className="h-3 w-3" /></Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  if (screen === 'performance') {
-    const perfData = [
-      { month: 'Jan', score: 72 }, { month: 'Feb', score: 78 }, { month: 'Mar', score: 85 },
-    ]
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Performance Report" description="Ahmed Khan" onBack={() => setScreen('detail')} />
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-base">Score Trend</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-3 gap-4">
-              {perfData.map((d, i) => {
-                const prev = i > 0 ? perfData[i - 1].score : d.score
-                const trend = d.score >= prev ? 'up' : 'down'
-                return (
-                  <Card key={d.month} className="text-center">
-                    <CardContent className="p-4">
-                      <p className="text-xs text-muted-foreground">{d.month}</p>
-                      <p className="text-2xl font-bold text-emerald-600 mt-1">{d.score}</p>
-                      <p className={`text-xs mt-1 flex items-center justify-center gap-1 ${trend === 'up' ? 'text-emerald-600' : 'text-red-500'}`}>
-                        {trend === 'up' ? <TrendingUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                        {trend === 'up' ? '+' : ''}{d.score - prev} pts
-                      </p>
-                    </CardContent>
-                  </Card>
-                )
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    )
-  }
-
-  // Default: students list
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold">Students</h2>
-        <div className="relative"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Search students..." className="pl-8 w-64 h-9" /></div>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {mockStudents.map(s => (
-          <Card key={s.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => setScreen('detail')}>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3 mb-3">
-                <Avatar><AvatarFallback className="bg-emerald-100 text-emerald-700">{s.name.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar>
-                <div>
-                  <p className="font-medium text-sm">{s.name}</p>
-                  <p className="text-xs text-muted-foreground">{s.email}</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="p-2 rounded bg-gray-50 text-center">
-                  <p className="text-sm font-bold">{s.progress}%</p><p className="text-xs text-muted-foreground">Progress</p>
-                </div>
-                <div className="p-2 rounded bg-gray-50 text-center">
-                  <p className="text-sm font-bold">{s.attendance}%</p><p className="text-xs text-muted-foreground">Attendance</p>
-                </div>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t">
-                <span className="text-xs text-muted-foreground">{s.enrolledCourses} courses</span>
-                <Button variant="ghost" size="sm" className="h-7 text-xs">View <ChevronRight className="h-3 w-3 ml-1" /></Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }
@@ -1911,139 +1289,114 @@ function StudentsTab({ screen, setScreen }: { screen: string; setScreen: (s: str
 // ═════════════════════════════════════════════════════════════════════════════
 
 function WalletTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
-  const goBack = () => setScreen('')
+  const { toast } = useToast()
+  const totalEarnings = monthlyEarningsData.reduce((s, m) => s + m.earnings, 0)
+  const availableBalance = 28900
+  const pendingAmount = 8997
 
-  if (screen === 'withdraw') {
+  if (screen === 'request-payout') {
     return (
       <div className="space-y-6">
-        <ScreenHeader title="Withdraw Funds" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Submit Request</Button>} />
+        <ScreenHeader title="Request Payout" onBack={() => setScreen('')}
+          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toast({ title: 'Payout Requested', description: '₹28,900 will be transferred in 2-3 business days' }); setScreen('') }}>Request Payout</Button>} />
         <Card><CardContent className="p-6 space-y-4">
           <div className="text-center mb-4">
             <p className="text-sm text-muted-foreground">Available Balance</p>
-            <p className="text-3xl font-bold text-emerald-600">$820.50</p>
+            <p className="text-3xl font-bold text-emerald-600">₹{availableBalance.toLocaleString('en-IN')}</p>
           </div>
-          <div><Label>Withdraw Amount (USD)</Label><Input type="number" placeholder="0.00" /></div>
+          <div><Label>Amount to Withdraw (₹)</Label><Input type="number" defaultValue={availableBalance} /></div>
           <div><Label>Bank Account</Label>
-            <Select defaultValue="primary"><SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="primary">Primary Account - ****4521</SelectItem></SelectContent>
+            <Select defaultValue="hdfc"><SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="hdfc">HDFC Bank ****4523</SelectItem></SelectContent>
             </Select>
           </div>
-          <Alert><Info className="h-4 w-4" /><AlertDescription>Minimum withdrawal: $50. Processing time: 3-5 business days.</AlertDescription></Alert>
+          <Alert><AlertCircle className="h-4 w-4" /><AlertDescription>Payouts are processed within 2-3 business days. A 2% processing fee applies.</AlertDescription></Alert>
         </CardContent></Card>
       </div>
     )
   }
 
-  if (screen === 'milestones') {
-    const milestones = [
-      { name: 'First $100', target: 100, current: 100, achieved: true },
-      { name: 'First $500', target: 500, current: 500, achieved: true },
-      { name: '$1,000 Club', target: 1000, current: 820, achieved: false },
-      { name: '$5,000 Earner', target: 5000, current: 820, achieved: false },
-      { name: '$10,000 Master', target: 10000, current: 820, achieved: false },
-    ]
+  if (screen === 'payout-history') {
     return (
       <div className="space-y-6">
-        <ScreenHeader title="Earning Milestones" onBack={goBack} />
-        <div className="space-y-4">
-          {milestones.map(m => (
-            <Card key={m.name} className={m.achieved ? 'border-emerald-200' : ''}>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className={`h-10 w-10 rounded-full flex items-center justify-center ${m.achieved ? 'bg-emerald-100' : 'bg-gray-100'}`}>
-                    {m.achieved ? <CheckCircle className="h-5 w-5 text-emerald-600" /> : <Target className="h-5 w-5 text-gray-400" />}
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-medium text-sm">{m.name}</p>
-                    <Progress value={Math.min(100, (m.current / m.target) * 100)} className="h-1.5 mt-2" />
-                    <p className="text-xs text-muted-foreground mt-1">${m.current} / ${m.target}</p>
-                  </div>
-                  {m.achieved && <Badge className="bg-emerald-600">Achieved</Badge>}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <ScreenHeader title="Payout History" onBack={() => setScreen('')} />
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Description</TableHead><TableHead>Amount</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {mockTransactions.map(tx => (
+                  <TableRow key={tx.id}>
+                    <TableCell className="text-sm">{new Date(tx.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</TableCell>
+                    <TableCell className="text-sm">{tx.description}</TableCell>
+                    <TableCell className={`text-sm font-medium ${tx.amount > 0 ? 'text-emerald-600' : 'text-red-500'}`}>{tx.amount > 0 ? '+' : ''}₹{Math.abs(tx.amount).toLocaleString('en-IN')}</TableCell>
+                    <TableCell><Badge variant="secondary" className="text-xs">{tx.status}</Badge></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
     )
   }
 
-  if (screen === 'transactions') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Transaction History" onBack={goBack}
-          actions={<Button variant="outline" size="sm"><Filter className="h-4 w-4 mr-1" />Filter</Button>} />
-        <Table>
-          <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Description</TableHead><TableHead>Type</TableHead><TableHead>Amount</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-          <TableBody>
-            {mockTransactions.map(tx => (
-              <TableRow key={tx.id}>
-                <TableCell className="text-sm">{tx.createdAt}</TableCell>
-                <TableCell className="text-sm">{tx.description}</TableCell>
-                <TableCell><Badge variant="outline" className="text-xs">{tx.type}</Badge></TableCell>
-                <TableCell className={`text-sm font-medium ${tx.amount < 0 ? 'text-red-500' : 'text-emerald-600'}`}>
-                  {tx.amount < 0 ? '-' : '+'}${Math.abs(tx.amount).toFixed(2)}
-                </TableCell>
-                <TableCell><Badge className={tx.status === 'released' || tx.status === 'completed' ? 'bg-emerald-600' : tx.status === 'pending' ? 'bg-yellow-500' : 'bg-red-500'}>{tx.status}</Badge></TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    )
-  }
-
-  if (screen === 'payout-details') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Payout Details" onBack={goBack} />
-        <Card><CardContent className="p-6 space-y-4">
-          <div className="flex items-center justify-between py-2 border-b"><span className="text-sm text-muted-foreground">Payout ID</span><span className="text-sm font-mono">#TX-2025-003</span></div>
-          <div className="flex items-center justify-between py-2 border-b"><span className="text-sm text-muted-foreground">Amount</span><span className="text-sm font-bold text-emerald-600">$500.00</span></div>
-          <div className="flex items-center justify-between py-2 border-b"><span className="text-sm text-muted-foreground">Status</span><Badge className="bg-emerald-600">Completed</Badge></div>
-          <div className="flex items-center justify-between py-2 border-b"><span className="text-sm text-muted-foreground">Bank Account</span><span className="text-sm">****4521</span></div>
-          <div className="flex items-center justify-between py-2 border-b"><span className="text-sm text-muted-foreground">Processed On</span><span className="text-sm">Mar 5, 2025</span></div>
-          <div className="flex items-center justify-between py-2"><span className="text-sm text-muted-foreground">Transaction ID</span><span className="text-sm font-mono">BNK20250305001</span></div>
-        </CardContent></Card>
-      </div>
-    )
-  }
-
-  // Default: wallet dashboard
   return (
     <div className="space-y-6">
       <h2 className="text-xl font-bold">Wallet</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Available Balance" value="$820.50" icon={Wallet} />
-        <StatCard title="Pending Payout" value="$280.50" icon={Clock} />
-        <StatCard title="Total Released" value="$3,450" icon={CheckCircle} change="+$450 this month" changeType="up" />
-        <StatCard title="Commission (20%)" value="$862.50" icon={CreditCard} />
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="border-emerald-200 bg-emerald-50/30">
+          <CardContent className="p-4">
+            <p className="text-sm text-muted-foreground">Available Balance</p>
+            <p className="text-2xl font-bold text-emerald-600">₹{availableBalance.toLocaleString('en-IN')}</p>
+            <Button size="sm" className="mt-3 bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('request-payout')}><DollarSign className="h-4 w-4 mr-1" />Withdraw</Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-sm text-muted-foreground">Pending</p>
+            <p className="text-2xl font-bold text-yellow-600">₹{pendingAmount.toLocaleString('en-IN')}</p>
+            <p className="text-xs text-muted-foreground mt-2">Will be available in 7 days</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-sm text-muted-foreground">Total Earned</p>
+            <p className="text-2xl font-bold">₹{totalEarnings.toLocaleString('en-IN')}</p>
+            <p className="text-xs text-muted-foreground mt-2">Lifetime earnings</p>
+          </CardContent>
+        </Card>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('withdraw')}><DollarSign className="h-4 w-4 mr-2" />Withdraw</Button>
-        <Button variant="outline" onClick={() => setScreen('transactions')}><FileText className="h-4 w-4 mr-2" />Transactions</Button>
-        <Button variant="outline" onClick={() => setScreen('milestones')}><Target className="h-4 w-4 mr-2" />Milestones</Button>
-        <Button variant="outline" onClick={() => setScreen('payout-details')}><CreditCard className="h-4 w-4 mr-2" />Payout Details</Button>
+
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Monthly Earnings</CardTitle></CardHeader>
+        <CardContent>
+          <CSSBarChart data={monthlyEarningsData.map(m => ({ label: m.month, value: m.earnings }))} height={240} />
+        </CardContent>
+      </Card>
+
+      <div className="flex gap-2">
+        <Button variant="outline" onClick={() => setScreen('payout-history')}><CreditCard className="h-4 w-4 mr-2" />Payout History</Button>
+        <Button variant="outline" onClick={() => setScreen('request-payout')}><DollarSign className="h-4 w-4 mr-2" />Request Payout</Button>
       </div>
+
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-base">Recent Transactions</CardTitle></CardHeader>
         <CardContent>
-          <div className="space-y-3">
-            {mockTransactions.slice(0, 3).map(tx => (
+          <div className="space-y-3 max-h-64 overflow-y-auto">
+            {mockTransactions.slice(0, 5).map(tx => (
               <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg bg-gray-50">
                 <div className="flex items-center gap-3">
-                  <div className={`h-8 w-8 rounded-full flex items-center justify-center ${tx.type === 'earning' ? 'bg-emerald-50' : tx.type === 'withdrawal' ? 'bg-amber-50' : 'bg-red-50'}`}>
-                    {tx.type === 'earning' ? <TrendingUp className="h-4 w-4 text-emerald-600" /> : tx.type === 'withdrawal' ? <DollarSign className="h-4 w-4 text-amber-600" /> : <CreditCard className="h-4 w-4 text-red-500" />}
+                  <div className={`h-8 w-8 rounded-full flex items-center justify-center ${tx.amount > 0 ? 'bg-emerald-100' : 'bg-red-100'}`}>
+                    {tx.amount > 0 ? <ArrowUp className="h-4 w-4 text-emerald-600" /> : <ArrowDown className="h-4 w-4 text-red-500" />}
                   </div>
                   <div>
                     <p className="text-sm font-medium">{tx.description}</p>
-                    <p className="text-xs text-muted-foreground">{tx.createdAt}</p>
+                    <p className="text-xs text-muted-foreground">{new Date(tx.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
                   </div>
                 </div>
-                <span className={`text-sm font-bold ${tx.amount < 0 ? 'text-red-500' : 'text-emerald-600'}`}>
-                  {tx.amount < 0 ? '-' : '+'}${Math.abs(tx.amount).toFixed(2)}
-                </span>
+                <span className={`text-sm font-semibold ${tx.amount > 0 ? 'text-emerald-600' : 'text-red-500'}`}>{tx.amount > 0 ? '+' : ''}₹{Math.abs(tx.amount).toLocaleString('en-IN')}</span>
               </div>
             ))}
           </div>
@@ -2058,114 +1411,122 @@ function WalletTab({ screen, setScreen }: { screen: string; setScreen: (s: strin
 // ═════════════════════════════════════════════════════════════════════════════
 
 function AnalyticsTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
-  const [monthlyEarnings] = useState(generateMonthlyEarnings)
-  const [ratingData] = useState(generateRatingData)
   const goBack = () => setScreen('')
 
-  const courseAnalyticsData = mockCourses.filter(c => c.isPublished).map(c => ({ name: c.title.substring(0, 20), enrolled: c.totalEnrolled, rating: c.rating }))
+  if (screen === 'course-performance') {
+    const coursePerf = mockCourses.filter(c => c.isPublished).map(c => ({ name: c.title.length > 25 ? c.title.slice(0, 25) + '...' : c.title, enrolled: c.totalEnrolled, rating: c.rating, revenue: c.totalEnrolled * c.price * 0.8 }))
+    const maxEnrolled = Math.max(...coursePerf.map(c => c.enrolled))
+    return (
+      <div className="space-y-6">
+        <ScreenHeader title="Course Performance" onBack={goBack} />
+        <div className="space-y-4">
+          {coursePerf.map(c => (
+            <Card key={c.name}><CardContent className="p-4">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm font-medium">{c.name}</p>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs flex items-center gap-1"><Star className="h-3 w-3 text-amber-500 fill-amber-500" />{c.rating}</span>
+                  <span className="text-xs text-emerald-600 font-semibold">₹{c.revenue.toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground w-20">{c.enrolled} students</span>
+                <div className="flex-1 bg-gray-100 rounded-full h-3 overflow-hidden">
+                  <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: `${(c.enrolled / maxEnrolled) * 100}%` }} />
+                </div>
+              </div>
+            </CardContent></Card>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (screen === 'student-analytics') {
+    const avgProgress = Math.round(mockStudents.reduce((s, st) => s + st.progress, 0) / mockStudents.length)
+    const avgAttendance = Math.round(mockStudents.reduce((s, st) => s + st.attendance, 0) / mockStudents.length)
+    const avgGrade = Math.round(mockStudents.reduce((s, st) => s + st.grades.reduce((gs, g) => gs + g.grade, 0) / st.grades.length, 0) / mockStudents.length)
+    const atRisk = mockStudents.filter(s => s.progress < 50).length
+    return (
+      <div className="space-y-6">
+        <ScreenHeader title="Student Analytics" onBack={goBack} />
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <StatCard title="Avg Progress" value={`${avgProgress}%`} icon={Target} />
+          <StatCard title="Avg Attendance" value={`${avgAttendance}%`} icon={Users} />
+          <StatCard title="Avg Grade" value={`${avgGrade}%`} icon={Star} />
+          <StatCard title="At Risk" value={atRisk.toString()} icon={AlertTriangle} change="Needs attention" changeType="down" />
+        </div>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-base">Student Progress Distribution</CardTitle></CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {[
+                { label: '90-100% (Excellent)', count: mockStudents.filter(s => s.progress >= 90).length, color: 'bg-emerald-500' },
+                { label: '70-89% (Good)', count: mockStudents.filter(s => s.progress >= 70 && s.progress < 90).length, color: 'bg-teal-500' },
+                { label: '50-69% (Average)', count: mockStudents.filter(s => s.progress >= 50 && s.progress < 70).length, color: 'bg-amber-500' },
+                { label: 'Below 50% (At Risk)', count: mockStudents.filter(s => s.progress < 50).length, color: 'bg-red-500' },
+              ].map(d => (
+                <div key={d.label} className="flex items-center gap-3">
+                  <span className="text-xs w-36 shrink-0">{d.label}</span>
+                  <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
+                    <div className={`${d.color} h-full rounded-full transition-all`} style={{ width: `${(d.count / mockStudents.length) * 100}%` }} />
+                  </div>
+                  <span className="text-xs font-semibold w-8 text-right">{d.count}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
 
   if (screen === 'ratings') {
     return (
       <div className="space-y-6">
-        <ScreenHeader title="Rating Analytics" onBack={goBack} />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">Rating Distribution</CardTitle></CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {ratingData.map((r) => {
-                  const maxCount = Math.max(...ratingData.map(rd => rd.count))
-                  return (
-                    <div key={r.rating} className="flex items-center gap-3">
-                      <span className="text-sm font-medium w-8">{r.rating}</span>
-                      <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
-                        <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: `${(r.count / maxCount) * 100}%` }} />
-                      </div>
-                      <span className="text-xs font-semibold w-8 text-right">{r.count}</span>
-                    </div>
-                  )
-                })}
+        <ScreenHeader title="Rating Breakdown" onBack={goBack} />
+        <Card><CardContent className="p-6">
+          <div className="flex items-center gap-6 mb-6">
+            <div className="text-center">
+              <p className="text-4xl font-bold text-emerald-600">4.7</p>
+              <div className="flex items-center gap-0.5 mt-1 justify-center">
+                {[1, 2, 3, 4, 5].map(s => <Star key={s} className={`h-4 w-4 ${s <= 5 ? 'text-amber-500 fill-amber-500' : 'text-gray-300'}`} />)}
               </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">Rating Summary</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="text-center"><p className="text-4xl font-bold">4.7</p><p className="text-sm text-muted-foreground">Average Rating</p><div className="flex justify-center mt-1">{[1,2,3,4,5].map(s => <Star key={s} className={`h-4 w-4 ${s <= 4 ? 'text-amber-500 fill-amber-500' : s === 5 ? 'text-amber-500 fill-amber-500' : 'text-gray-300'}`} />)}</div></div>
-              {ratingData.map(r => (
-                <div key={r.rating} className="flex items-center gap-2">
-                  <span className="text-xs w-6">{r.rating}</span>
-                  <Progress value={(r.count / 45) * 100} className="h-2 flex-1" />
-                  <span className="text-xs text-muted-foreground w-8">{r.count}</span>
+              <p className="text-xs text-muted-foreground mt-1">472 total reviews</p>
+            </div>
+          </div>
+          <div className="space-y-3">
+            {ratingBreakdown.map(r => (
+              <div key={r.stars} className="flex items-center gap-3">
+                <span className="text-sm font-medium w-6">{r.stars}</span>
+                <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
+                <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
+                  <div className="bg-amber-500 h-full rounded-full transition-all" style={{ width: `${r.percentage}%` }} />
                 </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
+                <span className="text-xs font-semibold w-12 text-right">{r.count} ({r.percentage}%)</span>
+              </div>
+            ))}
+          </div>
+        </CardContent></Card>
       </div>
     )
   }
 
-  if (screen === 'course-analytics') {
+  if (screen === 'enrollment-trends') {
     return (
       <div className="space-y-6">
-        <ScreenHeader title="Course Analytics" onBack={goBack} />
+        <ScreenHeader title="Enrollment Trends" onBack={goBack} />
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-base">Enrollment by Course</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-base">Monthly Enrollments</CardTitle></CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {courseAnalyticsData.map((c) => {
-                const maxEnrolled = Math.max(...courseAnalyticsData.map(cd => cd.enrolled))
-                return (
-                  <div key={c.name} className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium truncate max-w-[70%]">{c.name}</span>
-                      <span className="text-xs font-semibold text-emerald-600">{c.enrolled} students</span>
-                    </div>
-                    <div className="bg-gray-100 rounded-full h-3 overflow-hidden">
-                      <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: `${(c.enrolled / maxEnrolled) * 100}%` }} />
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+            <CSSBarChart data={enrollmentTrend.map(e => ({ label: e.month, value: e.count }))} height={280} valuePrefix="" valueSuffix=" students" />
           </CardContent>
         </Card>
-      </div>
-    )
-  }
-
-  if (screen === 'earnings') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="Earnings Analytics" onBack={goBack}
-          actions={
-            <Select defaultValue="monthly"><SelectTrigger className="w-32 h-8"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="weekly">Weekly</SelectItem><SelectItem value="monthly">Monthly</SelectItem><SelectItem value="yearly">Yearly</SelectItem></SelectContent>
-            </Select>
-          } />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <StatCard title="This Month" value="$1,230" icon={DollarSign} change="+15%" changeType="up" />
-          <StatCard title="Last Month" value="$1,068" icon={DollarSign} />
-          <StatCard title="Total Earnings" value="$4,230" icon={TrendingUp} />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Card><CardContent className="p-4 text-center"><p className="text-sm text-muted-foreground">This Month</p><p className="text-2xl font-bold text-emerald-600">112</p><p className="text-xs text-emerald-600 flex items-center justify-center gap-1 mt-1"><TrendingUp className="h-3 w-3" />+47% vs last month</p></CardContent></Card>
+          <Card><CardContent className="p-4 text-center"><p className="text-sm text-muted-foreground">Total Enrolled</p><p className="text-2xl font-bold">1,048</p></CardContent></Card>
+          <Card><CardContent className="p-4 text-center"><p className="text-sm text-muted-foreground">Avg Monthly</p><p className="text-2xl font-bold">73</p></CardContent></Card>
         </div>
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-base">Earnings Over Time</CardTitle></CardHeader>
-          <CardContent>
-            <div className="flex items-end gap-1 h-[300px] pt-2">
-              {monthlyEarnings.map((d) => {
-                const maxE = Math.max(...monthlyEarnings.map(m => m.earnings))
-                return (
-                  <div key={d.month} className="flex-1 flex flex-col items-center gap-1 group">
-                    <span className="text-[10px] font-medium text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity">${(d.earnings / 1000).toFixed(1)}k</span>
-                    <div className="w-full bg-emerald-500/80 hover:bg-emerald-600 rounded-t transition-colors" style={{ height: `${(d.earnings / maxE) * 240}px` }} />
-                    <span className="text-[10px] text-muted-foreground">{d.month}</span>
-                  </div>
-                )
-              })}
-            </div>
-          </CardContent>
-        </Card>
       </div>
     )
   }
@@ -2175,50 +1536,39 @@ function AnalyticsTab({ screen, setScreen }: { screen: string; setScreen: (s: st
     <div className="space-y-6">
       <h2 className="text-xl font-bold">Analytics</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Avg Rating" value="4.7" icon={Star} />
-        <StatCard title="Total Students" value="802" icon={Users} />
-        <StatCard title="Total Earnings" value="$4,230" icon={DollarSign} />
+        <StatCard title="Avg Rating" value="4.7" icon={Star} change="+0.2 this month" changeType="up" />
+        <StatCard title="Total Students" value={mockStudents.length.toString()} icon={Users} change="+8 this week" changeType="up" />
+        <StatCard title="Total Earnings" value={`₹${monthlyEarningsData.reduce((s, m) => s + m.earnings, 0).toLocaleString('en-IN')}`} icon={DollarSign} />
         <StatCard title="Completion Rate" value="68%" icon={Target} />
       </div>
+
       <div className="grid grid-cols-2 gap-3">
         <Button variant="outline" onClick={() => setScreen('ratings')}><Star className="h-4 w-4 mr-2" />Ratings</Button>
-        <Button variant="outline" onClick={() => setScreen('course-analytics')}><BookOpen className="h-4 w-4 mr-2" />Course Analytics</Button>
-        <Button variant="outline" onClick={() => setScreen('earnings')}><DollarSign className="h-4 w-4 mr-2" />Earnings</Button>
+        <Button variant="outline" onClick={() => setScreen('course-performance')}><BookOpen className="h-4 w-4 mr-2" />Course Performance</Button>
+        <Button variant="outline" onClick={() => setScreen('student-analytics')}><Users className="h-4 w-4 mr-2" />Student Analytics</Button>
+        <Button variant="outline" onClick={() => setScreen('enrollment-trends')}><TrendingUp className="h-4 w-4 mr-2" />Enrollment Trends</Button>
       </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">Earnings Trend</CardTitle></CardHeader>
           <CardContent>
-            <div className="flex items-end gap-1 h-[250px] pt-2">
-              {monthlyEarnings.map((d) => {
-                const maxE = Math.max(...monthlyEarnings.map(m => m.earnings))
-                return (
-                  <div key={d.month} className="flex-1 flex flex-col items-center gap-1 group">
-                    <span className="text-[10px] font-medium text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity">${(d.earnings / 1000).toFixed(1)}k</span>
-                    <div className="w-full bg-emerald-500/80 hover:bg-emerald-600 rounded-t transition-colors" style={{ height: `${(d.earnings / maxE) * 190}px` }} />
-                    <span className="text-[10px] text-muted-foreground">{d.month}</span>
-                  </div>
-                )
-              })}
-            </div>
+            <CSSBarChart data={monthlyEarningsData.map(m => ({ label: m.month, value: m.earnings }))} />
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-base">Student Feedback</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-base">Rating Distribution</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {ratingData.map((r) => {
-                const maxCount = Math.max(...ratingData.map(rd => rd.count))
-                return (
-                  <div key={r.rating} className="flex items-center gap-3">
-                    <span className="text-sm font-medium w-8">{r.rating}</span>
-                    <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
-                      <div className="bg-teal-500 h-full rounded-full transition-all" style={{ width: `${(r.count / maxCount) * 100}%` }} />
-                    </div>
-                    <span className="text-xs font-semibold w-8 text-right">{r.count}</span>
+              {ratingBreakdown.map(r => (
+                <div key={r.stars} className="flex items-center gap-3">
+                  <span className="text-sm font-medium w-8">{r.stars}★</span>
+                  <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
+                    <div className="bg-teal-500 h-full rounded-full transition-all" style={{ width: `${r.percentage}%` }} />
                   </div>
-                )
-              })}
+                  <span className="text-xs font-semibold w-8 text-right">{r.count}</span>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
@@ -2232,49 +1582,29 @@ function AnalyticsTab({ screen, setScreen }: { screen: string; setScreen: (s: st
 // ═════════════════════════════════════════════════════════════════════════════
 
 function ProfileTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+  const { toast } = useToast()
   const goBack = () => setScreen('')
 
   if (screen === 'edit') {
     return (
       <div className="space-y-6">
         <ScreenHeader title="Edit Profile" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Save Changes</Button>} />
+          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toast({ title: 'Profile Updated', description: 'Your changes have been saved' }); goBack() }}>Save Changes</Button>} />
         <Card><CardContent className="p-6 space-y-4">
           <div className="flex flex-col items-center mb-4">
-            <Avatar className="h-20 w-20 mb-3"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-2xl">MK</AvatarFallback></Avatar>
+            <Avatar className="h-20 w-20 mb-3"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-2xl">VS</AvatarFallback></Avatar>
             <Button variant="outline" size="sm"><Camera className="h-4 w-4 mr-2" />Change Photo</Button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div><Label>First Name</Label><Input defaultValue="Mohammed" /></div>
-            <div><Label>Last Name</Label><Input defaultValue="Khan" /></div>
-            <div><Label>Email</Label><Input type="email" defaultValue="mohammed@example.com" /></div>
-            <div><Label>Phone</Label><Input defaultValue="+1 234 567 8900" /></div>
-            <div className="md:col-span-2"><Label>Bio</Label><Textarea defaultValue="Certified Quran teacher with 10+ years of experience." rows={4} /></div>
+            <div><Label>First Name</Label><Input defaultValue="Vikram" /></div>
+            <div><Label>Last Name</Label><Input defaultValue="Singh" /></div>
+            <div><Label>Email</Label><Input type="email" defaultValue="vikram.singh@teachus.com" /></div>
+            <div><Label>Phone</Label><Input defaultValue="+91 98765 43210" /></div>
+            <div><Label>City</Label><Input defaultValue="New Delhi" /></div>
+            <div><Label>State</Label><Input defaultValue="Delhi" /></div>
+            <div className="md:col-span-2"><Label>Bio</Label><Textarea defaultValue="Ph.D. in Computer Science from IIT Delhi. 12+ years of teaching experience in programming and data science. Passionate about making quality education accessible to every student in India." rows={4} /></div>
           </div>
         </CardContent></Card>
-      </div>
-    )
-  }
-
-  if (screen === 'documents') {
-    return (
-      <div className="space-y-6">
-        <ScreenHeader title="My Documents" onBack={goBack} />
-        {[
-          { name: 'Passport', status: 'Verified', date: 'Jan 15, 2025' },
-          { name: 'Degree Certificate', status: 'Verified', date: 'Jan 15, 2025' },
-          { name: 'Teaching Certificate', status: 'Pending', date: 'Mar 1, 2025' },
-        ].map((doc, i) => (
-          <Card key={i}><CardContent className="p-4 flex items-center gap-4">
-            <div className="h-10 w-10 rounded-lg bg-emerald-50 flex items-center justify-center"><File className="h-5 w-5 text-emerald-600" /></div>
-            <div className="flex-1">
-              <p className="font-medium text-sm">{doc.name}</p>
-              <p className="text-xs text-muted-foreground">Uploaded: {doc.date}</p>
-            </div>
-            <Badge className={doc.status === 'Verified' ? 'bg-emerald-600' : 'bg-yellow-500'}>{doc.status}</Badge>
-            <Button variant="outline" size="sm" className="h-7 text-xs"><Upload className="h-3 w-3 mr-1" />Re-upload</Button>
-          </CardContent></Card>
-        ))}
       </div>
     )
   }
@@ -2283,10 +1613,8 @@ function ProfileTab({ screen, setScreen }: { screen: string; setScreen: (s: stri
     return (
       <div className="space-y-6">
         <ScreenHeader title="Verification Status" onBack={goBack} />
-        <Card><CardContent className="p-6 text-center">
-          <div className="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3">
-            <Shield className="h-8 w-8 text-emerald-600" />
-          </div>
+        <Card className="border-emerald-200"><CardContent className="p-6 text-center">
+          <div className="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3"><Shield className="h-8 w-8 text-emerald-600" /></div>
           <h3 className="text-lg font-bold">Verified Teacher</h3>
           <p className="text-sm text-muted-foreground mt-1">Your identity has been verified</p>
           <div className="flex justify-center gap-2 mt-4">
@@ -2294,18 +1622,47 @@ function ProfileTab({ screen, setScreen }: { screen: string; setScreen: (s: stri
             <Badge className="bg-teal-600"><Award className="h-3 w-3 mr-1" />Certified</Badge>
           </div>
         </CardContent></Card>
-        <Card><CardContent className="p-6 space-y-3">
-          {[
-            { label: 'Email Verification', status: 'Verified' },
-            { label: 'Phone Verification', status: 'Verified' },
-            { label: 'Identity Document', status: 'Verified' },
-            { label: 'Teaching Certificate', status: 'In Review' },
-          ].map((v, i) => (
-            <div key={i} className="flex items-center justify-between py-2 border-b last:border-0">
-              <span className="text-sm">{v.label}</span>
-              <Badge className={v.status === 'Verified' ? 'bg-emerald-600' : 'bg-yellow-500'}>{v.status}</Badge>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-base">Document Status</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            {verificationDocs.map(doc => (
+              <div key={doc.type} className="flex items-center justify-between py-2 border-b last:border-0">
+                <div>
+                  <p className="text-sm font-medium">{doc.type}</p>
+                  {doc.docNumber && <p className="text-xs text-muted-foreground">{doc.docNumber}</p>}
+                </div>
+                <div className="flex items-center gap-2">
+                  <p className="text-xs text-muted-foreground">Uploaded: {new Date(doc.uploadedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
+                  <Badge className={doc.status === 'verified' ? 'bg-emerald-600' : 'bg-yellow-500'}>{doc.status === 'verified' ? 'Verified' : 'Pending'}</Badge>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  if (screen === 'documents') {
+    return (
+      <div className="space-y-6">
+        <ScreenHeader title="My Documents" onBack={goBack} />
+        {verificationDocs.map((doc, i) => (
+          <Card key={i}><CardContent className="p-4 flex items-center gap-4">
+            <div className="h-10 w-10 rounded-lg bg-emerald-50 flex items-center justify-center"><File className="h-5 w-5 text-emerald-600" /></div>
+            <div className="flex-1">
+              <p className="font-medium text-sm">{doc.type}</p>
+              <p className="text-xs text-muted-foreground">Uploaded: {new Date(doc.uploadedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
             </div>
-          ))}
+            <Badge className={doc.status === 'verified' ? 'bg-emerald-600' : 'bg-yellow-500'}>{doc.status === 'verified' ? 'Verified' : 'Pending'}</Badge>
+            <Button variant="outline" size="sm" className="h-7 text-xs"><Upload className="h-3 w-3 mr-1" />Re-upload</Button>
+          </CardContent></Card>
+        ))}
+        <Card className="border-dashed"><CardContent className="p-6 text-center">
+          <Upload className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
+          <p className="text-sm font-medium">Upload New Document</p>
+          <p className="text-xs text-muted-foreground mt-1">PDF, JPG, PNG max 10MB</p>
+          <Button variant="outline" size="sm" className="mt-3">Choose File</Button>
         </CardContent></Card>
       </div>
     )
@@ -2315,22 +1672,38 @@ function ProfileTab({ screen, setScreen }: { screen: string; setScreen: (s: stri
     return (
       <div className="space-y-6">
         <ScreenHeader title="Settings" onBack={goBack}
-          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Save Settings</Button>} />
+          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { toast({ title: 'Settings Saved', description: 'Your preferences have been updated' }); goBack() }}>Save Settings</Button>} />
         <Card><CardContent className="p-6 space-y-4">
-          <FormSection title="Notification Preferences">
-            {['Email notifications', 'Push notifications', 'SMS alerts', 'Course updates', 'Student messages'].map((pref, i) => (
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Notification Preferences</h3>
+            {[
+              { label: 'Email notifications', defaultChecked: true },
+              { label: 'Push notifications', defaultChecked: true },
+              { label: 'SMS alerts', defaultChecked: true },
+              { label: 'Course updates', defaultChecked: false },
+              { label: 'Student messages', defaultChecked: true },
+              { label: 'Payment alerts', defaultChecked: true },
+            ].map((pref, i) => (
               <div key={i} className="flex items-center justify-between py-2">
-                <Label className="text-sm">{pref}</Label>
-                <Switch defaultChecked={i < 3} />
+                <Label className="text-sm">{pref.label}</Label>
+                <Switch defaultChecked={pref.defaultChecked} />
               </div>
             ))}
-          </FormSection>
+          </div>
           <Separator />
-          <FormSection title="Change Password">
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Change Password</h3>
             <div><Label>Current Password</Label><Input type="password" /></div>
             <div><Label>New Password</Label><Input type="password" /></div>
             <div><Label>Confirm Password</Label><Input type="password" /></div>
-          </FormSection>
+          </div>
+          <Separator />
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Language</h3>
+            <Select defaultValue="en"><SelectTrigger className="max-w-xs"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="en">English</SelectItem><SelectItem value="hi">Hindi</SelectItem><SelectItem value="ta">Tamil</SelectItem></SelectContent>
+            </Select>
+          </div>
         </CardContent></Card>
       </div>
     )
@@ -2341,29 +1714,33 @@ function ProfileTab({ screen, setScreen }: { screen: string; setScreen: (s: stri
     <div className="space-y-6">
       <Card><CardContent className="p-6">
         <div className="flex flex-col sm:flex-row items-center gap-6">
-          <Avatar className="h-24 w-24"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-3xl">MK</AvatarFallback></Avatar>
+          <Avatar className="h-24 w-24"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-3xl">VS</AvatarFallback></Avatar>
           <div className="text-center sm:text-left flex-1">
-            <h2 className="text-xl font-bold">Mohammed Khan</h2>
-            <p className="text-sm text-muted-foreground">mohammed@example.com</p>
+            <h2 className="text-xl font-bold">Dr. Vikram Singh</h2>
+            <p className="text-sm text-muted-foreground">vikram.singh@teachus.com</p>
+            <p className="text-xs text-muted-foreground mt-1">New Delhi, India</p>
             <div className="flex flex-wrap gap-2 mt-2 justify-center sm:justify-start">
               <Badge className="bg-emerald-600"><Shield className="h-3 w-3 mr-1" />Verified</Badge>
               <Badge className="bg-teal-600"><Award className="h-3 w-3 mr-1" />Certified</Badge>
-              <Badge variant="secondary"><Globe className="h-3 w-3 mr-1" />United States</Badge>
+              <Badge variant="secondary"><Globe className="h-3 w-3 mr-1" />India</Badge>
             </div>
           </div>
           <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('edit')}><Edit className="h-4 w-4 mr-2" />Edit Profile</Button>
         </div>
       </CardContent></Card>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Courses" value="4" icon={BookOpen} />
-        <StatCard title="Students" value="802" icon={Users} />
+        <StatCard title="Courses" value="5" icon={BookOpen} />
+        <StatCard title="Students" value={mockStudents.length.toString()} icon={Users} />
         <StatCard title="Rating" value="4.7" icon={Star} />
-        <StatCard title="Earnings" value="$4,230" icon={DollarSign} />
+        <StatCard title="Earnings" value={`₹${monthlyEarningsData.reduce((s, m) => s + m.earnings, 0).toLocaleString('en-IN')}`} icon={DollarSign} />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Button variant="outline" onClick={() => setScreen('documents')}><File className="h-4 w-4 mr-2" />Documents</Button>
         <Button variant="outline" onClick={() => setScreen('verification')}><Shield className="h-4 w-4 mr-2" />Verification</Button>
         <Button variant="outline" onClick={() => setScreen('settings')}><Settings className="h-4 w-4 mr-2" />Settings</Button>
+        <Button variant="outline" onClick={() => setScreen('edit')}><Edit className="h-4 w-4 mr-2" />Edit Profile</Button>
       </div>
     </div>
   )
@@ -2375,7 +1752,6 @@ function ProfileTab({ screen, setScreen }: { screen: string; setScreen: (s: stri
 
 export function TeacherPortal() {
   const { currentTab, currentScreen, setCurrentTab, setCurrentScreen, currentUser } = useAppStore()
-  const [loading, setLoading] = useState(false)
 
   const verificationStatus = currentUser?.teacherProfile?.verificationStatus || 'pending'
   const isVerified = verificationStatus === 'verified'
@@ -2393,22 +1769,10 @@ export function TeacherPortal() {
     ? 'onboarding'
     : currentTab
 
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-24" />)}
-        </div>
-        <Skeleton className="h-64" />
-      </div>
-    )
-  }
-
   const renderTab = () => {
     switch (effectiveTab) {
       case 'onboarding':
-        return <OnboardingTab screen={currentScreen} setScreen={setScreen} />
+        return <OnboardingPlaceholder />
       case 'dashboard':
         return <DashboardTab screen={currentScreen} setScreen={setScreen} />
       case 'courses':
@@ -2434,7 +1798,6 @@ export function TeacherPortal() {
 
   return (
     <div>
-      {/* Breadcrumb for sub-screens */}
       {currentScreen && (
         <div className="flex items-center gap-1 mb-4 text-sm text-muted-foreground">
           <button onClick={() => setCurrentScreen('')} className="hover:text-foreground transition-colors">
@@ -2447,7 +1810,6 @@ export function TeacherPortal() {
 
       {renderTab()}
 
-      {/* Onboarding Alert Banner for unverified teachers */}
       {!isVerified && effectiveTab !== 'onboarding' && (
         <div className="fixed bottom-4 right-4 z-50">
           <Alert className="border-yellow-300 bg-yellow-50 shadow-lg max-w-sm">
@@ -2455,13 +1817,41 @@ export function TeacherPortal() {
             <AlertDescription className="text-yellow-800">
               <p className="font-medium text-sm">Complete your onboarding</p>
               <p className="text-xs mt-1">Some features are locked until verification is complete.</p>
-              <Button size="sm" className="mt-2 bg-emerald-600 hover:bg-emerald-700 h-7 text-xs" onClick={() => handleTabChange('onboarding')}>
-                Continue Onboarding
-              </Button>
+              <Button size="sm" className="mt-2 bg-emerald-600 hover:bg-emerald-700 h-7 text-xs" onClick={() => handleTabChange('onboarding')}>Continue Onboarding</Button>
             </AlertDescription>
           </Alert>
         </div>
       )}
+    </div>
+  )
+}
+
+// Placeholder for onboarding (not a main tab per task requirements)
+function OnboardingPlaceholder() {
+  return (
+    <div className="space-y-6">
+      <h2 className="text-xl font-bold">Teacher Onboarding</h2>
+      <Card><CardContent className="p-6 text-center">
+        <div className="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-4"><Shield className="h-8 w-8 text-emerald-600" /></div>
+        <h3 className="text-lg font-bold">Complete Your Verification</h3>
+        <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">Complete all verification steps to unlock full teaching features on TeachUs Connect.</p>
+        <Progress value={65} className="h-2 mt-4 max-w-xs mx-auto" />
+        <p className="text-xs text-muted-foreground mt-2">3 of 4 steps completed</p>
+      </CardContent></Card>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {verificationDocs.map(doc => (
+          <Card key={doc.type} className={doc.status === 'verified' ? 'border-emerald-200' : 'border-yellow-200'}>
+            <CardContent className="p-4 flex items-center gap-3">
+              {doc.status === 'verified' ? <CheckCircle className="h-5 w-5 text-emerald-600" /> : <Clock className="h-5 w-5 text-yellow-500" />}
+              <div className="flex-1">
+                <p className="text-sm font-medium">{doc.type}</p>
+                <p className="text-xs text-muted-foreground">{doc.status === 'verified' ? 'Verified' : 'Pending verification'}</p>
+              </div>
+              <Badge className={doc.status === 'verified' ? 'bg-emerald-600' : 'bg-yellow-500'}>{doc.status === 'verified' ? 'Done' : 'Pending'}</Badge>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   )
 }

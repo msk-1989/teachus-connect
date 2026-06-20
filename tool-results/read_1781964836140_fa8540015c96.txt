@@ -1,0 +1,750 @@
+     1→'use client'
+     2→
+     3→import React, { useState, useEffect, useRef, useCallback } from 'react'
+     4→import { io, Socket } from 'socket.io-client'
+     5→import { useAppStore } from '@/store/useAppStore'
+     6→import { useToast } from '@/hooks/use-toast'
+     7→import { Card } from '@/components/ui/card'
+     8→import { Input } from '@/components/ui/input'
+     9→import { Button } from '@/components/ui/button'
+    10→import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+    11→import { Badge } from '@/components/ui/badge'
+    12→import { ScrollArea } from '@/components/ui/scroll-area'
+    13→import {
+    14→  Send,
+    15→  Paperclip,
+    16→  Mic,
+    17→  Search,
+    18→  MoreVertical,
+    19→  Circle,
+    20→  Phone,
+    21→  Video,
+    22→  ArrowLeft,
+    23→  FileText,
+    24→  MessageSquare,
+    25→} from 'lucide-react'
+    26→
+    27→interface ChatUser {
+    28→  id: string
+    29→  name: string
+    30→  email: string
+    31→  avatar?: string
+    32→  isOnline?: boolean
+    33→}
+    34→
+    35→interface ChatMessage {
+    36→  id: string
+    37→  senderId: string
+    38→  receiverId: string
+    39→  content: string
+    40→  type: string
+    41→  fileUrl?: string
+    42→  createdAt: string
+    43→  sender?: ChatUser
+    44→  receiver?: ChatUser
+    45→}
+    46→
+    47→interface ContactInfo {
+    48→  user: ChatUser
+    49→  lastMessage?: ChatMessage
+    50→  unreadCount: number
+    51→  isOnline: boolean
+    52→}
+    53→
+    54→interface ChatPanelProps {
+    55→  userId?: string
+    56→}
+    57→
+    58→function formatTime(dateStr: string): string {
+    59→  try {
+    60→    const date = new Date(dateStr)
+    61→    const now = new Date()
+    62→    const diff = now.getTime() - date.getTime()
+    63→    const oneDay = 86400000
+    64→
+    65→    if (diff < oneDay && date.getDate() === now.getDate()) {
+    66→      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    67→    } else if (diff < 2 * oneDay) {
+    68→      return 'Yesterday'
+    69→    } else if (diff < 7 * oneDay) {
+    70→      return date.toLocaleDateString([], { weekday: 'short' })
+    71→    }
+    72→    return date.toLocaleDateString([], { month: 'short', day: 'numeric' })
+    73→  } catch {
+    74→    return ''
+    75→  }
+    76→}
+    77→
+    78→function getInitials(name: string): string {
+    79→  return name
+    80→    .split(' ')
+    81→    .map((n) => n[0])
+    82→    .join('')
+    83→    .toUpperCase()
+    84→    .slice(0, 2)
+    85→}
+    86→
+    87→export function ChatPanel({ userId: propUserId }: ChatPanelProps) {
+    88→  const { currentUser } = useAppStore()
+    89→  const { toast } = useToast()
+    90→
+    91→  const currentUserId = propUserId || currentUser?.id || ''
+    92→
+    93→  // State
+    94→  const [socket, setSocket] = useState<Socket | null>(null)
+    95→  const [contacts, setContacts] = useState<ContactInfo[]>([])
+    96→  const [selectedContactId, setSelectedContactId] = useState<string | null>(null)
+    97→  const [messages, setMessages] = useState<ChatMessage[]>([])
+    98→  const [messageInput, setMessageInput] = useState('')
+    99→  const [isTyping, setIsTyping] = useState(false)
+   100→  const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set())
+   101→  const [searchQuery, setSearchQuery] = useState('')
+   102→  const [showContacts, setShowContacts] = useState(true) // mobile toggle
+   103→  const [isLoading, setIsLoading] = useState(false)
+   104→  const [isSending, setIsSending] = useState(false)
+   105→
+   106→  const messagesEndRef = useRef<HTMLDivElement>(null)
+   107→  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+   108→  const inputRef = useRef<HTMLInputElement>(null)
+   109→
+   110→  const selectedContact = contacts.find((c) => c.user.id === selectedContactId)
+   111→
+   112→  // Build contacts from fetched messages
+   113→  const buildContacts = useCallback(
+   114→    (msgs: ChatMessage[]): ContactInfo[] => {
+   115→      const contactMap = new Map<string, ContactInfo>()
+   116→
+   117→      for (const msg of msgs) {
+   118→        const otherUser: ChatUser =
+   119→          msg.senderId === currentUserId
+   120→            ? {
+   121→                id: msg.receiverId,
+   122→                name: msg.receiver?.name || 'Unknown',
+   123→                email: msg.receiver?.email || '',
+   124→                avatar: msg.receiver?.avatar,
+   125→              }
+   126→            : {
+   127→                id: msg.senderId,
+   128→                name: msg.sender?.name || 'Unknown',
+   129→                email: msg.sender?.email || '',
+   130→                avatar: msg.sender?.avatar,
+   131→              }
+   132→
+   133→        if (otherUser.id === currentUserId) continue
+   134→
+   135→        const existing = contactMap.get(otherUser.id)
+   136→        if (!existing) {
+   137→          contactMap.set(otherUser.id, {
+   138→            user: otherUser,
+   139→            lastMessage: msg,
+   140→            unreadCount:
+   141→              msg.receiverId === currentUserId && !msg.readAt ? 1 : 0,
+   142→            isOnline: onlineUsers.has(otherUser.id),
+   143→          })
+   144→        } else {
+   145→          // Update last message if this one is newer
+   146→          if (
+   147→            !existing.lastMessage ||
+   148→            new Date(msg.createdAt) > new Date(existing.lastMessage.createdAt)
+   149→          ) {
+   150→            existing.lastMessage = msg
+   151→          }
+   152→          if (msg.receiverId === currentUserId && !msg.readAt) {
+   153→            existing.unreadCount += 1
+   154→          }
+   155→        }
+   156→      }
+   157→
+   158→      return Array.from(contactMap.values()).sort((a, b) => {
+   159→        const aTime = a.lastMessage
+   160→          ? new Date(a.lastMessage.createdAt).getTime()
+   161→          : 0
+   162→        const bTime = b.lastMessage
+   163→          ? new Date(b.lastMessage.createdAt).getTime()
+   164→          : 0
+   165→        return bTime - aTime
+   166→      })
+   167→    },
+   168→    [currentUserId, onlineUsers]
+   169→  )
+   170→
+   171→  // Fetch messages for inbox
+   172→  const fetchInbox = useCallback(async () => {
+   173→    if (!currentUserId) return
+   174→    setIsLoading(true)
+   175→    try {
+   176→      const res = await fetch(`/api/messages?userId=${currentUserId}`)
+   177→      const data = await res.json()
+   178→      if (data.messages) {
+   179→        setContacts(buildContacts(data.messages))
+   180→      }
+   181→    } catch {
+   182→      console.error('Failed to fetch inbox')
+   183→    } finally {
+   184→      setIsLoading(false)
+   185→    }
+   186→  }, [currentUserId, buildContacts])
+   187→
+   188→  // Fetch conversation messages
+   189→  const fetchMessages = useCallback(async () => {
+   190→    if (!currentUserId || !selectedContactId) return
+   191→    try {
+   192→      const res = await fetch(
+   193→        `/api/messages?senderId=${currentUserId}&receiverId=${selectedContactId}`
+   194→      )
+   195→      const data = await res.json()
+   196→      if (data.messages) {
+   197→        setMessages(data.messages)
+   198→      }
+   199→    } catch {
+   200→      console.error('Failed to fetch messages')
+   201→    }
+   202→  }, [currentUserId, selectedContactId])
+   203→
+   204→  // Socket.io connection
+   205→  useEffect(() => {
+   206→    if (!currentUserId) return
+   207→
+   208→    const newSocket = io('/?XTransformPort=3003', {
+   209→      transports: ['polling', 'websocket'],
+   210→      reconnection: true,
+   211→      reconnectionAttempts: 5,
+   212→      reconnectionDelay: 1000,
+   213→    })
+   214→
+   215→    newSocket.on('connect', () => {
+   216→      console.log('Socket connected')
+   217→      newSocket.emit('authenticate', { userId: currentUserId })
+   218→    })
+   219→
+   220→    newSocket.on('connect_error', (err) => {
+   221→      console.error('Socket connection error:', err.message)
+   222→    })
+   223→
+   224→    newSocket.on('receive-message', (msg: ChatMessage) => {
+   225→      // If the message is for the current conversation, add it
+   226→      if (
+   227→        (msg.senderId === selectedContactId && msg.receiverId === currentUserId) ||
+   228→        (msg.senderId === currentUserId && msg.receiverId === selectedContactId)
+   229→      ) {
+   230→        setMessages((prev) => {
+   231→          // Avoid duplicate
+   232→          if (prev.some((m) => m.id === msg.id)) return prev
+   233→          return [...prev, msg]
+   234→        })
+   235→      }
+   236→
+   237→      // Refresh contacts to update last message / unread count
+   238→      fetchInbox()
+   239→    })
+   240→
+   241→    newSocket.on('user-typing', (data: { userId: string }) => {
+   242→      if (data.userId === selectedContactId) {
+   243→        setIsTyping(true)
+   244→      }
+   245→    })
+   246→
+   247→    newSocket.on('user-stop-typing', (data: { userId: string }) => {
+   248→      if (data.userId === selectedContactId) {
+   249→        setIsTyping(false)
+   250→      }
+   251→    })
+   252→
+   253→    newSocket.on('user-online', (data: { userId: string }) => {
+   254→      setOnlineUsers((prev) => {
+   255→        const next = new Set(prev)
+   256→        next.add(data.userId)
+   257→        return next
+   258→      })
+   259→      setContacts((prev) =>
+   260→        prev.map((c) =>
+   261→          c.user.id === data.userId ? { ...c, isOnline: true } : c
+   262→        )
+   263→      )
+   264→    })
+   265→
+   266→    newSocket.on('user-offline', (data: { userId: string }) => {
+   267→      setOnlineUsers((prev) => {
+   268→        const next = new Set(prev)
+   269→        next.delete(data.userId)
+   270→        return next
+   271→      })
+   272→      setContacts((prev) =>
+   273→        prev.map((c) =>
+   274→          c.user.id === data.userId ? { ...c, isOnline: false } : c
+   275→        )
+   276→      )
+   277→    })
+   278→
+   279→    setSocket(newSocket)
+   280→
+   281→    return () => {
+   282→      newSocket.disconnect()
+   283→    }
+   284→  }, [currentUserId])
+   285→
+   286→  // Join room when selecting a contact
+   287→  useEffect(() => {
+   288→    if (socket && selectedContactId && currentUserId) {
+   289→      const roomId = [currentUserId, selectedContactId].sort().join('-')
+   290→      socket.emit('join-room', { roomId })
+   291→    }
+   292→  }, [socket, selectedContactId, currentUserId])
+   293→
+   294→  // Fetch inbox on mount
+   295→  useEffect(() => {
+   296→    fetchInbox()
+   297→  }, [fetchInbox])
+   298→
+   299→  // Fetch messages when contact selected
+   300→  useEffect(() => {
+   301→    if (selectedContactId) {
+   302→      fetchMessages()
+   303→    }
+   304→  }, [selectedContactId, fetchMessages])
+   305→
+   306→  // Auto scroll to bottom
+   307→  useEffect(() => {
+   308→    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+   309→  }, [messages])
+   310→
+   311→  // Handle sending a message
+   312→  const handleSend = useCallback(async () => {
+   313→    if (!messageInput.trim() || !selectedContactId || !currentUserId || isSending) return
+   314→
+   315→    const content = messageInput.trim()
+   316→    setMessageInput('')
+   317→    setIsSending(true)
+   318→
+   319→    // Emit stop typing
+   320→    if (socket) {
+   321→      socket.emit('stop-typing', {
+   322→        receiverId: selectedContactId,
+   323→        senderId: currentUserId,
+   324→      })
+   325→    }
+   326→
+   327→    try {
+   328→      // Save to DB via API
+   329→      const res = await fetch('/api/messages', {
+   330→        method: 'POST',
+   331→        headers: { 'Content-Type': 'application/json' },
+   332→        body: JSON.stringify({
+   333→          senderId: currentUserId,
+   334→          receiverId: selectedContactId,
+   335→          content,
+   336→          type: 'text',
+   337→        }),
+   338→      })
+   339→
+   340→      const data = await res.json()
+   341→
+   342→      if (data.message) {
+   343→        // Emit via socket
+   344→        if (socket) {
+   345→          const roomId = [currentUserId, selectedContactId].sort().join('-')
+   346→          socket.emit('send-message', {
+   347→            roomId,
+   348→            message: data.message,
+   349→          })
+   350→        }
+   351→
+   352→        // Add to local messages
+   353→        setMessages((prev) => [...prev, data.message])
+   354→        // Refresh contacts
+   355→        fetchInbox()
+   356→      }
+   357→    } catch {
+   358→      toast({
+   359→        title: 'Error',
+   360→        description: 'Failed to send message. Please try again.',
+   361→        variant: 'destructive',
+   362→      })
+   363→    } finally {
+   364→      setIsSending(false)
+   365→    }
+   366→  }, [messageInput, selectedContactId, currentUserId, isSending, socket, fetchInbox, toast])
+   367→
+   368→  // Handle typing indicator
+   369→  const handleInputChange = useCallback(
+   370→    (value: string) => {
+   371→      setMessageInput(value)
+   372→
+   373→      if (!socket || !selectedContactId || !currentUserId) return
+   374→
+   375→      // Emit typing
+   376→      socket.emit('typing', {
+   377→        receiverId: selectedContactId,
+   378→        senderId: currentUserId,
+   379→      })
+   380→
+   381→      // Clear previous timeout
+   382→      if (typingTimeoutRef.current) {
+   383→        clearTimeout(typingTimeoutRef.current)
+   384→      }
+   385→
+   386→      // Stop typing after 2s of inactivity
+   387→      typingTimeoutRef.current = setTimeout(() => {
+   388→        socket.emit('stop-typing', {
+   389→          receiverId: selectedContactId,
+   390→          senderId: currentUserId,
+   391→        })
+   392→      }, 2000)
+   393→    },
+   394→    [socket, selectedContactId, currentUserId]
+   395→  )
+   396→
+   397→  // Select contact handler
+   398→  const handleSelectContact = useCallback(
+   399→    (contactId: string) => {
+   400→      setSelectedContactId(contactId)
+   401→      setShowContacts(false) // on mobile, switch to chat view
+   402→      // Mark as read in local state
+   403→      setContacts((prev) =>
+   404→        prev.map((c) =>
+   405→          c.user.id === contactId ? { ...c, unreadCount: 0 } : c
+   406→        )
+   407→      )
+   408→      // Emit mark-read via socket
+   409→      if (socket) {
+   410→        socket.emit('mark-read', { senderId: contactId, receiverId: currentUserId })
+   411→      }
+   412→    },
+   413→    [socket, currentUserId]
+   414→  )
+   415→
+   416→  // Filter contacts by search
+   417→  const filteredContacts = contacts.filter((c) =>
+   418→    c.user.name.toLowerCase().includes(searchQuery.toLowerCase())
+   419→  )
+   420→
+   421→  // Render message content
+   422→  const renderMessageContent = (msg: ChatMessage) => {
+   423→    if (msg.type === 'image' || (msg.fileUrl && msg.fileUrl.match(/\.(jpg|jpeg|png|gif|webp)$/i))) {
+   424→      return (
+   425→        <div className="space-y-1">
+   426→          <img
+   427→            src={msg.fileUrl}
+   428→            alt="Shared image"
+   429→            className="max-w-[200px] max-h-[150px] rounded-lg object-cover"
+   430→          />
+   431→          {msg.content && msg.content !== msg.fileUrl && (
+   432→            <p className="text-sm">{msg.content}</p>
+   433→          )}
+   434→        </div>
+   435→      )
+   436→    }
+   437→
+   438→    if (msg.type === 'pdf' || (msg.fileUrl && msg.fileUrl.match(/\.pdf$/i))) {
+   439→      return (
+   440→        <div className="space-y-1">
+   441→          <a
+   442→            href={msg.fileUrl}
+   443→            target="_blank"
+   444→            rel="noopener noreferrer"
+   445→            className="flex items-center gap-2 rounded-lg bg-white/20 px-3 py-2 text-sm hover:bg-white/30 transition"
+   446→          >
+   447→            <FileText className="h-4 w-4" />
+   448→            <span className="underline">View PDF</span>
+   449→          </a>
+   450→          {msg.content && msg.content !== msg.fileUrl && (
+   451→            <p className="text-sm">{msg.content}</p>
+   452→          )}
+   453→        </div>
+   454→      )
+   455→    }
+   456→
+   457→    return <p className="text-sm whitespace-pre-wrap break-words">{msg.content}</p>
+   458→  }
+   459→
+   460→  return (
+   461→    <Card className="flex h-[calc(100vh-10rem)] min-h-[400px] overflow-hidden border-slate-200 shadow-sm">
+   462→      {/* Contacts Panel */}
+   463→      <div
+   464→        className={`flex flex-col border-r border-slate-200 bg-white ${
+   465→          showContacts ? 'w-full md:w-80' : 'hidden md:flex md:w-80'
+   466→        }`}
+   467→      >
+   468→        {/* Contacts header */}
+   469→        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+   470→          <h3 className="text-base font-semibold text-slate-900">Messages</h3>
+   471→          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500">
+   472→            <MoreVertical className="h-4 w-4" />
+   473→          </Button>
+   474→        </div>
+   475→
+   476→        {/* Search */}
+   477→        <div className="px-3 py-2">
+   478→          <div className="relative">
+   479→            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+   480→            <Input
+   481→              placeholder="Search conversations..."
+   482→              value={searchQuery}
+   483→              onChange={(e) => setSearchQuery(e.target.value)}
+   484→              className="pl-8 h-8 text-sm bg-slate-50 border-slate-200"
+   485→            />
+   486→          </div>
+   487→        </div>
+   488→
+   489→        {/* Contacts list */}
+   490→        <ScrollArea className="flex-1">
+   491→          {isLoading ? (
+   492→            <div className="flex flex-col items-center justify-center py-12">
+   493→              <div className="h-6 w-6 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
+   494→              <p className="mt-2 text-xs text-slate-500">Loading...</p>
+   495→            </div>
+   496→          ) : filteredContacts.length === 0 ? (
+   497→            <div className="flex flex-col items-center justify-center py-12 px-4">
+   498→              <MessageSquare className="h-8 w-8 text-slate-300 mb-2" />
+   499→              <p className="text-sm text-slate-500">No conversations yet</p>
+   500→              <p className="text-xs text-slate-400 mt-1">
+   501→                Start a new conversation to see it here
+   502→              </p>
+   503→            </div>
+   504→          ) : (
+   505→            <div className="py-1">
+   506→              {filteredContacts.map((contact) => (
+   507→                <button
+   508→                  key={contact.user.id}
+   509→                  onClick={() => handleSelectContact(contact.user.id)}
+   510→                  className={`flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-slate-50 ${
+   511→                    selectedContactId === contact.user.id
+   512→                      ? 'bg-emerald-50 hover:bg-emerald-50'
+   513→                      : ''
+   514→                  }`}
+   515→                >
+   516→                  <div className="relative flex-shrink-0">
+   517→                    <Avatar className="h-10 w-10">
+   518→                      {contact.user.avatar && (
+   519→                        <AvatarImage
+   520→                          src={contact.user.avatar}
+   521→                          alt={contact.user.name}
+   522→                        />
+   523→                      )}
+   524→                      <AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs font-semibold">
+   525→                        {getInitials(contact.user.name)}
+   526→                      </AvatarFallback>
+   527→                    </Avatar>
+   528→                    {contact.isOnline && (
+   529→                      <Circle className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 fill-emerald-500 text-white stroke-2" />
+   530→                    )}
+   531→                  </div>
+   532→                  <div className="flex-1 min-w-0">
+   533→                    <div className="flex items-center justify-between">
+   534→                      <span className="text-sm font-medium text-slate-900 truncate">
+   535→                        {contact.user.name}
+   536→                      </span>
+   537→                      {contact.lastMessage && (
+   538→                        <span className="text-[10px] text-slate-400 flex-shrink-0 ml-2">
+   539→                          {formatTime(contact.lastMessage.createdAt)}
+   540→                        </span>
+   541→                      )}
+   542→                    </div>
+   543→                    <div className="flex items-center justify-between mt-0.5">
+   544→                      {contact.lastMessage ? (
+   545→                        <p className="text-xs text-slate-500 truncate pr-2">
+   546→                          {contact.lastMessage.senderId === currentUserId
+   547→                            ? 'You: '
+   548→                            : ''}
+   549→                          {contact.lastMessage.content}
+   550→                        </p>
+   551→                      ) : (
+   552→                        <p className="text-xs text-slate-400 italic">No messages</p>
+   553→                      )}
+   554→                      {contact.unreadCount > 0 && (
+   555→                        <Badge className="flex-shrink-0 h-5 min-w-5 px-1.5 bg-emerald-600 text-white text-[10px] border-0 justify-center">
+   556→                          {contact.unreadCount}
+   557→                        </Badge>
+   558→                      )}
+   559→                    </div>
+   560→                  </div>
+   561→                </button>
+   562→              ))}
+   563→            </div>
+   564→          )}
+   565→        </ScrollArea>
+   566→      </div>
+   567→
+   568→      {/* Chat Area */}
+   569→      <div
+   570→        className={`flex flex-1 flex-col bg-white ${
+   571→          !showContacts ? 'w-full md:flex' : 'hidden md:flex'
+   572→        }`}
+   573→      >
+   574→        {selectedContact ? (
+   575→          <>
+   576→            {/* Chat header */}
+   577→            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+   578→              <div className="flex items-center gap-3">
+   579→                <Button
+   580→                  variant="ghost"
+   581→                  size="icon"
+   582→                  className="md:hidden h-8 w-8 text-slate-600"
+   583→                  onClick={() => setShowContacts(true)}
+   584→                >
+   585→                  <ArrowLeft className="h-4 w-4" />
+   586→                </Button>
+   587→                <Avatar className="h-9 w-9">
+   588→                  {selectedContact.user.avatar && (
+   589→                    <AvatarImage
+   590→                      src={selectedContact.user.avatar}
+   591→                      alt={selectedContact.user.name}
+   592→                    />
+   593→                  )}
+   594→                  <AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs font-semibold">
+   595→                    {getInitials(selectedContact.user.name)}
+   596→                  </AvatarFallback>
+   597→                </Avatar>
+   598→                <div>
+   599→                  <p className="text-sm font-medium text-slate-900">
+   600→                    {selectedContact.user.name}
+   601→                  </p>
+   602→                  <p className="text-[11px] text-slate-500">
+   603→                    {isTyping ? (
+   604→                      <span className="text-emerald-600">typing...</span>
+   605→                    ) : selectedContact.isOnline ? (
+   606→                      <span className="flex items-center gap-1">
+   607→                        <Circle className="h-2 w-2 fill-emerald-500 text-emerald-500" />
+   608→                        Online
+   609→                      </span>
+   610→                    ) : (
+   611→                      'Offline'
+   612→                    )}
+   613→                  </p>
+   614→                </div>
+   615→              </div>
+   616→              <div className="flex items-center gap-1">
+   617→                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500">
+   618→                  <Phone className="h-4 w-4" />
+   619→                </Button>
+   620→                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500">
+   621→                  <Video className="h-4 w-4" />
+   622→                </Button>
+   623→                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500">
+   624→                  <MoreVertical className="h-4 w-4" />
+   625→                </Button>
+   626→              </div>
+   627→            </div>
+   628→
+   629→            {/* Messages area */}
+   630→            <ScrollArea className="flex-1 px-4 py-3">
+   631→              <div className="flex flex-col gap-3">
+   632→                {messages.length === 0 && (
+   633→                  <div className="flex flex-col items-center justify-center py-12">
+   634→                    <MessageSquare className="h-10 w-10 text-slate-300 mb-2" />
+   635→                    <p className="text-sm text-slate-500">
+   636→                      No messages yet
+   637→                    </p>
+   638→                    <p className="text-xs text-slate-400 mt-1">
+   639→                      Send a message to start the conversation
+   640→                    </p>
+   641→                  </div>
+   642→                )}
+   643→                {messages.map((msg) => {
+   644→                  const isSent = msg.senderId === currentUserId
+   645→                  return (
+   646→                    <div
+   647→                      key={msg.id}
+   648→                      className={`flex ${isSent ? 'justify-end' : 'justify-start'}`}
+   649→                    >
+   650→                      <div
+   651→                        className={`max-w-[75%] rounded-2xl px-4 py-2.5 ${
+   652→                          isSent
+   653→                            ? 'bg-emerald-600 text-white rounded-br-md'
+   654→                            : 'bg-slate-100 text-slate-900 rounded-bl-md'
+   655→                        }`}
+   656→                      >
+   657→                        {renderMessageContent(msg)}
+   658→                        <p
+   659→                          className={`text-[10px] mt-1 ${
+   660→                            isSent ? 'text-emerald-200' : 'text-slate-400'
+   661→                          }`}
+   662→                        >
+   663→                          {formatTime(msg.createdAt)}
+   664→                        </p>
+   665→                      </div>
+   666→                    </div>
+   667→                  )
+   668→                })}
+   669→                {isTyping && (
+   670→                  <div className="flex justify-start">
+   671→                    <div className="bg-slate-100 text-slate-600 rounded-2xl rounded-bl-md px-4 py-3">
+   672→                      <div className="flex gap-1">
+   673→                        <span className="h-2 w-2 rounded-full bg-slate-400 animate-bounce [animation-delay:0ms]" />
+   674→                        <span className="h-2 w-2 rounded-full bg-slate-400 animate-bounce [animation-delay:150ms]" />
+   675→                        <span className="h-2 w-2 rounded-full bg-slate-400 animate-bounce [animation-delay:300ms]" />
+   676→                      </div>
+   677→                    </div>
+   678→                  </div>
+   679→                )}
+   680→                <div ref={messagesEndRef} />
+   681→              </div>
+   682→            </ScrollArea>
+   683→
+   684→            {/* Message input */}
+   685→            <div className="border-t border-slate-200 px-4 py-3">
+   686→              <div className="flex items-center gap-2">
+   687→                <Button
+   688→                  variant="ghost"
+   689→                  size="icon"
+   690→                  className="h-9 w-9 text-slate-400 hover:text-slate-600 flex-shrink-0"
+   691→                  title="Attach file"
+   692→                >
+   693→                  <Paperclip className="h-4 w-4" />
+   694→                </Button>
+   695→                <div className="flex-1 relative">
+   696→                  <Input
+   697→                    ref={inputRef}
+   698→                    placeholder="Type a message..."
+   699→                    value={messageInput}
+   700→                    onChange={(e) => handleInputChange(e.target.value)}
+   701→                    onKeyDown={(e) => {
+   702→                      if (e.key === 'Enter' && !e.shiftKey) {
+   703→                        e.preventDefault()
+   704→                        handleSend()
+   705→                      }
+   706→                    }}
+   707→                    className="h-9 text-sm bg-slate-50 border-slate-200 pr-10 focus-visible:ring-emerald-500/30 focus-visible:border-emerald-400"
+   708→                    disabled={isSending}
+   709→                  />
+   710→                </div>
+   711→                <Button
+   712→                  variant="ghost"
+   713→                  size="icon"
+   714→                  className="h-9 w-9 text-slate-400 hover:text-slate-600 flex-shrink-0"
+   715→                  title="Voice message"
+   716→                >
+   717→                  <Mic className="h-4 w-4" />
+   718→                </Button>
+   719→                <Button
+   720→                  size="icon"
+   721→                  className="h-9 w-9 bg-emerald-600 hover:bg-emerald-700 text-white flex-shrink-0"
+   722→                  onClick={handleSend}
+   723→                  disabled={!messageInput.trim() || isSending}
+   724→                >
+   725→                  <Send className="h-4 w-4" />
+   726→                </Button>
+   727→              </div>
+   728→            </div>
+   729→          </>
+   730→        ) : (
+   731→          /* Empty state - no chat selected */
+   732→          <div className="flex flex-1 items-center justify-center bg-slate-50/50">
+   733→            <div className="text-center px-4">
+   734→              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
+   735→                <MessageSquare className="h-8 w-8 text-emerald-600" />
+   736→              </div>
+   737→              <h3 className="text-lg font-semibold text-slate-900">
+   738→                Select a conversation
+   739→              </h3>
+   740→              <p className="mt-1 text-sm text-slate-500 max-w-xs">
+   741→                Choose a contact from the list to start chatting
+   742→              </p>
+   743→            </div>
+   744→          </div>
+   745→        )}
+   746→      </div>
+   747→    </Card>
+   748→  )
+   749→}
+   750→

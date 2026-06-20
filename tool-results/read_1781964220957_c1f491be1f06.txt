@@ -1,0 +1,1009 @@
+     1→     1→'use client'
+     2→     2→
+     3→     3→import { useAppStore } from '@/store/useAppStore'
+     4→     4→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+     5→     5→import { Button } from '@/components/ui/button'
+     6→     6→import { Badge } from '@/components/ui/badge'
+     7→     7→import { Progress } from '@/components/ui/progress'
+     8→     8→import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+     9→     9→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+    10→    10→import { Input } from '@/components/ui/input'
+    11→    11→import { Label } from '@/components/ui/label'
+    12→    12→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    13→    13→import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
+    14→    14→import { Textarea } from '@/components/ui/textarea'
+    15→    15→import { Separator } from '@/components/ui/separator'
+    16→    16→import { Skeleton } from '@/components/ui/skeleton'
+    17→    17→import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+    18→    18→import { Alert, AlertDescription } from '@/components/ui/alert'
+    19→    19→import { Switch } from '@/components/ui/switch'
+    20→    20→import {
+    21→    21→  GraduationCap, Users, Wallet, TrendingUp, BookOpen, Calendar, CreditCard,
+    22→    22→  Plus, Search, Upload, Settings, DollarSign, BarChart3, Clock, CheckCircle,
+    23→    23→  AlertCircle, Eye, Edit, Trash2, UserPlus, BookMarked, Layers, Bell,
+    24→    24→  Shield, FileText, XCircle, AlertTriangle, Star, Loader2, ArrowLeft,
+    25→    25→  ChevronRight, Building, Palette, Globe, Mail, Phone, HelpCircle,
+    26→    26→  CreditCard as CardIcon, Crown, Zap, Database, Megaphone, ClipboardList,
+    27→    27→  Timer, MapPin
+    28→    28→} from 'lucide-react'
+    29→    29→import { useState, useMemo } from 'react'
+    30→    30→
+    31→    31→
+    32→    32→// ─── Mock Data ────────────────────────────────────────────────────────────────
+    33→    33→
+    34→    34→const mockEnrollmentData = [
+    35→    35→  { month: 'Jan', students: 120 }, { month: 'Feb', students: 145 },
+    36→    36→  { month: 'Mar', students: 165 }, { month: 'Apr', students: 180 },
+    37→    37→  { month: 'May', students: 210 }, { month: 'Jun', students: 235 },
+    38→    38→]
+    39→    39→
+    40→    40→const mockStudents = [
+    41→    41→  { id: 's1', name: 'Aarav Sharma', email: 'aarav@school.com', grade: 'Grade 8', enrolled: 4, attendance: 92, fees: 'paid' },
+    42→    42→  { id: 's2', name: 'Priya Patel', email: 'priya@school.com', grade: 'Grade 5', enrolled: 3, attendance: 96, fees: 'pending' },
+    43→    43→  { id: 's3', name: 'Rahul Kumar', email: 'rahul@school.com', grade: 'Grade 10', enrolled: 5, attendance: 88, fees: 'paid' },
+    44→    44→  { id: 's4', name: 'Sneha Gupta', email: 'sneha@school.com', grade: 'Grade 7', enrolled: 4, attendance: 94, fees: 'overdue' },
+    45→    45→  { id: 's5', name: 'Vikram Singh', email: 'vikram@school.com', grade: 'Grade 9', enrolled: 3, attendance: 91, fees: 'paid' },
+    46→    46→]
+    47→    47→
+    48→    48→const mockTeachers = [
+    49→    49→  { id: 't1', name: 'Dr. Meera Joshi', email: 'meera@school.com', subjects: ['Math', 'Physics'], rating: 4.8, students: 45, courses: 3 },
+    50→    50→  { id: 't2', name: 'Prof. Amit Verma', email: 'amit@school.com', subjects: ['English', 'History'], rating: 4.5, students: 38, courses: 2 },
+    51→    51→  { id: 't3', name: 'Mrs. Kavita Nair', email: 'kavita@school.com', subjects: ['Chemistry', 'Biology'], rating: 4.7, students: 42, courses: 3 },
+    52→    52→]
+    53→    53→
+    54→    54→const mockCourses = [
+    55→    55→  { id: 'co1', title: 'Advanced Mathematics', teacher: 'Dr. Meera Joshi', students: 35, lessons: 24, published: true },
+    56→    56→  { id: 'co2', title: 'English Literature', teacher: 'Prof. Amit Verma', students: 28, lessons: 18, published: true },
+    57→    57→  { id: 'co3', title: 'Organic Chemistry', teacher: 'Mrs. Kavita Nair', students: 22, lessons: 20, published: false },
+    58→    58→  { id: 'co4', title: 'Modern Physics', teacher: 'Dr. Meera Joshi', students: 30, lessons: 22, published: true },
+    59→    59→]
+    60→    60→
+    61→    61→const mockBatches = [
+    62→    62→  { id: 'b1', name: 'Morning Batch A', students: 25, timing: '8:00 AM - 12:00 PM', courses: 3 },
+    63→    63→  { id: 'b2', name: 'Morning Batch B', students: 20, timing: '8:00 AM - 12:00 PM', courses: 2 },
+    64→    64→  { id: 'b3', name: 'Afternoon Batch', students: 30, timing: '1:00 PM - 5:00 PM', courses: 4 },
+    65→    65→]
+    66→    66→
+    67→    67→const mockTimetable = [
+    68→    68→  { day: 'Monday', slots: [{ time: '8:00-9:00', subject: 'Math', teacher: 'Dr. Joshi' }, { time: '9:00-10:00', subject: 'English', teacher: 'Prof. Verma' }, { time: '10:30-11:30', subject: 'Physics', teacher: 'Dr. Joshi' }, { time: '11:30-12:30', subject: 'Chemistry', teacher: 'Mrs. Nair' }] },
+    69→    69→  { day: 'Tuesday', slots: [{ time: '8:00-9:00', subject: 'English', teacher: 'Prof. Verma' }, { time: '9:00-10:00', subject: 'Math', teacher: 'Dr. Joshi' }, { time: '10:30-11:30', subject: 'Biology', teacher: 'Mrs. Nair' }, { time: '11:30-12:30', subject: 'History', teacher: 'Prof. Verma' }] },
+    70→    70→]
+    71→    71→
+    72→    72→const mockFees = [
+    73→    73→  { id: 'f1', title: 'Tuition Fee - Term 2', amount: 12000, students: 45, collected: 38, status: 'active' },
+    74→    74→  { id: 'f2', title: 'Lab Fee', amount: 2500, students: 45, collected: 20, status: 'active' },
+    75→    75→  { id: 'f3', title: 'Sports Fee', amount: 1500, students: 45, collected: 45, status: 'closed' },
+    76→    76→]
+    77→    77→
+    78→    78→const mockFeeCollections = [
+    79→    79→  { id: 'fc1', student: 'Aarav Sharma', fee: 'Tuition Fee - Term 2', amount: 12000, date: '2025-03-10', method: 'UPI' },
+    80→    80→  { id: 'fc2', student: 'Rahul Kumar', fee: 'Tuition Fee - Term 2', amount: 12000, date: '2025-03-09', method: 'Card' },
+    81→    81→  { id: 'fc3', student: 'Vikram Singh', fee: 'Lab Fee', amount: 2500, date: '2025-03-08', method: 'Net Banking' },
+    82→    82→]
+    83→    83→
+    84→    84→const mockNotifications = [
+    85→    85→  { id: 'n1', title: 'New Enrollment', message: '5 new students enrolled this week', type: 'info', isRead: false, createdAt: '2025-03-10' },
+    86→    86→  { id: 'n2', title: 'Fee Collection', message: '₹45,000 collected today', type: 'success', isRead: false, createdAt: '2025-03-09' },
+    87→    87→  { id: 'n3', title: 'Verification Update', message: 'Your verification is being reviewed', type: 'info', isRead: true, createdAt: '2025-03-08' },
+    88→    88→]
+    89→    89→
+    90→    90→const statusColor: Record<string, string> = {
+    91→    91→  paid: 'bg-emerald-100 text-emerald-700', pending: 'bg-amber-100 text-amber-700',
+    92→    92→  overdue: 'bg-red-100 text-red-700', active: 'bg-emerald-100 text-emerald-700',
+    93→    93→  closed: 'bg-gray-100 text-gray-700', verified: 'bg-emerald-100 text-emerald-700',
+    94→    94→  pending: 'bg-amber-100 text-amber-700', rejected: 'bg-red-100 text-red-700',
+    95→    95→  submitted: 'bg-teal-100 text-teal-700',
+    96→    96→}
+    97→    97→
+    98→    98→function formatDate(d: string) {
+    99→    99→  return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+   100→   100→}
+   101→   101→
+   102→   102→// ─── Institute Portal ─────────────────────────────────────────────────────────
+   103→   103→
+   104→   104→export function InstitutePortal() {
+   105→   105→  const { currentTab, currentScreen, screenParams, setCurrentScreen, currentUser } = useAppStore()
+   106→   106→  const navigate = (screen: string, params?: Record<string, any>) => setCurrentScreen(screen, params)
+   107→   107→
+   108→   108→  const [addStudentOpen, setAddStudentOpen] = useState(false)
+   109→   109→  const [importOpen, setImportOpen] = useState(false)
+   110→   110→  const [addTeacherOpen, setAddTeacherOpen] = useState(false)
+   111→   111→  const [createFeeOpen, setCreateFeeOpen] = useState(false)
+   112→   112→  const [upgradeOpen, setUpgradeOpen] = useState(false)
+   113→   113→  const [searchQuery, setSearchQuery] = useState('')
+   114→   114→  const [academicSubTab, setAcademicSubTab] = useState('courses')
+   115→   115→  const [verificationSubTab, setVerificationSubTab] = useState('status')
+   116→   116→  const [docUploaded, setDocUploaded] = useState<Record<string, boolean>>({})
+   117→   117→  const [submitted, setSubmitted] = useState(false)
+   118→   118→  const [instituteNotifPrefs, setInstituteNotifPrefs] = useState({ enrollment: true, fee: true, attendance: true, academic: true, email: true, sms: false })
+   119→   119→
+   120→   120→  // ─── Tab: Dashboard ─────────────────────────────────────────────────────────
+   121→   121→  if (currentTab === 'dashboard') {
+   122→   122→    if (currentScreen === 'notifications') {
+   123→   123→      return (
+   124→   124→        <div className="space-y-6">
+   125→   125→          <div className="flex items-center gap-3">
+   126→   126→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   127→   127→            <h2 className="text-2xl font-bold">Notifications</h2>
+   128→   128→          </div>
+   129→   129→          <div className="space-y-3">
+   130→   130→            {mockNotifications.map(n => (
+   131→   131→              <Card key={n.id} className={`${!n.isRead ? 'border-emerald-200 bg-emerald-50/30' : ''}`}>
+   132→   132→                <CardContent className="p-4 flex items-start gap-3">
+   133→   133→                  <div className={`mt-0.5 h-2 w-2 rounded-full flex-shrink-0 ${n.type === 'success' ? 'bg-emerald-500' : 'bg-teal-500'}`} />
+   134→   134→                  <div className="flex-1 min-w-0">
+   135→   135→                    <p className="font-semibold text-sm">{n.title}</p>
+   136→   136→                    <p className="text-sm text-muted-foreground mt-0.5">{n.message}</p>
+   137→   137→                    <p className="text-xs text-muted-foreground mt-1">{formatDate(n.createdAt)}</p>
+   138→   138→                  </div>
+   139→   139→                </CardContent>
+   140→   140→              </Card>
+   141→   141→            ))}
+   142→   142→          </div>
+   143→   143→        </div>
+   144→   144→      )
+   145→   145→    }
+   146→   146→
+   147→   147→    return (
+   148→   148→      <div className="space-y-6">
+   149→   149→        <div>
+   150→   150→          <h2 className="text-2xl font-bold">Welcome, {currentUser?.name || 'Institute'} 👋</h2>
+   151→   151→          <p className="text-muted-foreground mt-1">Here&apos;s what&apos;s happening at your institute today</p>
+   152→   152→        </div>
+   153→   153→
+   154→   154→        {/* Stat Cards */}
+   155→   155→        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   156→   156→          {[
+   157→   157→            { label: 'Total Students', value: '235', icon: <GraduationCap className="h-5 w-5" />, color: 'text-emerald-600 bg-emerald-50', change: '+12 this week' },
+   158→   158→            { label: 'Teachers', value: '18', icon: <Users className="h-5 w-5" />, color: 'text-teal-600 bg-teal-50', change: '+2 this month' },
+   159→   159→            { label: 'Revenue', value: '₹4.2L', icon: <DollarSign className="h-5 w-5" />, color: 'text-amber-600 bg-amber-50', change: '+18% vs last' },
+   160→   160→            { label: 'Courses', value: '24', icon: <BookOpen className="h-5 w-5" />, color: 'text-purple-600 bg-purple-50', change: '3 new' },
+   161→   161→          ].map(s => (
+   162→   162→            <Card key={s.label}>
+   163→   163→              <CardContent className="p-4">
+   164→   164→                <div className="flex items-center gap-3 mb-2">
+   165→   165→                  <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${s.color}`}>{s.icon}</div>
+   166→   166→                  <p className="text-2xl font-bold">{s.value}</p>
+   167→   167→                </div>
+   168→   168→                <p className="text-xs text-muted-foreground">{s.label}</p>
+   169→   169→                <p className="text-xs text-emerald-600 font-medium mt-0.5">{s.change}</p>
+   170→   170→              </CardContent>
+   171→   171→            </Card>
+   172→   172→          ))}
+   173→   173→        </div>
+   174→   174→
+   175→   175→        {/* Enrollment Chart */}
+   176→   176→        <Card>
+   177→   177→          <CardHeader><CardTitle className="text-base">Enrollment Trend</CardTitle></CardHeader>
+   178→   178→          <CardContent>
+   179→   179→            <div className="flex items-end gap-3 h-48">
+   180→   180→              {mockEnrollmentData.map(d => {
+   181→   181→                const maxStudents = Math.max(...mockEnrollmentData.map(e => e.students))
+   182→   182→                const heightPct = (d.students / maxStudents) * 100
+   183→   183→                return (
+   184→   184→                  <div key={d.month} className="flex-1 flex flex-col items-center gap-1">
+   185→   185→                    <span className="text-xs font-medium text-emerald-700">{d.students}</span>
+   186→   186→                    <div className="w-full bg-gray-100 rounded-t-md relative" style={{ height: `${heightPct}%` }}>
+   187→   187→                      <div className="absolute inset-0 bg-emerald-500 rounded-t-md" style={{ height: '100%' }} />
+   188→   188→                    </div>
+   189→   189→                    <span className="text-xs text-muted-foreground">{d.month}</span>
+   190→   190→                  </div>
+   191→   191→                )
+   192→   192→              })}
+   193→   193→            </div>
+   194→   194→          </CardContent>
+   195→   195→        </Card>
+   196→   196→
+   197→   197→        {/* Recent Activity & Quick Actions */}
+   198→   198→        <div className="grid md:grid-cols-2 gap-4">
+   199→   199→          <Card>
+   200→   200→            <CardHeader><CardTitle className="text-base">Recent Activity</CardTitle></CardHeader>
+   201→   201→            <CardContent className="space-y-3">
+   202→   202→              {[
+   203→   203→                { text: 'New student enrolled: Vikram Singh', time: '2h ago', icon: <UserPlus className="h-4 w-4 text-emerald-500" /> },
+   204→   204→                { text: 'Fee collected: ₹12,000 from Aarav', time: '4h ago', icon: <DollarSign className="h-4 w-4 text-amber-500" /> },
+   205→   205→                { text: 'Course published: Advanced Math', time: '1d ago', icon: <BookOpen className="h-4 w-4 text-teal-500" /> },
+   206→   206→              ].map((a, i) => (
+   207→   207→                <div key={i} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50">
+   208→   208→                  {a.icon}
+   209→   209→                  <div className="flex-1 min-w-0"><p className="text-sm truncate">{a.text}</p></div>
+   210→   210→                  <span className="text-xs text-muted-foreground flex-shrink-0">{a.time}</span>
+   211→   211→                </div>
+   212→   212→              ))}
+   213→   213→            </CardContent>
+   214→   214→          </Card>
+   215→   215→          <Card>
+   216→   216→            <CardHeader><CardTitle className="text-base">Quick Actions</CardTitle></CardHeader>
+   217→   217→            <CardContent className="grid grid-cols-2 gap-3">
+   218→   218→              {[
+   219→   219→                { label: 'Add Student', icon: <UserPlus className="h-5 w-5" />, action: () => { setCurrentScreen('add') } },
+   220→   220→                { label: 'Add Teacher', icon: <Users className="h-5 w-5" />, action: () => { setCurrentTab('teachers'); setCurrentScreen('add') } },
+   221→   221→                { label: 'Create Fee', icon: <CreditCard className="h-5 w-5" />, action: () => { setCurrentTab('fees'); setCurrentScreen('create') } },
+   222→   222→                { label: 'Notifications', icon: <Bell className="h-5 w-5" />, action: () => navigate('notifications') },
+   223→   223→              ].map(q => (
+   224→   224→                <Button key={q.label} variant="outline" className="h-auto py-3 flex-col gap-1" onClick={q.action}>
+   225→   225→                  {q.icon}<span className="text-xs">{q.label}</span>
+   226→   226→                </Button>
+   227→   227→              ))}
+   228→   228→            </CardContent>
+   229→   229→          </Card>
+   230→   230→        </div>
+   231→   231→      </div>
+   232→   232→    )
+   233→   233→  }
+   234→   234→
+   235→   235→  // ─── Tab: Students ──────────────────────────────────────────────────────────
+   236→   236→  if (currentTab === 'students') {
+   237→   237→    if (currentScreen === 'add') {
+   238→   238→      return (
+   239→   239→        <div className="space-y-6">
+   240→   240→          <div className="flex items-center gap-3">
+   241→   241→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   242→   242→            <h2 className="text-2xl font-bold">Add Student</h2>
+   243→   243→          </div>
+   244→   244→          <Card>
+   245→   245→            <CardContent className="space-y-4 p-6">
+   246→   246→              <div className="grid md:grid-cols-2 gap-4">
+   247→   247→                <div className="space-y-2"><Label>First Name</Label><Input placeholder="Enter first name" /></div>
+   248→   248→                <div className="space-y-2"><Label>Last Name</Label><Input placeholder="Enter last name" /></div>
+   249→   249→                <div className="space-y-2"><Label>Email</Label><Input type="email" placeholder="student@email.com" /></div>
+   250→   250→                <div className="space-y-2"><Label>Phone</Label><Input placeholder="+91 9876543210" /></div>
+   251→   251→                <div className="space-y-2"><Label>Grade</Label>
+   252→   252→                  <Select><SelectTrigger><SelectValue placeholder="Select grade" /></SelectTrigger><SelectContent>
+   253→   253→                    {Array.from({ length: 12 }, (_, i) => <SelectItem key={i} value={`Grade ${i + 1}`}>Grade {i + 1}</SelectItem>)}
+   254→   254→                  </SelectContent></Select>
+   255→   255→                </div>
+   256→   256→                <div className="space-y-2"><Label>Batch</Label>
+   257→   257→                  <Select><SelectTrigger><SelectValue placeholder="Select batch" /></SelectTrigger><SelectContent>
+   258→   258→                    {mockBatches.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+   259→   259→                  </SelectContent></Select>
+   260→   260→                </div>
+   261→   261→              </div>
+   262→   262→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700">Add Student</Button>
+   263→   263→            </CardContent>
+   264→   264→          </Card>
+   265→   265→        </div>
+   266→   266→      )
+   267→   267→    }
+   268→   268→
+   269→   269→    if (currentScreen === 'import') {
+   270→   270→      return (
+   271→   271→        <div className="space-y-6">
+   272→   272→          <div className="flex items-center gap-3">
+   273→   273→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   274→   274→            <h2 className="text-2xl font-bold">Import Students</h2>
+   275→   275→          </div>
+   276→   276→          <Card>
+   277→   277→            <CardContent className="p-6 space-y-4">
+   278→   278→              <Alert className="border-teal-200 bg-teal-50">
+   279→   279→                <FileText className="h-4 w-4 text-teal-600" />
+   280→   280→                <AlertDescription className="text-teal-800">Upload a CSV or Excel file with student data. Required columns: First Name, Last Name, Email, Grade.</AlertDescription>
+   281→   281→              </Alert>
+   282→   282→              <div className="border-2 border-dashed rounded-lg p-8 text-center hover:border-emerald-400 transition-colors cursor-pointer">
+   283→   283→                <Upload className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+   284→   284→                <p className="font-medium">Drag & drop or click to upload</p>
+   285→   285→                <p className="text-sm text-muted-foreground mt-1">CSV, XLSX up to 5MB</p>
+   286→   286→              </div>
+   287→   287→              <Button variant="outline" className="w-full"><Download className="h-4 w-4 mr-2" />Download Template</Button>
+   288→   288→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700">Import Students</Button>
+   289→   289→            </CardContent>
+   290→   290→          </Card>
+   291→   291→        </div>
+   292→   292→      )
+   293→   293→    }
+   294→   294→
+   295→   295→    if (currentScreen === 'detail') {
+   296→   296→      const studentId = screenParams?.studentId
+   297→   297→      const student = mockStudents.find(s => s.id === studentId) || mockStudents[0]
+   298→   298→      return (
+   299→   299→        <div className="space-y-6">
+   300→   300→          <div className="flex items-center gap-3">
+   301→   301→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   302→   302→            <h2 className="text-2xl font-bold">{student.name}</h2>
+   303→   303→          </div>
+   304→   304→          <div className="grid md:grid-cols-3 gap-4">
+   305→   305→            <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-emerald-600">{student.enrolled}</p><p className="text-xs text-muted-foreground">Courses Enrolled</p></CardContent></Card>
+   306→   306→            <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-teal-600">{student.attendance}%</p><p className="text-xs text-muted-foreground">Attendance</p></CardContent></Card>
+   307→   307→            <Card><CardContent className="p-4 text-center"><Badge className={`${statusColor[student.fees] || ''} capitalize`}>{student.fees}</Badge><p className="text-xs text-muted-foreground mt-1">Fee Status</p></CardContent></Card>
+   308→   308→          </div>
+   309→   309→          <Card>
+   310→   310→            <CardHeader><CardTitle className="text-base">Student Info</CardTitle></CardHeader>
+   311→   311→            <CardContent className="space-y-2 text-sm">
+   312→   312→              <div className="flex justify-between"><span className="text-muted-foreground">Email</span><span>{student.email}</span></div>
+   313→   313→              <div className="flex justify-between"><span className="text-muted-foreground">Grade</span><span>{student.grade}</span></div>
+   314→   314→              <div className="flex justify-between"><span className="text-muted-foreground">Joined</span><span>Jan 2025</span></div>
+   315→   315→            </CardContent>
+   316→   316→          </Card>
+   317→   317→        </div>
+   318→   318→      )
+   319→   319→    }
+   320→   320→
+   321→   321→    if (currentScreen === 'promote') {
+   322→   322→      return (
+   323→   323→        <div className="space-y-6">
+   324→   324→          <div className="flex items-center gap-3">
+   325→   325→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   326→   326→            <h2 className="text-2xl font-bold">Promote Students</h2>
+   327→   327→          </div>
+   328→   328→          <Card>
+   329→   329→            <CardContent className="space-y-4 p-6">
+   330→   330→              <div className="grid md:grid-cols-2 gap-4">
+   331→   331→                <div className="space-y-2"><Label>From Grade</Label>
+   332→   332→                  <Select><SelectTrigger><SelectValue placeholder="Select grade" /></SelectTrigger><SelectContent>
+   333→   333→                    {Array.from({ length: 12 }, (_, i) => <SelectItem key={i} value={`Grade ${i + 1}`}>Grade {i + 1}</SelectItem>)}
+   334→   334→                  </SelectContent></Select>
+   335→   335→                </div>
+   336→   336→                <div className="space-y-2"><Label>To Grade</Label>
+   337→   337→                  <Select><SelectTrigger><SelectValue placeholder="Select grade" /></SelectTrigger><SelectContent>
+   338→   338→                    {Array.from({ length: 12 }, (_, i) => <SelectItem key={i} value={`Grade ${i + 1}`}>Grade {i + 1}</SelectItem>)}
+   339→   339→                  </SelectContent></Select>
+   340→   340→                </div>
+   341→   341→              </div>
+   342→   342→              <Alert><AlertDescription>This will promote all eligible students from the selected grade. This action cannot be undone.</AlertDescription></Alert>
+   343→   343→              <div className="text-sm text-muted-foreground">Students found: 25</div>
+   344→   344→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700"><TrendingUp className="h-4 w-4 mr-2" />Promote Students</Button>
+   345→   345→            </CardContent>
+   346→   346→          </Card>
+   347→   347→        </div>
+   348→   348→      )
+   349→   349→    }
+   350→   350→
+   351→   351→    // Default students list
+   352→   352→    const filteredStudents = mockStudents.filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.email.toLowerCase().includes(searchQuery.toLowerCase()))
+   353→   353→    return (
+   354→   354→      <div className="space-y-6">
+   355→   355→        <div className="flex items-center justify-between">
+   356→   356→          <h2 className="text-2xl font-bold">Students</h2>
+   357→   357→          <div className="flex gap-2">
+   358→   358→            <Button variant="outline" onClick={() => navigate('import')}><Upload className="h-4 w-4 mr-2" />Import</Button>
+   359→   359→            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('add')}><Plus className="h-4 w-4 mr-2" />Add Student</Button>
+   360→   360→          </div>
+   361→   361→        </div>
+   362→   362→
+   363→   363→        <div className="relative">
+   364→   364→          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+   365→   365→          <Input placeholder="Search students..." className="pl-8" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+   366→   366→        </div>
+   367→   367→
+   368→   368→        <Card>
+   369→   369→          <CardContent className="p-0">
+   370→   370→            <Table>
+   371→   371→              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Grade</TableHead><TableHead>Attendance</TableHead><TableHead>Fees</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+   372→   372→              <TableBody>
+   373→   373→                {filteredStudents.map(s => (
+   374→   374→                  <TableRow key={s.id}>
+   375→   375→                    <TableCell><div className="flex items-center gap-2"><Avatar className="h-7 w-7"><AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs">{s.name.charAt(0)}</AvatarFallback></Avatar><span className="font-medium">{s.name}</span></div></TableCell>
+   376→   376→                    <TableCell className="text-muted-foreground">{s.email}</TableCell>
+   377→   377→                    <TableCell>{s.grade}</TableCell>
+   378→   378→                    <TableCell><span className={s.attendance >= 90 ? 'text-emerald-600' : 'text-amber-600'}>{s.attendance}%</span></TableCell>
+   379→   379→                    <TableCell><Badge className={`${statusColor[s.fees] || ''} capitalize text-xs`}>{s.fees}</Badge></TableCell>
+   380→   380→                    <TableCell><Button size="sm" variant="ghost" onClick={() => navigate('detail', { studentId: s.id })}><Eye className="h-4 w-4" /></Button></TableCell>
+   381→   381→                  </TableRow>
+   382→   382→                ))}
+   383→   383→              </TableBody>
+   384→   384→            </Table>
+   385→   385→          </CardContent>
+   386→   386→        </Card>
+   387→   387→
+   388→   388→        <Button variant="outline" className="w-full" onClick={() => navigate('promote')}><TrendingUp className="h-4 w-4 mr-2" />Batch Promote Students</Button>
+   389→   389→      </div>
+   390→   390→    )
+   391→   391→  }
+   392→   392→
+   393→   393→  // ─── Tab: Teachers ──────────────────────────────────────────────────────────
+   394→   394→  if (currentTab === 'teachers') {
+   395→   395→    if (currentScreen === 'add') {
+   396→   396→      return (
+   397→   397→        <div className="space-y-6">
+   398→   398→          <div className="flex items-center gap-3">
+   399→   399→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   400→   400→            <h2 className="text-2xl font-bold">Add Teacher</h2>
+   401→   401→          </div>
+   402→   402→          <Card>
+   403→   403→            <CardContent className="space-y-4 p-6">
+   404→   404→              <div className="grid md:grid-cols-2 gap-4">
+   405→   405→                <div className="space-y-2"><Label>Full Name</Label><Input placeholder="Enter full name" /></div>
+   406→   406→                <div className="space-y-2"><Label>Email</Label><Input type="email" placeholder="teacher@email.com" /></div>
+   407→   407→                <div className="space-y-2"><Label>Phone</Label><Input placeholder="+91 9876543210" /></div>
+   408→   408→                <div className="space-y-2"><Label>Subject</Label>
+   409→   409→                  <Select><SelectTrigger><SelectValue placeholder="Select subject" /></SelectTrigger><SelectContent>
+   410→   410→                    <SelectItem value="math">Mathematics</SelectItem>
+   411→   411→                    <SelectItem value="science">Science</SelectItem>
+   412→   412→                    <SelectItem value="english">English</SelectItem>
+   413→   413→                    <SelectItem value="history">History</SelectItem>
+   414→   414→                  </SelectContent></Select>
+   415→   415→                </div>
+   416→   416→                <div className="space-y-2 md:col-span-2"><Label>Qualification</Label><Input placeholder="e.g., M.Sc Mathematics, B.Ed" /></div>
+   417→   417→              </div>
+   418→   418→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700">Add Teacher</Button>
+   419→   419→            </CardContent>
+   420→   420→          </Card>
+   421→   421→        </div>
+   422→   422→      )
+   423→   423→    }
+   424→   424→
+   425→   425→    if (currentScreen === 'detail') {
+   426→   426→      const teacherId = screenParams?.teacherId
+   427→   427→      const teacher = mockTeachers.find(t => t.id === teacherId) || mockTeachers[0]
+   428→   428→      return (
+   429→   429→        <div className="space-y-6">
+   430→   430→          <div className="flex items-center gap-3">
+   431→   431→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   432→   432→            <h2 className="text-2xl font-bold">{teacher.name}</h2>
+   433→   433→          </div>
+   434→   434→          <Card>
+   435→   435→            <CardContent className="p-6">
+   436→   436→              <div className="flex items-center gap-4 mb-4">
+   437→   437→                <Avatar className="h-16 w-16"><AvatarFallback className="bg-teal-100 text-teal-700 text-2xl">{teacher.name.charAt(0)}</AvatarFallback></Avatar>
+   438→   438→                <div>
+   439→   439→                  <p className="text-xl font-bold">{teacher.name}</p>
+   440→   440→                  <p className="text-sm text-muted-foreground">{teacher.email}</p>
+   441→   441→                  <div className="flex items-center gap-1 mt-1"><Star className="h-4 w-4 text-amber-500 fill-amber-500" /><span className="text-sm font-medium">{teacher.rating}</span></div>
+   442→   442→                </div>
+   443→   443→              </div>
+   444→   444→              <div className="grid grid-cols-3 gap-4">
+   445→   445→                <div className="text-center p-3 bg-muted/50 rounded-lg"><p className="text-xl font-bold">{teacher.courses}</p><p className="text-xs text-muted-foreground">Courses</p></div>
+   446→   446→                <div className="text-center p-3 bg-muted/50 rounded-lg"><p className="text-xl font-bold">{teacher.students}</p><p className="text-xs text-muted-foreground">Students</p></div>
+   447→   447→                <div className="text-center p-3 bg-muted/50 rounded-lg"><p className="text-xl font-bold">{teacher.subjects.length}</p><p className="text-xs text-muted-foreground">Subjects</p></div>
+   448→   448→              </div>
+   449→   449→            </CardContent>
+   450→   450→          </Card>
+   451→   451→          <Card>
+   452→   452→            <CardHeader><CardTitle className="text-base">Subjects</CardTitle></CardHeader>
+   453→   453→            <CardContent className="flex flex-wrap gap-2">
+   454→   454→              {teacher.subjects.map(s => <Badge key={s} className="bg-emerald-100 text-emerald-700">{s}</Badge>)}
+   455→   455→            </CardContent>
+   456→   456→          </Card>
+   457→   457→        </div>
+   458→   458→      )
+   459→   459→    }
+   460→   460→
+   461→   461→    // Default teachers list
+   462→   462→    return (
+   463→   463→      <div className="space-y-6">
+   464→   464→        <div className="flex items-center justify-between">
+   465→   465→          <h2 className="text-2xl font-bold">Teachers</h2>
+   466→   466→          <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('add')}><Plus className="h-4 w-4 mr-2" />Add Teacher</Button>
+   467→   467→        </div>
+   468→   468→        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+   469→   469→          {mockTeachers.map(t => (
+   470→   470→            <Card key={t.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => navigate('detail', { teacherId: t.id })}>
+   471→   471→              <CardContent className="p-4">
+   472→   472→                <div className="flex items-center gap-3 mb-3">
+   473→   473→                  <Avatar className="h-10 w-10"><AvatarFallback className="bg-teal-100 text-teal-700">{t.name.charAt(0)}</AvatarFallback></Avatar>
+   474→   474→                  <div><p className="font-semibold text-sm">{t.name}</p><p className="text-xs text-muted-foreground">{t.email}</p></div>
+   475→   475→                </div>
+   476→   476→                <div className="flex flex-wrap gap-1 mb-3">
+   477→   477→                  {t.subjects.map(s => <Badge key={s} variant="secondary" className="text-xs bg-emerald-50 text-emerald-700">{s}</Badge>)}
+   478→   478→                </div>
+   479→   479→                <div className="flex items-center justify-between text-sm">
+   480→   480→                  <div className="flex items-center gap-1"><Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" /><span className="font-medium">{t.rating}</span></div>
+   481→   481→                  <span className="text-muted-foreground">{t.students} students</span>
+   482→   482→                </div>
+   483→   483→              </CardContent>
+   484→   484→            </Card>
+   485→   485→          ))}
+   486→   486→        </div>
+   487→   487→      </div>
+   488→   488→    )
+   489→   489→  }
+   490→   490→
+   491→   491→  // ─── Tab: Academic ──────────────────────────────────────────────────────────
+   492→   492→  if (currentTab === 'academic') {
+   493→   493→    return (
+   494→   494→      <div className="space-y-6">
+   495→   495→        <h2 className="text-2xl font-bold">Academic</h2>
+   496→   496→        <Tabs value={academicSubTab} onValueChange={setAcademicSubTab}>
+   497→   497→          <TabsList className="grid grid-cols-3 w-full max-w-md">
+   498→   498→            <TabsTrigger value="courses">Courses</TabsTrigger>
+   499→   499→            <TabsTrigger value="timetable">Timetable</TabsTrigger>
+   500→   500→            <TabsTrigger value="batches">Batches</TabsTrigger>
+   501→   501→          </TabsList>
+   502→   502→
+   503→   503→          <TabsContent value="courses" className="mt-4 space-y-4">
+   504→   504→            <div className="flex justify-end"><Button className="bg-emerald-600 hover:bg-emerald-700"><Plus className="h-4 w-4 mr-2" />Add Course</Button></div>
+   505→   505→            <div className="grid md:grid-cols-2 gap-4">
+   506→   506→              {mockCourses.map(c => (
+   507→   507→                <Card key={c.id} className="hover:shadow-md transition-shadow">
+   508→   508→                  <CardContent className="p-4">
+   509→   509→                    <div className="flex items-start justify-between mb-2">
+   510→   510→                      <div>
+   511→   511→                        <p className="font-semibold">{c.title}</p>
+   512→   512→                        <p className="text-sm text-muted-foreground">{c.teacher}</p>
+   513→   513→                      </div>
+   514→   514→                      <Badge className={c.published ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>{c.published ? 'Published' : 'Draft'}</Badge>
+   515→   515→                    </div>
+   516→   516→                    <div className="flex items-center justify-between text-sm text-muted-foreground">
+   517→   517→                      <span>{c.students} students</span>
+   518→   518→                      <span>{c.lessons} lessons</span>
+   519→   519→                    </div>
+   520→   520→                  </CardContent>
+   521→   521→                </Card>
+   522→   522→              ))}
+   523→   523→            </div>
+   524→   524→          </TabsContent>
+   525→   525→
+   526→   526→          <TabsContent value="timetable" className="mt-4 space-y-4">
+   527→   527→            {mockTimetable.map(day => (
+   528→   528→              <Card key={day.day}>
+   529→   529→                <CardHeader className="pb-2"><CardTitle className="text-base">{day.day}</CardTitle></CardHeader>
+   530→   530→                <CardContent>
+   531→   531→                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+   532→   532→                    {day.slots.map((slot, i) => (
+   533→   533→                      <div key={i} className="p-3 rounded-lg bg-emerald-50 border border-emerald-100">
+   534→   534→                        <p className="text-xs font-medium text-emerald-700">{slot.time}</p>
+   535→   535→                        <p className="text-sm font-semibold mt-0.5">{slot.subject}</p>
+   536→   536→                        <p className="text-xs text-muted-foreground">{slot.teacher}</p>
+   537→   537→                      </div>
+   538→   538→                    ))}
+   539→   539→                  </div>
+   540→   540→                </CardContent>
+   541→   541→              </Card>
+   542→   542→            ))}
+   543→   543→          </TabsContent>
+   544→   544→
+   545→   545→          <TabsContent value="batches" className="mt-4 space-y-4">
+   546→   546→            <div className="flex justify-end"><Button className="bg-emerald-600 hover:bg-emerald-700"><Plus className="h-4 w-4 mr-2" />Add Batch</Button></div>
+   547→   547→            <Card>
+   548→   548→              <CardContent className="p-0">
+   549→   549→                <Table>
+   550→   550→                  <TableHeader><TableRow><TableHead>Batch Name</TableHead><TableHead>Students</TableHead><TableHead>Timing</TableHead><TableHead>Courses</TableHead></TableRow></TableHeader>
+   551→   551→                  <TableBody>
+   552→   552→                    {mockBatches.map(b => (
+   553→   553→                      <TableRow key={b.id}>
+   554→   554→                        <TableCell className="font-medium">{b.name}</TableCell>
+   555→   555→                        <TableCell>{b.students}</TableCell>
+   556→   556→                        <TableCell>{b.timing}</TableCell>
+   557→   557→                        <TableCell>{b.courses}</TableCell>
+   558→   558→                      </TableRow>
+   559→   559→                    ))}
+   560→   560→                  </TableBody>
+   561→   561→                </Table>
+   562→   562→              </CardContent>
+   563→   563→            </Card>
+   564→   564→          </TabsContent>
+   565→   565→        </Tabs>
+   566→   566→      </div>
+   567→   567→    )
+   568→   568→  }
+   569→   569→
+   570→   570→  // ─── Tab: Fees ──────────────────────────────────────────────────────────────
+   571→   571→  if (currentTab === 'fees') {
+   572→   572→    if (currentScreen === 'create') {
+   573→   573→      return (
+   574→   574→        <div className="space-y-6">
+   575→   575→          <div className="flex items-center gap-3">
+   576→   576→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   577→   577→            <h2 className="text-2xl font-bold">Create Fee</h2>
+   578→   578→          </div>
+   579→   579→          <Card>
+   580→   580→            <CardContent className="space-y-4 p-6">
+   581→   581→              <div className="grid md:grid-cols-2 gap-4">
+   582→   582→                <div className="space-y-2"><Label>Fee Title</Label><Input placeholder="e.g., Tuition Fee - Term 2" /></div>
+   583→   583→                <div className="space-y-2"><Label>Amount (₹)</Label><Input type="number" placeholder="0" /></div>
+   584→   584→                <div className="space-y-2"><Label>Due Date</Label><Input type="date" /></div>
+   585→   585→                <div className="space-y-2"><Label>Applicable To</Label>
+   586→   586→                  <Select><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent>
+   587→   587→                    <SelectItem value="all">All Students</SelectItem>
+   588→   588→                    <SelectItem value="grade">Specific Grade</SelectItem>
+   589→   589→                    <SelectItem value="batch">Specific Batch</SelectItem>
+   590→   590→                  </SelectContent></Select>
+   591→   591→                </div>
+   592→   592→              </div>
+   593→   593→              <div className="space-y-2"><Label>Description</Label><Textarea placeholder="Fee description..." /></div>
+   594→   594→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700">Create Fee</Button>
+   595→   595→            </CardContent>
+   596→   596→          </Card>
+   597→   597→        </div>
+   598→   598→      )
+   599→   599→    }
+   600→   600→
+   601→   601→    if (currentScreen === 'collect') {
+   602→   602→      return (
+   603→   603→        <div className="space-y-6">
+   604→   604→          <div className="flex items-center gap-3">
+   605→   605→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   606→   606→            <h2 className="text-2xl font-bold">Fee Collection</h2>
+   607→   607→          </div>
+   608→   608→          <Card>
+   609→   609→            <CardContent className="p-0">
+   610→   610→              <Table>
+   611→   611→                <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Fee</TableHead><TableHead>Amount</TableHead><TableHead>Date</TableHead><TableHead>Method</TableHead></TableRow></TableHeader>
+   612→   612→                <TableBody>
+   613→   613→                  {mockFeeCollections.map(fc => (
+   614→   614→                    <TableRow key={fc.id}>
+   615→   615→                      <TableCell className="font-medium">{fc.student}</TableCell>
+   616→   616→                      <TableCell>{fc.fee}</TableCell>
+   617→   617→                      <TableCell>₹{fc.amount.toLocaleString()}</TableCell>
+   618→   618→                      <TableCell>{formatDate(fc.date)}</TableCell>
+   619→   619→                      <TableCell>{fc.method}</TableCell>
+   620→   620→                    </TableRow>
+   621→   621→                  ))}
+   622→   622→                </TableBody>
+   623→   623→              </Table>
+   624→   624→            </CardContent>
+   625→   625→          </Card>
+   626→   626→        </div>
+   627→   627→      )
+   628→   628→    }
+   629→   629→
+   630→   630→    if (currentScreen === 'reports') {
+   631→   631→      return (
+   632→   632→        <div className="space-y-6">
+   633→   633→          <div className="flex items-center gap-3">
+   634→   634→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   635→   635→            <h2 className="text-2xl font-bold">Fee Reports</h2>
+   636→   636→          </div>
+   637→   637→          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   638→   638→            <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-emerald-600">₹5.4L</p><p className="text-xs text-muted-foreground">Total Collected</p></CardContent></Card>
+   639→   639→            <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-amber-600">₹1.2L</p><p className="text-xs text-muted-foreground">Pending</p></CardContent></Card>
+   640→   640→            <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-red-600">₹36K</p><p className="text-xs text-muted-foreground">Overdue</p></CardContent></Card>
+   641→   641→            <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold">82%</p><p className="text-xs text-muted-foreground">Collection Rate</p></CardContent></Card>
+   642→   642→          </div>
+   643→   643→          <Card>
+   644→   644→            <CardContent className="p-6 text-center">
+   645→   645→              <BarChart3 className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+   646→   646→              <p className="font-medium">Detailed Fee Analytics</p>
+   647→   647→              <p className="text-sm text-muted-foreground mt-1">Fee collection trends and breakdowns</p>
+   648→   648→            </CardContent>
+   649→   649→          </Card>
+   650→   650→        </div>
+   651→   651→      )
+   652→   652→    }
+   653→   653→
+   654→   654→    // Default fees
+   655→   655→    const totalCollected = mockFees.reduce((s, f) => s + (f.amount * f.collected), 0)
+   656→   656→    return (
+   657→   657→      <div className="space-y-6">
+   658→   658→        <div className="flex items-center justify-between">
+   659→   659→          <h2 className="text-2xl font-bold">Fees</h2>
+   660→   660→          <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('create')}><Plus className="h-4 w-4 mr-2" />Create Fee</Button>
+   661→   661→        </div>
+   662→   662→
+   663→   663→        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+   664→   664→          <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-emerald-600">₹{(totalCollected / 100000).toFixed(1)}L</p><p className="text-xs text-muted-foreground">Total Collected</p></CardContent></Card>
+   665→   665→          <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-amber-600">{mockFees.filter(f => f.status === 'active').length}</p><p className="text-xs text-muted-foreground">Active Fees</p></CardContent></Card>
+   666→   666→          <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold">45</p><p className="text-xs text-muted-foreground">Total Students</p></CardContent></Card>
+   667→   667→        </div>
+   668→   668→
+   669→   669→        <Card>
+   670→   670→          <CardContent className="p-0">
+   671→   671→            <Table>
+   672→   672→              <TableHeader><TableRow><TableHead>Fee</TableHead><TableHead>Amount</TableHead><TableHead>Students</TableHead><TableHead>Collected</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+   673→   673→              <TableBody>
+   674→   674→                {mockFees.map(f => (
+   675→   675→                  <TableRow key={f.id}>
+   676→   676→                    <TableCell className="font-medium">{f.title}</TableCell>
+   677→   677→                    <TableCell>₹{f.amount.toLocaleString()}</TableCell>
+   678→   678→                    <TableCell>{f.students}</TableCell>
+   679→   679→                    <TableCell>{f.collected}/{f.students}</TableCell>
+   680→   680→                    <TableCell><Badge className={`${statusColor[f.status] || ''} capitalize text-xs`}>{f.status}</Badge></TableCell>
+   681→   681→                  </TableRow>
+   682→   682→                ))}
+   683→   683→              </TableBody>
+   684→   684→            </Table>
+   685→   685→          </CardContent>
+   686→   686→        </Card>
+   687→   687→
+   688→   688→        <div className="grid grid-cols-2 gap-4">
+   689→   689→          <Button variant="outline" className="w-full" onClick={() => navigate('collect')}><CreditCard className="h-4 w-4 mr-2" />Collection Records</Button>
+   690→   690→          <Button variant="outline" className="w-full" onClick={() => navigate('reports')}><BarChart3 className="h-4 w-4 mr-2" />Fee Reports</Button>
+   691→   691→        </div>
+   692→   692→      </div>
+   693→   693→    )
+   694→   694→  }
+   695→   695→
+   696→   696→  // ─── Tab: Verification ──────────────────────────────────────────────────────
+   697→   697→  if (currentTab === 'verification') {
+   698→   698→    if (currentScreen === 'documents') {
+   699→   699→      return (
+   700→   700→        <div className="space-y-6">
+   701→   701→          <div className="flex items-center gap-3">
+   702→   702→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   703→   703→            <h2 className="text-2xl font-bold">Upload Documents</h2>
+   704→   704→          </div>
+   705→   705→
+   706→   706→          {[
+   707→   707→            { key: 'regCert', title: 'Registration Certificate', desc: 'Official institute registration document' },
+   708→   708→            { key: 'taxDoc', title: 'Tax Document', desc: 'GST/PAN/TIN certificate' },
+   709→   709→            { key: 'addressProof', title: 'Address Proof', desc: 'Utility bill or rental agreement' },
+   710→   710→            { key: 'photoId', title: 'Photo ID', desc: 'Director/Principal ID proof' },
+   711→   711→          ].map(doc => (
+   712→   712→            <Card key={doc.key}>
+   713→   713→              <CardContent className="p-4 flex items-center justify-between">
+   714→   714→                <div>
+   715→   715→                  <p className="font-semibold text-sm">{doc.title}</p>
+   716→   716→                  <p className="text-xs text-muted-foreground">{doc.desc}</p>
+   717→   717→                </div>
+   718→   718→                {docUploaded[doc.key] ? (
+   719→   719→                  <Badge className="bg-emerald-100 text-emerald-700"><CheckCircle className="h-3 w-3 mr-1" />Uploaded</Badge>
+   720→   720→                ) : (
+   721→   721→                  <Button size="sm" variant="outline" onClick={() => setDocUploaded(p => ({ ...p, [doc.key]: true }))}><Upload className="h-4 w-4 mr-1" />Upload</Button>
+   722→   722→                )}
+   723→   723→              </CardContent>
+   724→   724→            </Card>
+   725→   725→          ))}
+   726→   726→
+   727→   727→          <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => { setSubmitted(true); setTimeout(() => { setSubmitted(false); navigate('') }, 2000) }} disabled={submitted}>
+   728→   728→            {submitted ? <><CheckCircle className="h-4 w-4 mr-2" />Submitted!</> : <>Submit Documents</>}
+   729→   729→          </Button>
+   730→   730→        </div>
+   731→   731→      )
+   732→   732→    }
+   733→   733→
+   734→   734→    if (currentScreen === 'submit') {
+   735→   735→      return (
+   736→   736→        <div className="space-y-6">
+   737→   737→          <div className="flex items-center gap-3">
+   738→   738→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   739→   739→            <h2 className="text-2xl font-bold">Submit for Verification</h2>
+   740→   740→          </div>
+   741→   741→          <Card>
+   742→   742→            <CardContent className="p-6 text-center">
+   743→   743→              <Shield className="h-12 w-12 mx-auto text-emerald-500 mb-4" />
+   744→   744→              <h3 className="text-lg font-semibold">Ready to Submit?</h3>
+   745→   745→              <p className="text-sm text-muted-foreground mt-2 mb-4">Make sure all required documents are uploaded before submitting for verification.</p>
+   746→   746→              <div className="space-y-2 mb-4 text-left">
+   747→   747→                <div className="flex items-center justify-between p-2 bg-muted/50 rounded"><span className="text-sm">Registration Certificate</span><Badge className="bg-emerald-100 text-emerald-700 text-xs">Uploaded</Badge></div>
+   748→   748→                <div className="flex items-center justify-between p-2 bg-muted/50 rounded"><span className="text-sm">Tax Document</span><Badge className="bg-amber-100 text-amber-700 text-xs">Pending</Badge></div>
+   749→   749→              </div>
+   750→   750→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700">Submit for Verification</Button>
+   751→   751→            </CardContent>
+   752→   752→          </Card>
+   753→   753→        </div>
+   754→   754→      )
+   755→   755→    }
+   756→   756→
+   757→   757→    // Default verification
+   758→   758→    return (
+   759→   759→      <div className="space-y-6">
+   760→   760→        <h2 className="text-2xl font-bold">Verification</h2>
+   761→   761→
+   762→   762→        <Alert className="border-amber-200 bg-amber-50">
+   763→   763→          <AlertCircle className="h-4 w-4 text-amber-600" />
+   764→   764→          <AlertDescription className="text-amber-800">Your institute verification is <strong>pending</strong>. Upload required documents and submit for review.</AlertDescription>
+   765→   765→        </Alert>
+   766→   766→
+   767→   767→        <Card>
+   768→   768→          <CardContent className="p-6">
+   769→   769→            <div className="flex items-center gap-4 mb-4">
+   770→   770→              <div className="h-14 w-14 rounded-full bg-amber-100 flex items-center justify-center"><Shield className="h-7 w-7 text-amber-600" /></div>
+   771→   771→              <div>
+   772→   772→                <p className="text-lg font-semibold">Verification Status</p>
+   773→   773→                <Badge className="bg-amber-100 text-amber-700 mt-1">Pending</Badge>
+   774→   774→              </div>
+   775→   775→            </div>
+   776→   776→            <p className="text-sm text-muted-foreground mb-4">Complete the verification process to unlock all features and build trust with parents and students.</p>
+   777→   777→            <div className="grid grid-cols-2 gap-3">
+   778→   778→              <Button variant="outline" className="w-full" onClick={() => navigate('documents')}><Upload className="h-4 w-4 mr-2" />Upload Documents</Button>
+   779→   779→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('submit')}><Shield className="h-4 w-4 mr-2" />Submit</Button>
+   780→   780→            </div>
+   781→   781→          </CardContent>
+   782→   782→        </Card>
+   783→   783→      </div>
+   784→   784→    )
+   785→   785→  }
+   786→   786→
+   787→   787→  // ─── Tab: Subscription ──────────────────────────────────────────────────────
+   788→   788→  if (currentTab === 'subscription') {
+   789→   789→    if (currentScreen === 'upgrade') {
+   790→   790→      return (
+   791→   791→        <div className="space-y-6">
+   792→   792→          <div className="flex items-center gap-3">
+   793→   793→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   794→   794→            <h2 className="text-2xl font-bold">Upgrade Plan</h2>
+   795→   795→          </div>
+   796→   796→          <Card>
+   797→   797→            <CardContent className="p-6 text-center">
+   798→   798→              <Crown className="h-12 w-12 mx-auto text-amber-500 mb-4" />
+   799→   799→              <h3 className="text-lg font-semibold">Upgrade to Professional?</h3>
+   800→   800→              <p className="text-3xl font-bold mt-2">₹99<span className="text-base font-normal text-muted-foreground">/month</span></p>
+   801→   801→              <p className="text-sm text-muted-foreground mt-2 mb-4">Unlock unlimited students, teachers, and advanced features.</p>
+   802→   802→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700">Confirm Upgrade</Button>
+   803→   803→            </CardContent>
+   804→   804→          </Card>
+   805→   805→        </div>
+   806→   806→      )
+   807→   807→    }
+   808→   808→
+   809→   809→    // Default subscription
+   810→   810→    const plans = [
+   811→   811→      { name: 'Free', price: 0, features: ['50 Students', '5 Teachers', '2 Courses', 'Basic Support'], current: true },
+   812→   812→      { name: 'Starter', price: 29, features: ['200 Students', '15 Teachers', '10 Courses', 'Email Support', 'Analytics'], current: false },
+   813→   813→      { name: 'Professional', price: 99, features: ['Unlimited Students', 'Unlimited Teachers', 'Unlimited Courses', 'Priority Support', 'Advanced Analytics', 'Custom Branding'], current: false },
+   814→   814→      { name: 'Enterprise', price: 299, features: ['Everything in Pro', 'Dedicated Manager', 'Custom Integration', 'SLA Guarantee', 'Training Sessions'], current: false },
+   815→   815→    ]
+   816→   816→
+   817→   817→    return (
+   818→   818→      <div className="space-y-6">
+   819→   819→        <h2 className="text-2xl font-bold">Subscription</h2>
+   820→   820→
+   821→   821→        {/* Current Plan */}
+   822→   822→        <Card className="border-emerald-200 bg-emerald-50/50">
+   823→   823→          <CardContent className="p-6">
+   824→   824→            <div className="flex items-center justify-between mb-3">
+   825→   825→              <div>
+   826→   826→                <p className="text-sm text-muted-foreground">Current Plan</p>
+   827→   827→                <p className="text-xl font-bold text-emerald-700">Free</p>
+   828→   828→              </div>
+   829→   829→              <Badge className="bg-emerald-100 text-emerald-700">Active</Badge>
+   830→   830→            </div>
+   831→   831→            <div className="space-y-2">
+   832→   832→              <div><div className="flex justify-between text-xs mb-1"><span>Students (35/50)</span><span>70%</span></div><Progress value={70} className="h-2" /></div>
+   833→   833→              <div><div className="flex justify-between text-xs mb-1"><span>Teachers (3/5)</span><span>60%</span></div><Progress value={60} className="h-2" /></div>
+   834→   834→              <div><div className="flex justify-between text-xs mb-1"><span>Courses (2/2)</span><span>100%</span></div><Progress value={100} className="h-2" /></div>
+   835→   835→            </div>
+   836→   836→          </CardContent>
+   837→   837→        </Card>
+   838→   838→
+   839→   839→        {/* Plan Cards */}
+   840→   840→        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+   841→   841→          {plans.map(p => (
+   842→   842→            <Card key={p.name} className={`relative ${p.name === 'Professional' ? 'border-emerald-300 ring-2 ring-emerald-200' : ''}`}>
+   843→   843→              {p.name === 'Professional' && <Badge className="absolute -top-2 left-1/2 -translate-x-1/2 bg-emerald-600">Recommended</Badge>}
+   844→   844→              <CardContent className="p-4">
+   845→   845→                <p className="font-semibold">{p.name}</p>
+   846→   846→                <p className="text-2xl font-bold mt-1">₹{p.price}<span className="text-sm font-normal text-muted-foreground">/mo</span></p>
+   847→   847→                <Separator className="my-3" />
+   848→   848→                <ul className="space-y-1.5 mb-4">
+   849→   849→                  {p.features.map(f => (
+   850→   850→                    <li key={f} className="text-xs flex items-center gap-1.5"><CheckCircle className="h-3 w-3 text-emerald-500 flex-shrink-0" />{f}</li>
+   851→   851→                  ))}
+   852→   852→                </ul>
+   853→   853→                {p.current ? (
+   854→   854→                  <Button className="w-full" variant="outline" disabled>Current Plan</Button>
+   855→   855→                ) : (
+   856→   856→                  <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('upgrade')}>Upgrade</Button>
+   857→   857→                )}
+   858→   858→              </CardContent>
+   859→   859→            </Card>
+   860→   860→          ))}
+   861→   861→        </div>
+   862→   862→      </div>
+   863→   863→    )
+   864→   864→  }
+   865→   865→
+   866→   866→  // ─── Tab: Settings ──────────────────────────────────────────────────────────
+   867→   867→  if (currentTab === 'settings') {
+   868→   868→    if (currentScreen === 'branding') {
+   869→   869→      return (
+   870→   870→        <div className="space-y-6">
+   871→   871→          <div className="flex items-center gap-3">
+   872→   872→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   873→   873→            <h2 className="text-2xl font-bold">Branding</h2>
+   874→   874→          </div>
+   875→   875→          <Card>
+   876→   876→            <CardContent className="space-y-4 p-6">
+   877→   877→              <div className="space-y-2"><Label>Institute Logo</Label>
+   878→   878→                <div className="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer hover:border-emerald-400">
+   879→   879→                  <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+   880→   880→                  <p className="text-sm text-muted-foreground">Upload logo (PNG, SVG)</p>
+   881→   881→                </div>
+   882→   882→              </div>
+   883→   883→              <div className="grid md:grid-cols-2 gap-4">
+   884→   884→                <div className="space-y-2"><Label>Primary Color</Label><div className="flex gap-2"><Input defaultValue="#10b981" /><div className="h-10 w-10 rounded-md bg-emerald-500 border" /></div></div>
+   885→   885→                <div className="space-y-2"><Label>Secondary Color</Label><div className="flex gap-2"><Input defaultValue="#14b8a6" /><div className="h-10 w-10 rounded-md bg-teal-500 border" /></div></div>
+   886→   886→              </div>
+   887→   887→              <div className="space-y-2"><Label>Custom Domain</Label><Input placeholder="learn.yourinstitute.com" /></div>
+   888→   888→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700">Save Branding</Button>
+   889→   889→            </CardContent>
+   890→   890→          </Card>
+   891→   891→        </div>
+   892→   892→      )
+   893→   893→    }
+   894→   894→
+   895→   895→    if (currentScreen === 'notifications') {
+   896→   896→      return (
+   897→   897→        <div className="space-y-6">
+   898→   898→          <div className="flex items-center gap-3">
+   899→   899→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   900→   900→            <h2 className="text-2xl font-bold">Notification Preferences</h2>
+   901→   901→          </div>
+   902→   902→          <Card>
+   903→   903→            <CardContent className="space-y-3 p-6">
+   904→   904→              {[
+   905→   905→                { key: 'enrollment', label: 'New Enrollment Alerts' },
+   906→   906→                { key: 'fee', label: 'Fee Collection Updates' },
+   907→   907→                { key: 'attendance', label: 'Attendance Alerts' },
+   908→   908→                { key: 'academic', label: 'Academic Updates' },
+   909→   909→                { key: 'email', label: 'Email Notifications' },
+   910→   910→                { key: 'sms', label: 'SMS Notifications' },
+   911→   911→              ].map(item => (
+   912→   912→                <div key={item.key} className="flex items-center justify-between py-2">
+   913→   913→                  <span className="text-sm">{item.label}</span>
+   914→   914→                  <Switch checked={instituteNotifPrefs[item.key as keyof typeof instituteNotifPrefs]} onCheckedChange={v => setInstituteNotifPrefs(p => ({ ...p, [item.key]: v }))} />
+   915→   915→                </div>
+   916→   916→              ))}
+   917→   917→              <Button className="w-full bg-emerald-600 hover:bg-emerald-700 mt-2">Save Preferences</Button>
+   918→   918→            </CardContent>
+   919→   919→          </Card>
+   920→   920→        </div>
+   921→   921→      )
+   922→   922→    }
+   923→   923→
+   924→   924→    if (currentScreen === 'help') {
+   925→   925→      const faqs = [
+   926→   926→        { q: 'How do I add students?', a: 'Go to Students tab and click Add Student or Import for bulk upload.' },
+   927→   927→        { q: 'How do I get verified?', a: 'Go to Verification tab, upload required documents, and submit for review.' },
+   928→   928→        { q: 'Can I customize my institute page?', a: 'Yes, go to Settings > Branding to add your logo, colors, and custom domain.' },
+   929→   929→        { q: 'How do fee payments work?', a: 'Create fees and parents can pay online. You can track collections in the Fees tab.' },
+   930→   930→      ]
+   931→   931→      return (
+   932→   932→        <div className="space-y-6">
+   933→   933→          <div className="flex items-center gap-3">
+   934→   934→            <Button variant="ghost" size="icon" onClick={() => navigate('')}><ArrowLeft className="h-4 w-4" /></Button>
+   935→   935→            <h2 className="text-2xl font-bold">Help & Support</h2>
+   936→   936→          </div>
+   937→   937→          <Card>
+   938→   938→            <CardHeader><CardTitle className="text-base">FAQ</CardTitle></CardHeader>
+   939→   939→            <CardContent className="space-y-3">
+   940→   940→              {faqs.map((f, i) => (
+   941→   941→                <div key={i} className="p-3 rounded-lg bg-muted/50">
+   942→   942→                  <p className="font-medium text-sm">{f.q}</p>
+   943→   943→                  <p className="text-sm text-muted-foreground mt-1">{f.a}</p>
+   944→   944→                </div>
+   945→   945→              ))}
+   946→   946→            </CardContent>
+   947→   947→          </Card>
+   948→   948→          <Card>
+   949→   949→            <CardContent className="p-6 text-center">
+   950→   950→              <HelpCircle className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+   951→   951→              <p className="font-semibold">Need more help?</p>
+   952→   952→              <p className="text-sm text-muted-foreground mt-1">Contact support@teachus.com</p>
+   953→   953→              <Button variant="outline" className="mt-3"><Mail className="h-4 w-4 mr-2" />Email Support</Button>
+   954→   954→            </CardContent>
+   955→   955→          </Card>
+   956→   956→        </div>
+   957→   957→      )
+   958→   958→    }
+   959→   959→
+   960→   960→    // Default settings
+   961→   961→    return (
+   962→   962→      <div className="space-y-6">
+   963→   963→        <h2 className="text-2xl font-bold">Settings</h2>
+   964→   964→
+   965→   965→        <Card>
+   966→   966→          <CardHeader><CardTitle className="text-base">Institute Information</CardTitle></CardHeader>
+   967→   967→          <CardContent className="space-y-3">
+   968→   968→            <div className="flex items-center gap-3 mb-4">
+   969→   969→              <div className="h-14 w-14 rounded-lg bg-emerald-100 flex items-center justify-center"><Building className="h-7 w-7 text-emerald-600" /></div>
+   970→   970→              <div><p className="font-semibold">{currentUser?.name || 'My Institute'}</p><Badge variant="secondary" className="bg-amber-100 text-amber-700 mt-1">Pending Verification</Badge></div>
+   971→   971→            </div>
+   972→   972→            <div className="grid md:grid-cols-2 gap-3 text-sm">
+   973→   973→              <div className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" />{currentUser?.email || 'institute@email.com'}</div>
+   974→   974→              <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" />+91 9876543210</div>
+   975→   975→              <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-muted-foreground" />Mumbai, India</div>
+   976→   976→              <div className="flex items-center gap-2"><Globe className="h-4 w-4 text-muted-foreground" />myinstitute.teachus.com</div>
+   977→   977→            </div>
+   978→   978→          </CardContent>
+   979→   979→        </Card>
+   980→   980→
+   981→   981→        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+   982→   982→          <Button variant="outline" className="h-auto py-4 flex-col gap-2" onClick={() => navigate('branding')}><Palette className="h-5 w-5" /><span className="text-xs">Branding</span></Button>
+   983→   983→          <Button variant="outline" className="h-auto py-4 flex-col gap-2" onClick={() => navigate('notifications')}><Bell className="h-5 w-5" /><span className="text-xs">Notifications</span></Button>
+   984→   984→          <Button variant="outline" className="h-auto py-4 flex-col gap-2" onClick={() => navigate('help')}><HelpCircle className="h-5 w-5" /><span className="text-xs">Help</span></Button>
+   985→   985→        </div>
+   986→   986→      </div>
+   987→   987→    )
+   988→   988→  }
+   989→   989→
+   990→   990→  // Fallback
+   991→   991→  return (
+   992→   992→    <div className="flex items-center justify-center min-h-[50vh]">
+   993→   993→      <div className="text-center">
+   994→   994→        <Building className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+   995→   995→        <p className="text-muted-foreground">Select a tab to get started</p>
+   996→   996→      </div>
+   997→   997→    </div>
+   998→   998→  )
+   999→   999→}
+  1000→  1000→
+  1001→  1001→// Missing icon reference
+  1002→  1002→function Download(props: React.SVGProps<SVGSVGElement> & { className?: string }) {
+  1003→  1003→  return (
+  1004→  1004→    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+  1005→  1005→      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+  1006→  1006→    </svg>
+  1007→  1007→  )
+  1008→  1008→}
+  1009→  1009→

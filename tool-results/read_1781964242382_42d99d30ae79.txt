@@ -1,0 +1,502 @@
+  1100→          )}
+  1101→        </div>
+  1102→      </div>
+  1103→    )
+  1104→  }
+  1105→
+  1106→  // Default: courses grid
+  1107→  return (
+  1108→    <div className="space-y-6">
+  1109→      <div className="flex items-center justify-between">
+  1110→        <h2 className="text-xl font-bold">My Courses</h2>
+  1111→        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('create')}>
+  1112→          <Plus className="h-4 w-4 mr-2" />Create Course
+  1113→        </Button>
+  1114→      </div>
+  1115→      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+  1116→        {mockCourses.map(course => (
+  1117→          <Card key={course.id} className="overflow-hidden hover:shadow-md transition-shadow">
+  1118→            <div className="h-32 bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center relative">
+  1119→              <BookOpen className="h-10 w-10 text-white/80" />
+  1120→              <div className="absolute top-2 right-2 flex gap-1">
+  1121→                <Badge className={`${course.isPublished ? 'bg-emerald-600' : 'bg-yellow-500'} text-white text-xs`}>
+  1122→                  {course.isPublished ? 'Published' : 'Draft'}
+  1123→                </Badge>
+  1124→                {course.isFeatured && <Badge className="bg-amber-500 text-white text-xs">Featured</Badge>}
+  1125→              </div>
+  1126→              {course.isFree && <Badge className="absolute top-2 left-2 bg-teal-600 text-white text-xs">Free</Badge>}
+  1127→            </div>
+  1128→            <CardContent className="p-4">
+  1129→              <h3 className="font-semibold text-sm line-clamp-1">{course.title}</h3>
+  1130→              <p className="text-xs text-muted-foreground mt-1">{course.category} • {course.level}</p>
+  1131→              <div className="flex items-center justify-between mt-3">
+  1132→                <div className="flex items-center gap-1">
+  1133→                  <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
+  1134→                  <span className="text-xs font-medium">{course.rating}</span>
+  1135→                  <span className="text-xs text-muted-foreground">({course.totalReviews})</span>
+  1136→                </div>
+  1137→                <span className="text-xs text-muted-foreground">{course.totalEnrolled} students</span>
+  1138→              </div>
+  1139→              <div className="flex items-center justify-between mt-3 pt-3 border-t">
+  1140→                <span className="text-sm font-bold text-emerald-600">{course.isFree ? 'Free' : `$${course.price}`}</span>
+  1141→                <Button variant="outline" size="sm" className="h-7 text-xs">Manage</Button>
+  1142→              </div>
+  1143→            </CardContent>
+  1144→          </Card>
+  1145→        ))}
+  1146→      </div>
+  1147→    </div>
+  1148→  )
+  1149→}
+  1150→
+  1151→// ═════════════════════════════════════════════════════════════════════════════
+  1152→// CURRICULUM TAB
+  1153→// ═════════════════════════════════════════════════════════════════════════════
+  1154→
+  1155→function CurriculumTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+  1156→  const [modules, setModules] = useState<ModuleItem[]>(mockModules)
+  1157→
+  1158→  const goBack = () => setScreen('')
+  1159→
+  1160→  if (screen === 'add-module' || screen === 'edit-module') {
+  1161→    return (
+  1162→      <div className="space-y-6">
+  1163→        <ScreenHeader title={screen === 'add-module' ? 'Add Module' : 'Edit Module'} onBack={goBack}
+  1164→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Save Module</Button>} />
+  1165→        <Card><CardContent className="p-6 space-y-4">
+  1166→          <div><Label>Module Name</Label><Input placeholder="Enter module name" /></div>
+  1167→          <div><Label>Description</Label><Textarea placeholder="Module description..." rows={3} /></div>
+  1168→          <div><Label>Order</Label><Input type="number" placeholder="1" /></div>
+  1169→        </CardContent></Card>
+  1170→      </div>
+  1171→    )
+  1172→  }
+  1173→
+  1174→  if (screen === 'add-lesson' || screen === 'edit-lesson') {
+  1175→    return (
+  1176→      <div className="space-y-6">
+  1177→        <ScreenHeader title={screen === 'add-lesson' ? 'Add Lesson' : 'Edit Lesson'} onBack={goBack}
+  1178→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Save Lesson</Button>} />
+  1179→        <Card><CardContent className="p-6 space-y-4">
+  1180→          <div><Label>Lesson Title</Label><Input placeholder="Enter lesson title" /></div>
+  1181→          <div>
+  1182→            <Label>Lesson Type</Label>
+  1183→            <Select defaultValue="video"><SelectTrigger><SelectValue /></SelectTrigger>
+  1184→              <SelectContent>
+  1185→                <SelectItem value="video">Video</SelectItem><SelectItem value="pdf">PDF Document</SelectItem>
+  1186→                <SelectItem value="audio">Audio</SelectItem><SelectItem value="assignment">Assignment</SelectItem>
+  1187→              </SelectContent>
+  1188→            </Select>
+  1189→          </div>
+  1190→          <div>
+  1191→            <Label>Content Upload</Label>
+  1192→            <div className="border-2 border-dashed border-emerald-200 rounded-lg p-6 text-center hover:border-emerald-400 transition-colors cursor-pointer">
+  1193→              <Upload className="h-6 w-6 mx-auto text-emerald-500 mb-2" />
+  1194→              <p className="text-sm">Upload content file</p>
+  1195→            </div>
+  1196→          </div>
+  1197→          <div><Label>Duration (minutes)</Label><Input type="number" placeholder="15" /></div>
+  1198→          <div className="flex items-center gap-2"><Switch /><Label>Free preview lesson</Label></div>
+  1199→        </CardContent></Card>
+  1200→      </div>
+  1201→    )
+  1202→  }
+  1203→
+  1204→  if (screen === 'reorder') {
+  1205→    const moveModule = (idx: number, dir: 'up' | 'down') => {
+  1206→      const newModules = [...modules]
+  1207→      const target = dir === 'up' ? idx - 1 : idx + 1
+  1208→      if (target < 0 || target >= newModules.length) return
+  1209→      ;[newModules[idx], newModules[target]] = [newModules[target], newModules[idx]]
+  1210→      setModules(newModules)
+  1211→    }
+  1212→    return (
+  1213→      <div className="space-y-6">
+  1214→        <ScreenHeader title="Reorder Curriculum" onBack={goBack}
+  1215→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Save Order</Button>} />
+  1216→        <div className="space-y-3">
+  1217→          {modules.map((mod, idx) => (
+  1218→            <Card key={mod.id}>
+  1219→              <CardContent className="p-4">
+  1220→                <div className="flex items-center gap-3 mb-3">
+  1221→                  <GripVertical className="h-5 w-5 text-gray-400" />
+  1222→                  <span className="font-medium flex-1">{mod.name}</span>
+  1223→                  <div className="flex gap-1">
+  1224→                    <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => moveModule(idx, 'up')} disabled={idx === 0}><ArrowUp className="h-3 w-3" /></Button>
+  1225→                    <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => moveModule(idx, 'down')} disabled={idx === modules.length - 1}><ArrowDown className="h-3 w-3" /></Button>
+  1226→                  </div>
+  1227→                </div>
+  1228→                <div className="ml-8 space-y-2">
+  1229→                  {mod.lessons.map(les => (
+  1230→                    <div key={les.id} className="flex items-center gap-2 p-2 rounded bg-gray-50 text-sm">
+  1231→                      <GripVertical className="h-4 w-4 text-gray-400" />
+  1232→                      <span className="flex-1">{les.title}</span>
+  1233→                      <Badge variant="outline" className="text-xs">{les.type}</Badge>
+  1234→                    </div>
+  1235→                  ))}
+  1236→                </div>
+  1237→              </CardContent>
+  1238→            </Card>
+  1239→          ))}
+  1240→        </div>
+  1241→      </div>
+  1242→    )
+  1243→  }
+  1244→
+  1245→  // Default: curriculum overview
+  1246→  return (
+  1247→    <div className="space-y-6">
+  1248→      <div className="flex items-center justify-between">
+  1249→        <h2 className="text-xl font-bold">Curriculum</h2>
+  1250→        <div className="flex gap-2">
+  1251→          <Button variant="outline" size="sm" onClick={() => setScreen('reorder')}><ArrowUp className="h-4 w-4 mr-1" />Reorder</Button>
+  1252→          <Button className="bg-emerald-600 hover:bg-emerald-700" size="sm" onClick={() => setScreen('add-module')}><Plus className="h-4 w-4 mr-1" />Add Module</Button>
+  1253→        </div>
+  1254→      </div>
+  1255→      {modules.map(mod => (
+  1256→        <Card key={mod.id}>
+  1257→          <CardHeader className="pb-2">
+  1258→            <div className="flex items-center justify-between">
+  1259→              <div>
+  1260→                <CardTitle className="text-base">Module {mod.order}: {mod.name}</CardTitle>
+  1261→                <CardDescription className="text-xs">{mod.description} • {mod.lessons.length} lessons</CardDescription>
+  1262→              </div>
+  1263→              <div className="flex gap-1">
+  1264→                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setScreen('edit-module')}><Edit className="h-3 w-3" /></Button>
+  1265→                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setScreen('add-lesson')}><Plus className="h-3 w-3" /></Button>
+  1266→              </div>
+  1267→            </div>
+  1268→          </CardHeader>
+  1269→          <CardContent>
+  1270→            <Table>
+  1271→              <TableHeader>
+  1272→                <TableRow>
+  1273→                  <TableHead className="w-8">#</TableHead>
+  1274→                  <TableHead>Lesson</TableHead>
+  1275→                  <TableHead>Type</TableHead>
+  1276→                  <TableHead>Duration</TableHead>
+  1277→                  <TableHead>Access</TableHead>
+  1278→                  <TableHead className="w-20">Actions</TableHead>
+  1279→                </TableRow>
+  1280→              </TableHeader>
+  1281→              <TableBody>
+  1282→                {mod.lessons.map(les => (
+  1283→                  <TableRow key={les.id}>
+  1284→                    <TableCell className="text-xs text-muted-foreground">{les.order}</TableCell>
+  1285→                    <TableCell className="font-medium text-sm">{les.title}</TableCell>
+  1286→                    <TableCell><Badge variant="outline" className="text-xs">{les.type}</Badge></TableCell>
+  1287→                    <TableCell className="text-sm">{les.duration} min</TableCell>
+  1288→                    <TableCell>{les.isFree ? <Badge className="bg-emerald-600 text-xs">Free</Badge> : <Badge variant="secondary" className="text-xs"><Lock className="h-3 w-3 mr-1" />Locked</Badge>}</TableCell>
+  1289→                    <TableCell>
+  1290→                      <div className="flex gap-1">
+  1291→                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setScreen('edit-lesson')}><Edit className="h-3 w-3" /></Button>
+  1292→                        <Button variant="ghost" size="icon" className="h-6 w-6"><Trash2 className="h-3 w-3" /></Button>
+  1293→                      </div>
+  1294→                    </TableCell>
+  1295→                  </TableRow>
+  1296→                ))}
+  1297→              </TableBody>
+  1298→            </Table>
+  1299→          </CardContent>
+  1300→        </Card>
+  1301→      ))}
+  1302→    </div>
+  1303→  )
+  1304→}
+  1305→
+  1306→// ═════════════════════════════════════════════════════════════════════════════
+  1307→// LIVE CLASSES TAB
+  1308→// ═════════════════════════════════════════════════════════════════════════════
+  1309→
+  1310→function LiveClassesTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+  1311→  const [micOn, setMicOn] = useState(true)
+  1312→  const [camOn, setCamOn] = useState(true)
+  1313→  const [screenSharing, setScreenSharing] = useState(false)
+  1314→
+  1315→  const goBack = () => setScreen('')
+  1316→
+  1317→  if (screen === 'schedule') {
+  1318→    return (
+  1319→      <div className="space-y-6">
+  1320→        <ScreenHeader title="Schedule Live Class" onBack={goBack}
+  1321→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Schedule Class</Button>} />
+  1322→        <Card><CardContent className="p-6 space-y-4">
+  1323→          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  1324→            <div><Label>Course</Label>
+  1325→              <Select><SelectTrigger><SelectValue placeholder="Select course" /></SelectTrigger>
+  1326→                <SelectContent>{mockCourses.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
+  1327→              </Select>
+  1328→            </div>
+  1329→            <div><Label>Module</Label>
+  1330→              <Select><SelectTrigger><SelectValue placeholder="Select module" /></SelectTrigger>
+  1331→                <SelectContent>{mockModules.map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent>
+  1332→              </Select>
+  1333→            </div>
+  1334→            <div><Label>Date</Label><Input type="date" /></div>
+  1335→            <div><Label>Time</Label><Input type="time" /></div>
+  1336→            <div><Label>Duration (minutes)</Label><Input type="number" placeholder="60" /></div>
+  1337→          </div>
+  1338→        </CardContent></Card>
+  1339→      </div>
+  1340→    )
+  1341→  }
+  1342→
+  1343→  if (screen === 'lobby') {
+  1344→    return (
+  1345→      <div className="space-y-6">
+  1346→        <ScreenHeader title="Pre-Class Lobby" description="Live Tajweed Session" onBack={goBack} />
+  1347→        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  1348→          <Card><CardContent className="p-6">
+  1349→            <h3 className="font-medium mb-4">Camera & Mic Check</h3>
+  1350→            <div className="aspect-video bg-gray-900 rounded-lg flex items-center justify-center mb-4">
+  1351→              <div className="text-center text-white">
+  1352→                <Video className="h-12 w-12 mx-auto mb-2 opacity-50" />
+  1353→                <p className="text-sm opacity-50">Camera Preview</p>
+  1354→              </div>
+  1355→            </div>
+  1356→            <div className="flex items-center justify-center gap-4">
+  1357→              <Button variant={micOn ? 'default' : 'destructive'} size="icon" className="h-12 w-12 rounded-full" onClick={() => setMicOn(!micOn)}>
+  1358→                {micOn ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
+  1359→              </Button>
+  1360→              <Button variant={camOn ? 'default' : 'destructive'} size="icon" className="h-12 w-12 rounded-full" onClick={() => setCamOn(!camOn)}>
+  1361→                {camOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
+  1362→              </Button>
+  1363→            </div>
+  1364→          </CardContent></Card>
+  1365→          <Card><CardContent className="p-6">
+  1366→            <h3 className="font-medium mb-4">Class Info</h3>
+  1367→            <div className="space-y-3">
+  1368→              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Course</span><span>Quran Tajweed Masterclass</span></div>
+  1369→              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Time</span><span>10:00 AM - 11:00 AM</span></div>
+  1370→              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Students Joined</span><span className="font-medium">18 / 30</span></div>
+  1371→            </div>
+  1372→            <Separator className="my-4" />
+  1373→            <div className="space-y-2">
+  1374→              <p className="text-sm font-medium">Students Waiting</p>
+  1375→              {['Ahmed K.', 'Fatima A.', 'Omar H.', '+15 more'].map((s, i) => (
+  1376→                <div key={i} className="flex items-center gap-2 text-sm"><div className="h-2 w-2 rounded-full bg-emerald-500" />{s}</div>
+  1377→              ))}
+  1378→            </div>
+  1379→            <Button className="w-full mt-4 bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('session')}>
+  1380→              <Video className="h-4 w-4 mr-2" />Start Class
+  1381→            </Button>
+  1382→          </CardContent></Card>
+  1383→        </div>
+  1384→      </div>
+  1385→    )
+  1386→  }
+  1387→
+  1388→  if (screen === 'session') {
+  1389→    return (
+  1390→      <div className="space-y-4">
+  1391→        <div className="flex items-center justify-between">
+  1392→          <div className="flex items-center gap-2">
+  1393→            <div className="h-3 w-3 rounded-full bg-red-500 animate-pulse" />
+  1394→            <span className="text-sm font-medium text-red-600">LIVE</span>
+  1395→            <span className="text-sm text-muted-foreground">• 00:34:12</span>
+  1396→          </div>
+  1397→          <div className="flex items-center gap-2">
+  1398→            <Badge variant="secondary">18 students</Badge>
+  1399→            <Button variant="destructive" size="sm" onClick={() => setScreen('summary')}><Square className="h-4 w-4 mr-1" />End Class</Button>
+  1400→          </div>
+  1401→        </div>
+  1402→        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+  1403→          <div className="lg:col-span-3">
+  1404→            <div className="aspect-video bg-gray-900 rounded-lg flex items-center justify-center">
+  1405→              <div className="text-center text-white">
+  1406→                <Video className="h-16 w-16 mx-auto mb-3 opacity-50" />
+  1407→                <p className="text-sm opacity-50">Live class video area</p>
+  1408→              </div>
+  1409→            </div>
+  1410→            <div className="flex items-center justify-center gap-3 mt-4">
+  1411→              <Button variant={micOn ? 'default' : 'destructive'} size="icon" className="h-10 w-10 rounded-full" onClick={() => setMicOn(!micOn)}>
+  1412→                {micOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
+  1413→              </Button>
+  1414→              <Button variant={camOn ? 'default' : 'destructive'} size="icon" className="h-10 w-10 rounded-full" onClick={() => setCamOn(!camOn)}>
+  1415→                {camOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
+  1416→              </Button>
+  1417→              <Button variant={screenSharing ? 'default' : 'outline'} size="icon" className="h-10 w-10 rounded-full" onClick={() => setScreenSharing(!screenSharing)}>
+  1418→                <Monitor className="h-4 w-4" />
+  1419→              </Button>
+  1420→              <Button variant="outline" size="icon" className="h-10 w-10 rounded-full"><PenTool className="h-4 w-4" /></Button>
+  1421→            </div>
+  1422→          </div>
+  1423→          <Card className="h-fit">
+  1424→            <CardHeader className="pb-2"><CardTitle className="text-sm">Chat & Attendance</CardTitle></CardHeader>
+  1425→            <CardContent>
+  1426→              <Tabs defaultValue="chat">
+  1427→                <TabsList className="w-full"><TabsTrigger value="chat" className="flex-1">Chat</TabsTrigger><TabsTrigger value="attendance" className="flex-1">Attendance</TabsTrigger></TabsList>
+  1428→                <TabsContent value="chat">
+  1429→                  <div className="h-48 overflow-y-auto space-y-2 mb-3">
+  1430→                    {['Ahmed: Great explanation!', 'Fatima: Can you repeat that?', 'Omar: JazakAllah khair'].map((msg, i) => (
+  1431→                      <p key={i} className="text-xs bg-gray-50 p-2 rounded">{msg}</p>
+  1432→                    ))}
+  1433→                  </div>
+  1434→                  <div className="flex gap-2"><Input placeholder="Message..." className="h-8 text-xs" /><Button size="icon" className="h-8 w-8 bg-emerald-600 hover:bg-emerald-700"><Send className="h-3 w-3" /></Button></div>
+  1435→                </TabsContent>
+  1436→                <TabsContent value="attendance">
+  1437→                  <div className="space-y-2 max-h-56 overflow-y-auto">
+  1438→                    {mockStudents.slice(0, 4).map(s => (
+  1439→                      <div key={s.id} className="flex items-center gap-2 text-sm">
+  1440→                        <CheckCircle className="h-3 w-3 text-emerald-600" />{s.name}
+  1441→                      </div>
+  1442→                    ))}
+  1443→                  </div>
+  1444→                </TabsContent>
+  1445→              </Tabs>
+  1446→            </CardContent>
+  1447→          </Card>
+  1448→        </div>
+  1449→      </div>
+  1450→    )
+  1451→  }
+  1452→
+  1453→  if (screen === 'summary') {
+  1454→    return (
+  1455→      <div className="space-y-6">
+  1456→        <ScreenHeader title="Class Summary" onBack={goBack} />
+  1457→        <Card><CardContent className="p-6">
+  1458→          <div className="text-center mb-6">
+  1459→            <div className="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3">
+  1460→              <CheckCircle className="h-8 w-8 text-emerald-600" />
+  1461→            </div>
+  1462→            <h3 className="text-lg font-bold">Class Ended Successfully</h3>
+  1463→          </div>
+  1464→          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+  1465→            <div className="text-center p-4 rounded-lg bg-gray-50">
+  1466→              <p className="text-2xl font-bold">90 min</p>
+  1467→              <p className="text-xs text-muted-foreground">Duration</p>
+  1468→            </div>
+  1469→            <div className="text-center p-4 rounded-lg bg-gray-50">
+  1470→              <p className="text-2xl font-bold">16</p>
+  1471→              <p className="text-xs text-muted-foreground">Attendance</p>
+  1472→            </div>
+  1473→            <div className="text-center p-4 rounded-lg bg-gray-50">
+  1474→              <p className="text-2xl font-bold text-emerald-600">89%</p>
+  1475→              <p className="text-xs text-muted-foreground">Attendance Rate</p>
+  1476→            </div>
+  1477→          </div>
+  1478→          <Separator className="my-4" />
+  1479→          <div className="flex items-center justify-between">
+  1480→            <div>
+  1481→              <p className="text-sm font-medium">Recording Available</p>
+  1482→              <p className="text-xs text-muted-foreground">Class recording is being processed</p>
+  1483→            </div>
+  1484→            <Button variant="outline" size="sm"><Download className="h-4 w-4 mr-1" />Download</Button>
+  1485→          </div>
+  1486→        </CardContent></Card>
+  1487→      </div>
+  1488→    )
+  1489→  }
+  1490→
+  1491→  // Default: live classes list
+  1492→  return (
+  1493→    <div className="space-y-6">
+  1494→      <div className="flex items-center justify-between">
+  1495→        <h2 className="text-xl font-bold">Live Classes</h2>
+  1496→        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('schedule')}>
+  1497→          <Plus className="h-4 w-4 mr-2" />Schedule Class
+  1498→        </Button>
+  1499→      </div>
+  1500→      <div className="space-y-4">
+  1501→        {mockLiveClasses.map(lc => (
+  1502→          <Card key={lc.id} className={lc.status === 'live' ? 'border-red-200' : ''}>
+  1503→            <CardContent className="p-4 flex items-center gap-4">
+  1504→              <div className={`h-12 w-12 rounded-lg flex items-center justify-center ${lc.status === 'live' ? 'bg-red-50' : lc.status === 'scheduled' ? 'bg-emerald-50' : 'bg-gray-100'}`}>
+  1505→                {lc.status === 'live' ? <Video className="h-6 w-6 text-red-600" /> : lc.status === 'scheduled' ? <Clock className="h-6 w-6 text-emerald-600" /> : <CheckCircle className="h-6 w-6 text-gray-400" />}
+  1506→              </div>
+  1507→              <div className="flex-1 min-w-0">
+  1508→                <div className="flex items-center gap-2">
+  1509→                  <p className="font-medium text-sm">{lc.title}</p>
+  1510→                  {lc.status === 'live' && <Badge className="bg-red-500 text-xs animate-pulse">LIVE</Badge>}
+  1511→                  {lc.status === 'scheduled' && <Badge className="bg-emerald-600 text-xs">Scheduled</Badge>}
+  1512→                  {lc.status === 'ended' && <Badge variant="secondary" className="text-xs">Ended</Badge>}
+  1513→                </div>
+  1514→                <p className="text-xs text-muted-foreground">{lc.courseName}</p>
+  1515→                <p className="text-xs text-muted-foreground">{new Date(lc.startTime).toLocaleString()} • {lc.studentCount} students</p>
+  1516→              </div>
+  1517→              <div className="flex gap-2">
+  1518→                {lc.status === 'live' && <Button size="sm" className="bg-red-500 hover:bg-red-600" onClick={() => setScreen('lobby')}>Join</Button>}
+  1519→                {lc.status === 'scheduled' && <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('lobby')}>Start</Button>}
+  1520→                {lc.status === 'ended' && lc.recordingUrl && <Button variant="outline" size="sm"><Play className="h-4 w-4 mr-1" />Recording</Button>}
+  1521→              </div>
+  1522→            </CardContent>
+  1523→          </Card>
+  1524→        ))}
+  1525→      </div>
+  1526→    </div>
+  1527→  )
+  1528→}
+  1529→
+  1530→// ═════════════════════════════════════════════════════════════════════════════
+  1531→// ASSESSMENTS TAB
+  1532→// ═════════════════════════════════════════════════════════════════════════════
+  1533→
+  1534→function AssessmentsTab({ screen, setScreen }: { screen: string; setScreen: (s: string, p?: Record<string, any>) => void }) {
+  1535→  const goBack = () => setScreen('')
+  1536→
+  1537→  if (screen === 'create') {
+  1538→    return (
+  1539→      <div className="space-y-6">
+  1540→        <ScreenHeader title="Create Assessment" onBack={goBack}
+  1541→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setScreen('add-question')}>Create & Add Questions</Button>} />
+  1542→        <Card><CardContent className="p-6 space-y-4">
+  1543→          <div><Label>Assessment Title</Label><Input placeholder="Enter assessment title" /></div>
+  1544→          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  1545→            <div><Label>Type</Label>
+  1546→              <Select><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+  1547→                <SelectContent><SelectItem value="mcq">MCQ</SelectItem><SelectItem value="subjective">Subjective</SelectItem><SelectItem value="assignment">Assignment</SelectItem></SelectContent>
+  1548→              </Select>
+  1549→            </div>
+  1550→            <div><Label>Course</Label>
+  1551→              <Select><SelectTrigger><SelectValue placeholder="Select course" /></SelectTrigger>
+  1552→                <SelectContent>{mockCourses.filter(c => c.isPublished).map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
+  1553→              </Select>
+  1554→            </div>
+  1555→            <div><Label>Time Limit (minutes)</Label><Input type="number" placeholder="30" /></div>
+  1556→            <div><Label>Passing Marks (%)</Label><Input type="number" placeholder="70" /></div>
+  1557→          </div>
+  1558→        </CardContent></Card>
+  1559→      </div>
+  1560→    )
+  1561→  }
+  1562→
+  1563→  if (screen === 'add-question') {
+  1564→    return (
+  1565→      <div className="space-y-6">
+  1566→        <ScreenHeader title="Add Question" onBack={goBack}
+  1567→          actions={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={goBack}>Save Question</Button>} />
+  1568→        <Card><CardContent className="p-6 space-y-4">
+  1569→          <div>
+  1570→            <Label>Question Type</Label>
+  1571→            <Select defaultValue="mcq"><SelectTrigger><SelectValue /></SelectTrigger>
+  1572→              <SelectContent><SelectItem value="mcq">MCQ</SelectItem><SelectItem value="subjective">Subjective</SelectItem></SelectContent>
+  1573→            </Select>
+  1574→          </div>
+  1575→          <div><Label>Question</Label><Textarea placeholder="Enter your question..." rows={3} /></div>
+  1576→          <FormSection title="Options (for MCQ)">
+  1577→            {['Option A', 'Option B', 'Option C', 'Option D'].map((opt, i) => (
+  1578→              <div key={i} className="flex items-center gap-2">
+  1579→                <Checkbox />
+  1580→                <Input placeholder={opt} className="flex-1" />
+  1581→              </div>
+  1582→            ))}
+  1583→          </FormSection>
+  1584→          <div><Label>Marks</Label><Input type="number" placeholder="1" /></div>
+  1585→        </CardContent></Card>
+  1586→      </div>
+  1587→    )
+  1588→  }
+  1589→
+  1590→  if (screen === 'submissions') {
+  1591→    return (
+  1592→      <div className="space-y-6">
+  1593→        <ScreenHeader title="Student Submissions" onBack={goBack} />
+  1594→        <Table>
+  1595→          <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Submitted</TableHead><TableHead>Score</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+  1596→          <TableBody>
+  1597→            {mockStudents.map(s => (
+  1598→              <TableRow key={s.id}>
+  1599→                <TableCell className="font-medium text-sm">{s.name}</TableCell>
+
+[showing lines 1100-1599 of 2468; use offset=1600 with limit to continue reading]
