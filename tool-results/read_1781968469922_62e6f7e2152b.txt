@@ -1,0 +1,716 @@
+     1→'use client'
+     2→
+     3→import { useAppStore } from '@/store/useAppStore'
+     4→import { useState, useEffect, useCallback } from 'react'
+     5→import { Button } from '@/components/ui/button'
+     6→import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+     7→import { Badge } from '@/components/ui/badge'
+     8→import { Input } from '@/components/ui/input'
+     9→import { Separator } from '@/components/ui/separator'
+    10→import { ScrollArea } from '@/components/ui/scroll-area'
+    11→import {
+    12→  Sheet,
+    13→  SheetContent,
+    14→  SheetTrigger,
+    15→} from '@/components/ui/sheet'
+    16→import {
+    17→  DropdownMenu,
+    18→  DropdownMenuContent,
+    19→  DropdownMenuItem,
+    20→  DropdownMenuLabel,
+    21→  DropdownMenuSeparator,
+    22→  DropdownMenuTrigger,
+    23→} from '@/components/ui/dropdown-menu'
+    24→import {
+    25→  Popover,
+    26→  PopoverContent,
+    27→  PopoverTrigger,
+    28→} from '@/components/ui/popover'
+    29→import {
+    30→  Dialog,
+    31→  DialogContent,
+    32→  DialogDescription,
+    33→  DialogFooter,
+    34→  DialogHeader,
+    35→  DialogTitle,
+    36→  DialogTrigger,
+    37→} from '@/components/ui/dialog'
+    38→import { Switch } from '@/components/ui/switch'
+    39→import {
+    40→  GraduationCap,
+    41→  Search,
+    42→  Bell,
+    43→  BellRing,
+    44→  Menu,
+    45→  LogOut,
+    46→  Settings,
+    47→  User,
+    48→  LayoutDashboard,
+    49→  BookOpen,
+    50→  Video,
+    51→  FileText,
+    52→  MessageSquare,
+    53→  Users,
+    54→  Wallet,
+    55→  TrendingUp,
+    56→  Calendar,
+    57→  CreditCard,
+    58→  BarChart3,
+    59→  Puzzle,
+    60→  ChevronRight,
+    61→  Shield,
+    62→  Award,
+    63→  Star,
+    64→  Layers,
+    65→  ClipboardList,
+    66→  Heart,
+    67→  Crown,
+    68→  DollarSign,
+    69→  Check,
+    70→  CheckCheck,
+    71→  X,
+    72→  Volume2,
+    73→  VolumeX,
+    74→  Clock,
+    75→  AlertCircle,
+    76→  Send,
+    77→  Megaphone,
+    78→} from 'lucide-react'
+    79→import { useToast } from '@/hooks/use-toast'
+    80→
+    81→interface NavItem {
+    82→  id: string
+    83→  label: string
+    84→  icon: React.ReactNode
+    85→}
+    86→
+    87→const navConfig: Record<string, NavItem[]> = {
+    88→  student: [
+    89→    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
+    90→    { id: 'browse-courses', label: 'Browse Courses', icon: <Search className="h-4 w-4" /> },
+    91→    { id: 'my-courses', label: 'My Courses', icon: <BookOpen className="h-4 w-4" /> },
+    92→    { id: 'live-classes', label: 'Live Classes', icon: <Video className="h-4 w-4" /> },
+    93→    { id: 'assessments', label: 'Assessments', icon: <FileText className="h-4 w-4" /> },
+    94→    { id: 'certificates', label: 'Certificates', icon: <Award className="h-4 w-4" /> },
+    95→    { id: 'wallet', label: 'Wallet', icon: <Wallet className="h-4 w-4" /> },
+    96→    { id: 'reviews', label: 'Reviews', icon: <Star className="h-4 w-4" /> },
+    97→    { id: 'safety', label: 'Safety', icon: <Shield className="h-4 w-4" /> },
+    98→    { id: 'messages', label: 'Messages', icon: <MessageSquare className="h-4 w-4" /> },
+    99→    { id: 'profile', label: 'Profile', icon: <User className="h-4 w-4" /> },
+   100→  ],
+   101→  teacher: [
+   102→    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
+   103→    { id: 'courses', label: 'Courses', icon: <BookOpen className="h-4 w-4" /> },
+   104→    { id: 'curriculum', label: 'Curriculum', icon: <Layers className="h-4 w-4" /> },
+   105→    { id: 'live-classes', label: 'Live Classes', icon: <Video className="h-4 w-4" /> },
+   106→    { id: 'assessments', label: 'Assessments', icon: <ClipboardList className="h-4 w-4" /> },
+   107→    { id: 'students', label: 'Students', icon: <Users className="h-4 w-4" /> },
+   108→    { id: 'wallet', label: 'Wallet', icon: <Wallet className="h-4 w-4" /> },
+   109→    { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="h-4 w-4" /> },
+   110→    { id: 'profile', label: 'Profile', icon: <User className="h-4 w-4" /> },
+   111→  ],
+   112→  parent: [
+   113→    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
+   114→    { id: 'progress', label: 'Progress', icon: <TrendingUp className="h-4 w-4" /> },
+   115→    { id: 'attendance', label: 'Attendance', icon: <Calendar className="h-4 w-4" /> },
+   116→    { id: 'fees', label: 'Fees', icon: <CreditCard className="h-4 w-4" /> },
+   117→    { id: 'messages', label: 'Messages', icon: <MessageSquare className="h-4 w-4" /> },
+   118→    { id: 'safety', label: 'Safety', icon: <Heart className="h-4 w-4" /> },
+   119→    { id: 'profile', label: 'Profile', icon: <User className="h-4 w-4" /> },
+   120→  ],
+   121→  institute: [
+   122→    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
+   123→    { id: 'students', label: 'Students', icon: <GraduationCap className="h-4 w-4" /> },
+   124→    { id: 'teachers', label: 'Teachers', icon: <Users className="h-4 w-4" /> },
+   125→    { id: 'academic', label: 'Academic', icon: <BookOpen className="h-4 w-4" /> },
+   126→    { id: 'fees', label: 'Fees', icon: <CreditCard className="h-4 w-4" /> },
+   127→    { id: 'verification', label: 'Verification', icon: <Shield className="h-4 w-4" /> },
+   128→    { id: 'subscription', label: 'Subscription', icon: <Crown className="h-4 w-4" /> },
+   129→    { id: 'settings', label: 'Settings', icon: <Settings className="h-4 w-4" /> },
+   130→  ],
+   131→  admin: [
+   132→    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
+   133→    { id: 'users', label: 'Users', icon: <Users className="h-4 w-4" /> },
+   134→    { id: 'verification', label: 'Verification', icon: <Shield className="h-4 w-4" /> },
+   135→    { id: 'courses', label: 'Courses', icon: <BookOpen className="h-4 w-4" /> },
+   136→    { id: 'integrations', label: 'Integrations', icon: <Puzzle className="h-4 w-4" /> },
+   137→    { id: 'saas', label: 'SaaS', icon: <Crown className="h-4 w-4" /> },
+   138→    { id: 'finance', label: 'Finance', icon: <DollarSign className="h-4 w-4" /> },
+   139→    { id: 'reports', label: 'Reports', icon: <BarChart3 className="h-4 w-4" /> },
+   140→    { id: 'settings', label: 'Settings', icon: <Settings className="h-4 w-4" /> },
+   141→  ],
+   142→}
+   143→
+   144→const roleColors: Record<string, string> = {
+   145→  student: 'bg-emerald-100 text-emerald-700',
+   146→  teacher: 'bg-amber-100 text-amber-700',
+   147→  parent: 'bg-purple-100 text-purple-700',
+   148→  institute: 'bg-cyan-100 text-cyan-700',
+   149→  admin: 'bg-rose-100 text-rose-700',
+   150→}
+   151→
+   152→const portalNames: Record<string, string> = {
+   153→  student: 'Student Portal',
+   154→  teacher: 'Teacher Portal',
+   155→  parent: 'Parent Portal',
+   156→  institute: 'Institute Portal',
+   157→  admin: 'Admin Portal',
+   158→}
+   159→
+   160→// ── Mock Notifications ──────────────────────────────────────────────────────────
+   161→interface MockNotification {
+   162→  id: string
+   163→  type: 'academic' | 'payment' | 'system' | 'social' | 'reminder'
+   164→  title: string
+   165→  message: string
+   166→  isRead: boolean
+   167→  createdAt: Date
+   168→}
+   169→
+   170→const mockNotifications: MockNotification[] = [
+   171→  { id: 'n1', type: 'academic', title: 'New Assignment', message: 'Dr. Vikram Singh posted a new assignment in Mathematics', isRead: false, createdAt: new Date(Date.now() - 300000) },
+   172→  { id: 'n2', type: 'payment', title: 'Payment Received', message: '₹2,499 received for CBSE Math Course enrollment', isRead: false, createdAt: new Date(Date.now() - 1800000) },
+   173→  { id: 'n3', type: 'social', title: 'New Message', message: 'Prof. Ananya Sharma sent you a message', isRead: true, createdAt: new Date(Date.now() - 7200000) },
+   174→  { id: 'n4', type: 'reminder', title: 'Live Class in 30 min', message: 'NEET Biology class starts at 4:00 PM', isRead: false, createdAt: new Date(Date.now() - 3600000) },
+   175→  { id: 'n5', type: 'system', title: 'Certificate Ready', message: 'Your Python Programming certificate is ready to download', isRead: true, createdAt: new Date(Date.now() - 86400000) },
+   176→  { id: 'n6', type: 'academic', title: 'Assessment Result', message: 'You scored 92% in Python Fundamentals Quiz', isRead: false, createdAt: new Date(Date.now() - 5400000) },
+   177→  { id: 'n7', type: 'payment', title: 'Fee Reminder', message: 'Term 2 fee of ₹12,000 is due by March 25', isRead: false, createdAt: new Date(Date.now() - 14400000) },
+   178→  { id: 'n8', type: 'social', title: 'New Follower', message: 'Rahul Mehra started following you', isRead: true, createdAt: new Date(Date.now() - 172800000) },
+   179→]
+   180→
+   181→function timeAgo(date: Date): string {
+   182→  const seconds = Math.floor((Date.now() - date.getTime()) / 1000)
+   183→  if (seconds < 60) return 'Just now'
+   184→  const minutes = Math.floor(seconds / 60)
+   185→  if (minutes < 60) return `${minutes}m ago`
+   186→  const hours = Math.floor(minutes / 60)
+   187→  if (hours < 24) return `${hours}h ago`
+   188→  const days = Math.floor(hours / 24)
+   189→  return `${days}d ago`
+   190→}
+   191→
+   192→function getNotificationIcon(type: string) {
+   193→  switch (type) {
+   194→    case 'academic': return <BookOpen className="h-4 w-4" />
+   195→    case 'payment': return <CreditCard className="h-4 w-4" />
+   196→    case 'social': return <Users className="h-4 w-4" />
+   197→    case 'reminder': return <Clock className="h-4 w-4" />
+   198→    case 'system': return <AlertCircle className="h-4 w-4" />
+   199→    default: return <Bell className="h-4 w-4" />
+   200→  }
+   201→}
+   202→
+   203→const notificationTypeColors: Record<string, string> = {
+   204→  academic: 'bg-emerald-100 text-emerald-600',
+   205→  payment: 'bg-amber-100 text-amber-600',
+   206→  social: 'bg-purple-100 text-purple-600',
+   207→  reminder: 'bg-cyan-100 text-cyan-600',
+   208→  system: 'bg-gray-100 text-gray-600',
+   209→}
+   210→
+   211→// ── Browser Notification Popup ──────────────────────────────────────────────────
+   212→function BrowserNotificationPopup({ notification, onDismiss }: { notification: MockNotification; onDismiss: () => void }) {
+   213→  const [isVisible, setIsVisible] = useState(false)
+   214→
+   215→  useEffect(() => {
+   216→    const showTimer = setTimeout(() => setIsVisible(true), 50)
+   217→    const dismissTimer = setTimeout(() => {
+   218→      setIsVisible(false)
+   219→      setTimeout(onDismiss, 300)
+   220→    }, 5000)
+   221→    return () => { clearTimeout(showTimer); clearTimeout(dismissTimer) }
+   222→  }, [onDismiss])
+   223→
+   224→  return (
+   225→    <div
+   226→      className={`fixed top-16 right-4 z-[100] w-80 bg-white rounded-lg shadow-xl border transition-all duration-300 ${
+   227→        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
+   228→      }`}
+   229→    >
+   230→      <div className="flex items-start gap-3 p-3">
+   231→        <div className={`mt-0.5 p-2 rounded-full ${notificationTypeColors[notification.type] || 'bg-gray-100 text-gray-600'}`}>
+   232→          {getNotificationIcon(notification.type)}
+   233→        </div>
+   234→        <div className="flex-1 min-w-0">
+   235→          <p className="text-sm font-semibold truncate">{notification.title}</p>
+   236→          <p className="text-xs text-muted-foreground line-clamp-2">{notification.message}</p>
+   237→          <Button variant="link" size="sm" className="h-auto p-0 mt-1 text-emerald-600 text-xs">
+   238→            View Details
+   239→          </Button>
+   240→        </div>
+   241→        <button onClick={() => { setIsVisible(false); setTimeout(onDismiss, 300) }} className="text-muted-foreground hover:text-foreground">
+   242→          <X className="h-3.5 w-3.5" />
+   243→        </button>
+   244→      </div>
+   245→    </div>
+   246→  )
+   247→}
+   248→
+   249→// ── Notification Panel ──────────────────────────────────────────────────────────
+   250→function NotificationPanel() {
+   251→  const [notifications, setNotifications] = useState<MockNotification[]>(mockNotifications)
+   252→  const [soundEnabled, setSoundEnabled] = useState(true)
+   253→  const [fcmDialogOpen, setFcmDialogOpen] = useState(false)
+   254→  const [fcmRegistered, setFcmRegistered] = useState(false)
+   255→  const [fcmRegistering, setFcmRegistering] = useState(false)
+   256→  const [browserPopup, setBrowserPopup] = useState<MockNotification | null>(null)
+   257→  const { toast } = useToast()
+   258→
+   259→  const unreadCount = notifications.filter(n => !n.isRead).length
+   260→
+   261→  const markAsRead = useCallback((id: string) => {
+   262→    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n))
+   263→  }, [])
+   264→
+   265→  const markAllAsRead = useCallback(() => {
+   266→    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })))
+   267→    toast({ title: 'All notifications marked as read' })
+   268→  }, [toast])
+   269→
+   270→  const registerFCM = useCallback(async () => {
+   271→    setFcmRegistering(true)
+   272→    // Simulate generating an FCM token
+   273→    const mockToken = `fcm_${Math.random().toString(36).substring(2, 15)}_${Date.now().toString(36)}`
+   274→    try {
+   275→      const res = await fetch('/api/notifications/register-token', {
+   276→        method: 'POST',
+   277→        headers: { 'Content-Type': 'application/json' },
+   278→        body: JSON.stringify({ userId: 'current', token: mockToken, platform: 'web' }),
+   279→      })
+   280→      if (res.ok) {
+   281→        localStorage.setItem('fcm_token', mockToken)
+   282→        setFcmRegistered(true)
+   283→        setFcmDialogOpen(false)
+   284→        toast({ title: 'Push notifications enabled!', description: 'You will now receive real-time notifications.' })
+   285→        // Simulate a test push notification after 2 seconds
+   286→        setTimeout(() => {
+   287→          const testNotif: MockNotification = {
+   288→            id: 'test_push',
+   289→            type: 'system',
+   290→            title: 'Push Enabled!',
+   291→            message: 'You will now receive push notifications for important updates.',
+   292→            isRead: false,
+   293→            createdAt: new Date(),
+   294→          }
+   295→          setNotifications(prev => [testNotif, ...prev])
+   296→          setBrowserPopup(testNotif)
+   297→        }, 2000)
+   298→      }
+   299→    } catch {
+   300→      toast({ title: 'Failed to register', description: 'Please try again later.', variant: 'destructive' })
+   301→    } finally {
+   302→      setFcmRegistering(false)
+   303→    }
+   304→  }, [toast])
+   305→
+   306→  // Check if FCM was previously registered
+   307→  useEffect(() => {
+   308→    const token = localStorage.getItem('fcm_token')
+   309→    if (token) setFcmRegistered(true)
+   310→  }, [])
+   311→
+   312→  // Simulate a new incoming notification after 15 seconds
+   313→  useEffect(() => {
+   314→    const timer = setTimeout(() => {
+   315→      const incomingNotif: MockNotification = {
+   316→        id: 'n_incoming',
+   317→        type: 'reminder',
+   318→        title: 'Assignment Due Tomorrow',
+   319→        message: 'Physics Lab Report is due tomorrow at 11:59 PM',
+   320→        isRead: false,
+   321→        createdAt: new Date(),
+   322→      }
+   323→      setNotifications(prev => [incomingNotif, ...prev])
+   324→      if (soundEnabled) setBrowserPopup(incomingNotif)
+   325→    }, 15000)
+   326→    return () => clearTimeout(timer)
+   327→  }, [soundEnabled])
+   328→
+   329→  const dismissBrowserPopup = useCallback(() => {
+   330→    setBrowserPopup(null)
+   331→  }, [])
+   332→
+   333→  return (
+   334→    <>
+   335→      {/* Browser Notification Popup */}
+   336→      {browserPopup && (
+   337→        <BrowserNotificationPopup notification={browserPopup} onDismiss={dismissBrowserPopup} />
+   338→      )}
+   339→
+   340→      <Popover>
+   341→        <PopoverTrigger asChild>
+   342→          <Button variant="ghost" size="icon" className="relative">
+   343→            {unreadCount > 0 ? (
+   344→              <BellRing className="h-5 w-5 text-emerald-600" />
+   345→            ) : (
+   346→              <Bell className="h-5 w-5" />
+   347→            )}
+   348→            {unreadCount > 0 && (
+   349→              <span className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-0.5 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center font-bold">
+   350→                {unreadCount > 9 ? '9+' : unreadCount}
+   351→              </span>
+   352→            )}
+   353→          </Button>
+   354→        </PopoverTrigger>
+   355→        <PopoverContent align="end" className="w-80 sm:w-96 p-0" sideOffset={8}>
+   356→          {/* Header */}
+   357→          <div className="flex items-center justify-between p-3 border-b">
+   358→            <div className="flex items-center gap-2">
+   359→              <h3 className="font-semibold text-sm">Notifications</h3>
+   360→              {unreadCount > 0 && (
+   361→                <Badge variant="secondary" className="bg-emerald-100 text-emerald-700 text-xs h-5">
+   362→                  {unreadCount} new
+   363→                </Badge>
+   364→              )}
+   365→            </div>
+   366→            <div className="flex items-center gap-1">
+   367→              {/* Sound toggle */}
+   368→              <Button
+   369→                variant="ghost"
+   370→                size="icon"
+   371→                className="h-7 w-7"
+   372→                onClick={() => setSoundEnabled(!soundEnabled)}
+   373→                title={soundEnabled ? 'Mute notifications' : 'Unmute notifications'}
+   374→              >
+   375→                {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5 text-muted-foreground" />}
+   376→              </Button>
+   377→              {/* Mark all read */}
+   378→              {unreadCount > 0 && (
+   379→                <Button
+   380→                  variant="ghost"
+   381→                  size="icon"
+   382→                  className="h-7 w-7"
+   383→                  onClick={markAllAsRead}
+   384→                  title="Mark all as read"
+   385→                >
+   386→                  <CheckCheck className="h-3.5 w-3.5" />
+   387→                </Button>
+   388→              )}
+   389→            </div>
+   390→          </div>
+   391→
+   392→          {/* Notification List */}
+   393→          <ScrollArea className="max-h-96">
+   394→            {notifications.length === 0 ? (
+   395→              <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+   396→                <Bell className="h-8 w-8 mb-2 opacity-40" />
+   397→                <p className="text-sm">No notifications yet</p>
+   398→              </div>
+   399→            ) : (
+   400→              <div className="divide-y">
+   401→                {notifications.map((notif) => (
+   402→                  <div
+   403→                    key={notif.id}
+   404→                    className={`flex items-start gap-3 p-3 hover:bg-muted/50 cursor-pointer transition-colors ${
+   405→                      !notif.isRead ? 'bg-emerald-50/50' : ''
+   406→                    }`}
+   407→                    onClick={() => markAsRead(notif.id)}
+   408→                  >
+   409→                    {/* Icon */}
+   410→                    <div className={`mt-0.5 p-2 rounded-full shrink-0 ${notificationTypeColors[notif.type] || 'bg-gray-100 text-gray-600'}`}>
+   411→                      {getNotificationIcon(notif.type)}
+   412→                    </div>
+   413→                    {/* Content */}
+   414→                    <div className="flex-1 min-w-0">
+   415→                      <div className="flex items-start justify-between gap-2">
+   416→                        <p className={`text-sm leading-tight ${!notif.isRead ? 'font-semibold' : 'font-medium'}`}>
+   417→                          {notif.title}
+   418→                        </p>
+   419→                        {!notif.isRead && (
+   420→                          <span className="mt-1 h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+   421→                        )}
+   422→                      </div>
+   423→                      <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
+   424→                        {notif.message}
+   425→                      </p>
+   426→                      <p className="text-[11px] text-muted-foreground/70 mt-1">
+   427→                        {timeAgo(notif.createdAt)}
+   428→                      </p>
+   429→                    </div>
+   430→                  </div>
+   431→                ))}
+   432→              </div>
+   433→            )}
+   434→          </ScrollArea>
+   435→
+   436→          {/* Footer with Push Notification Button */}
+   437→          <div className="border-t p-3">
+   438→            {fcmRegistered ? (
+   439→              <div className="flex items-center gap-2 text-xs text-emerald-600">
+   440→                <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+   441→                <span>Push notifications active</span>
+   442→              </div>
+   443→            ) : (
+   444→              <Dialog open={fcmDialogOpen} onOpenChange={setFcmDialogOpen}>
+   445→                <DialogTrigger asChild>
+   446→                  <Button variant="outline" size="sm" className="w-full text-emerald-600 border-emerald-200 hover:bg-emerald-50">
+   447→                    <Send className="h-3.5 w-3.5 mr-1.5" />
+   448→                    Enable Push Notifications
+   449→                  </Button>
+   450→                </DialogTrigger>
+   451→                <DialogContent>
+   452→                  <DialogHeader>
+   453→                    <DialogTitle className="flex items-center gap-2">
+   454→                      <BellRing className="h-5 w-5 text-emerald-600" />
+   455→                      Enable Push Notifications
+   456→                    </DialogTitle>
+   457→                    <DialogDescription>
+   458→                      Stay updated with real-time notifications. Here&apos;s what you&apos;ll receive:
+   459→                    </DialogDescription>
+   460→                  </DialogHeader>
+   461→                  <div className="space-y-3 py-2">
+   462→                    <div className="flex items-center gap-3">
+   463→                      <div className="p-2 rounded-full bg-emerald-100 text-emerald-600"><BookOpen className="h-4 w-4" /></div>
+   464→                      <div><p className="text-sm font-medium">Academic Updates</p><p className="text-xs text-muted-foreground">New assignments, grades, and assessment results</p></div>
+   465→                    </div>
+   466→                    <div className="flex items-center gap-3">
+   467→                      <div className="p-2 rounded-full bg-amber-100 text-amber-600"><CreditCard className="h-4 w-4" /></div>
+   468→                      <div><p className="text-sm font-medium">Payment Alerts</p><p className="text-xs text-muted-foreground">Fee reminders and payment confirmations</p></div>
+   469→                    </div>
+   470→                    <div className="flex items-center gap-3">
+   471→                      <div className="p-2 rounded-full bg-cyan-100 text-cyan-600"><Clock className="h-4 w-4" /></div>
+   472→                      <div><p className="text-sm font-medium">Class Reminders</p><p className="text-xs text-muted-foreground">Live class starting and schedule changes</p></div>
+   473→                    </div>
+   474→                    <div className="flex items-center gap-3">
+   475→                      <div className="p-2 rounded-full bg-purple-100 text-purple-600"><Users className="h-4 w-4" /></div>
+   476→                      <div><p className="text-sm font-medium">Social</p><p className="text-xs text-muted-foreground">Messages, follows, and mentions</p></div>
+   477→                    </div>
+   478→                    <div className="flex items-center gap-3">
+   479→                      <div className="p-2 rounded-full bg-gray-100 text-gray-600"><AlertCircle className="h-4 w-4" /></div>
+   480→                      <div><p className="text-sm font-medium">System</p><p className="text-xs text-muted-foreground">Maintenance, updates, and security alerts</p></div>
+   481→                    </div>
+   482→                  </div>
+   483→                  <DialogFooter>
+   484→                    <Button variant="outline" onClick={() => setFcmDialogOpen(false)}>Cancel</Button>
+   485→                    <Button
+   486→                      className="bg-emerald-600 hover:bg-emerald-700"
+   487→                      onClick={registerFCM}
+   488→                      disabled={fcmRegistering}
+   489→                    >
+   490→                      {fcmRegistering ? 'Registering...' : 'Enable Notifications'}
+   491→                    </Button>
+   492→                  </DialogFooter>
+   493→                </DialogContent>
+   494→              </Dialog>
+   495→            )}
+   496→          </div>
+   497→        </PopoverContent>
+   498→      </Popover>
+   499→    </>
+   500→  )
+   501→}
+   502→
+   503→interface SidebarContentProps {
+   504→  role: string
+   505→  navItems: NavItem[]
+   506→  currentTab: string
+   507→  userName: string
+   508→  userAvatar?: string
+   509→  onTabChange: (tab: string) => void
+   510→}
+   511→
+   512→function SidebarContent({ role, navItems, currentTab, userName, userAvatar, onTabChange }: SidebarContentProps) {
+   513→  return (
+   514→    <div className="flex flex-col h-full">
+   515→      {/* Logo & Portal Name */}
+   516→      <div className="p-4 border-b">
+   517→        <div className="flex items-center gap-2">
+   518→          <div className="h-8 w-8 rounded-lg bg-emerald-600 flex items-center justify-center">
+   519→            <GraduationCap className="h-5 w-5 text-white" />
+   520→          </div>
+   521→          <div>
+   522→            <h2 className="font-bold text-sm leading-tight">TeachUs Connect</h2>
+   523→            <p className="text-xs text-muted-foreground">{portalNames[role]}</p>
+   524→          </div>
+   525→        </div>
+   526→      </div>
+   527→
+   528→      {/* Navigation */}
+   529→      <ScrollArea className="flex-1 px-3 py-4">
+   530→        <nav className="space-y-1">
+   531→          {navItems.map((item) => (
+   532→            <button
+   533→              key={item.id}
+   534→              onClick={() => onTabChange(item.id)}
+   535→              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+   536→                currentTab === item.id
+   537→                  ? 'bg-emerald-50 text-emerald-700 shadow-sm'
+   538→                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+   539→              }`}
+   540→            >
+   541→              {item.icon}
+   542→              {item.label}
+   543→              {currentTab === item.id && (
+   544→                <ChevronRight className="h-4 w-4 ml-auto" />
+   545→              )}
+   546→            </button>
+   547→          ))}
+   548→        </nav>
+   549→      </ScrollArea>
+   550→
+   551→      {/* User info at bottom */}
+   552→      <div className="p-4 border-t">
+   553→        <div className="flex items-center gap-3">
+   554→          <Avatar className="h-9 w-9">
+   555→            <AvatarImage src={userAvatar} />
+   556→            <AvatarFallback className="bg-emerald-100 text-emerald-700 text-sm font-semibold">
+   557→              {userName?.charAt(0)?.toUpperCase() || 'U'}
+   558→            </AvatarFallback>
+   559→          </Avatar>
+   560→          <div className="flex-1 min-w-0">
+   561→            <p className="text-sm font-medium truncate">{userName}</p>
+   562→            <Badge variant="secondary" className={`text-xs ${roleColors[role]}`}>
+   563→              {role.charAt(0).toUpperCase() + role.slice(1)}
+   564→            </Badge>
+   565→          </div>
+   566→        </div>
+   567→      </div>
+   568→    </div>
+   569→  )
+   570→}
+   571→
+   572→export function AppShell({ children }: { children: React.ReactNode }) {
+   573→  const { currentUser, currentTab, setCurrentTab, notifications, logout } = useAppStore()
+   574→  const [mobileOpen, setMobileOpen] = useState(false)
+   575→
+   576→  if (!currentUser) return null
+   577→
+   578→  const role = currentUser.role
+   579→  const verificationStatus = currentUser?.teacherProfile?.verificationStatus || 'pending'
+   580→  const isTeacherVerified = role === 'teacher' ? verificationStatus === 'verified' : true
+   581→
+   582→  // For unverified teachers, show onboarding tab instead of full navigation
+   583→  let navItems = navConfig[role] || []
+   584→  if (role === 'teacher' && !isTeacherVerified) {
+   585→    navItems = [
+   586→      { id: 'onboarding', label: 'Onboarding', icon: <Shield className="h-4 w-4" /> },
+   587→      { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
+   588→      { id: 'profile', label: 'Profile', icon: <User className="h-4 w-4" /> },
+   589→    ]
+   590→  }
+   591→  const unreadCount = notifications.filter(n => !n.isRead).length
+   592→
+   593→  const handleTabChange = (tab: string) => {
+   594→    setCurrentTab(tab)
+   595→    setMobileOpen(false)
+   596→  }
+   597→
+   598→  const sidebarProps = {
+   599→    role,
+   600→    navItems,
+   601→    currentTab,
+   602→    userName: currentUser.name,
+   603→    userAvatar: currentUser.avatar,
+   604→    onTabChange: handleTabChange,
+   605→  }
+   606→
+   607→  return (
+   608→    <div className="min-h-screen flex flex-col bg-gray-50/50">
+   609→      {/* Top Header */}
+   610→      <header className="sticky top-0 z-50 bg-white border-b shadow-sm">
+   611→        <div className="flex items-center justify-between h-14 px-4">
+   612→          {/* Left: Mobile menu + Search */}
+   613→          <div className="flex items-center gap-3">
+   614→            {/* Mobile menu trigger */}
+   615→            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+   616→              <SheetTrigger asChild>
+   617→                <Button variant="ghost" size="icon" className="md:hidden">
+   618→                  <Menu className="h-5 w-5" />
+   619→                </Button>
+   620→              </SheetTrigger>
+   621→              <SheetContent side="left" className="p-0 w-64">
+   622→                <SidebarContent {...sidebarProps} />
+   623→              </SheetContent>
+   624→            </Sheet>
+   625→
+   626→            {/* Desktop logo */}
+   627→            <div className="hidden md:flex items-center gap-2">
+   628→              <div className="h-8 w-8 rounded-lg bg-emerald-600 flex items-center justify-center">
+   629→                <GraduationCap className="h-5 w-5 text-white" />
+   630→              </div>
+   631→              <span className="font-bold text-sm">TeachUs Connect</span>
+   632→              <Badge variant="secondary" className={`text-xs ${roleColors[role]}`}>
+   633→                {portalNames[role]}
+   634→              </Badge>
+   635→            </div>
+   636→
+   637→            <Separator orientation="vertical" className="hidden md:block h-6 mx-2" />
+   638→
+   639→            {/* Search */}
+   640→            <div className="relative hidden sm:block">
+   641→              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+   642→              <Input
+   643→                placeholder="Search courses, students..."
+   644→                className="pl-8 w-64 h-9 bg-muted/50"
+   645→              />
+   646→            </div>
+   647→          </div>
+   648→
+   649→          {/* Right: Notifications + User */}
+   650→          <div className="flex items-center gap-2">
+   651→            {/* Notifications */}
+   652→            <NotificationPanel />
+   653→
+   654→            {/* User dropdown */}
+   655→            <DropdownMenu>
+   656→              <DropdownMenuTrigger asChild>
+   657→                <Button variant="ghost" className="flex items-center gap-2 px-2">
+   658→                  <Avatar className="h-8 w-8">
+   659→                    <AvatarImage src={currentUser.avatar} />
+   660→                    <AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs font-semibold">
+   661→                      {currentUser.name?.charAt(0)?.toUpperCase() || 'U'}
+   662→                    </AvatarFallback>
+   663→                  </Avatar>
+   664→                  <div className="hidden sm:block text-left">
+   665→                    <p className="text-sm font-medium leading-tight">{currentUser.name}</p>
+   666→                    <p className="text-xs text-muted-foreground">{currentUser.email}</p>
+   667→                  </div>
+   668→                </Button>
+   669→              </DropdownMenuTrigger>
+   670→              <DropdownMenuContent align="end" className="w-56">
+   671→                <DropdownMenuLabel>
+   672→                  <div className="flex items-center gap-2">
+   673→                    <span>{currentUser.name}</span>
+   674→                    <Badge variant="secondary" className={`text-xs ${roleColors[role]}`}>
+   675→                      {role.charAt(0).toUpperCase() + role.slice(1)}
+   676→                    </Badge>
+   677→                  </div>
+   678→                </DropdownMenuLabel>
+   679→                <DropdownMenuSeparator />
+   680→                <DropdownMenuItem onClick={() => setCurrentTab('profile')}>
+   681→                  <User className="mr-2 h-4 w-4" />
+   682→                  Profile
+   683→                </DropdownMenuItem>
+   684→                <DropdownMenuItem onClick={() => setCurrentTab('settings')}>
+   685→                  <Settings className="mr-2 h-4 w-4" />
+   686→                  Settings
+   687→                </DropdownMenuItem>
+   688→                <DropdownMenuSeparator />
+   689→                <DropdownMenuItem onClick={logout} className="text-red-600 focus:text-red-600">
+   690→                  <LogOut className="mr-2 h-4 w-4" />
+   691→                  Logout
+   692→                </DropdownMenuItem>
+   693→              </DropdownMenuContent>
+   694→            </DropdownMenu>
+   695→          </div>
+   696→        </div>
+   697→      </header>
+   698→
+   699→      {/* Main layout: Sidebar + Content */}
+   700→      <div className="flex flex-1">
+   701→        {/* Desktop Sidebar */}
+   702→        <aside className="hidden md:flex md:w-64 lg:w-64 flex-col bg-white border-r min-h-0">
+   703→          <SidebarContent {...sidebarProps} />
+   704→        </aside>
+   705→
+   706→        {/* Main Content */}
+   707→        <main className="flex-1 overflow-auto">
+   708→          <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
+   709→            {children}
+   710→          </div>
+   711→        </main>
+   712→      </div>
+   713→    </div>
+   714→  )
+   715→}
+   716→

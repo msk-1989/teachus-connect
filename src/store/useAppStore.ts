@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type AppView = 'landing' | 'login' | 'register' | 'otp' | 'forgot-password' | 'reset-password' | 'terms' | 'privacy' | 'refund-policy' | 'community-guidelines' | 'about' | 'student' | 'teacher' | 'parent' | 'institute' | 'admin' | 'error' | 'maintenance'
+export type AppView = 'landing' | 'login' | 'register' | 'otp' | 'forgot-password' | 'reset-password' | 'terms' | 'privacy' | 'refund-policy' | 'community-guidelines' | 'about' | 'student' | 'teacher' | 'parent' | 'institute' | 'admin' | 'error' | 'maintenance' | 'phone-verification'
 
 export interface User {
   id: string

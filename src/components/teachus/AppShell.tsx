@@ -513,7 +513,7 @@ function SidebarContent({ role, navItems, currentTab, userName, userAvatar, onTa
   return (
     <div className="flex flex-col h-full">
       {/* Logo & Portal Name */}
-      <div className="p-4 border-b">
+      <div className="px-4 pt-4 pb-2">
         <div className="flex items-center gap-2">
           <div className="h-8 w-8 rounded-lg bg-emerald-600 flex items-center justify-center">
             <GraduationCap className="h-5 w-5 text-white" />
@@ -549,7 +549,7 @@ function SidebarContent({ role, navItems, currentTab, userName, userAvatar, onTa
       </ScrollArea>
 
       {/* User info at bottom */}
-      <div className="p-4 border-t">
+      <div className="p-4 border-t border-border/50">
         <div className="flex items-center gap-3">
           <Avatar className="h-9 w-9">
             <AvatarImage src={userAvatar} />
@@ -607,7 +607,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-gray-50/50">
       {/* Top Header */}
-      <header className="sticky top-0 z-50 bg-white border-b shadow-sm">
+      <header className="sticky top-0 z-50 bg-white border-b border-border/50">
         <div className="flex items-center justify-between h-14 px-4">
           {/* Left: Mobile menu + Search */}
           <div className="flex items-center gap-3">
@@ -699,7 +699,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main layout: Sidebar + Content */}
       <div className="flex flex-1">
         {/* Desktop Sidebar */}
-        <aside className="hidden md:flex md:w-64 lg:w-64 flex-col bg-white border-r min-h-0">
+        <aside className="hidden md:flex md:w-64 lg:w-64 flex-col bg-white border-r border-border/50 min-h-0">
           <SidebarContent {...sidebarProps} />
         </aside>
 
